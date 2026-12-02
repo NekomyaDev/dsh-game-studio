@@ -1,6 +1,6 @@
 ---
 name: game-studio
-description: Build playable 2D Canvas and 3D Three.js WebGL games with @zseven-w/dsh-game-studio, verify with headless Chrome playtests (Web & WeChat Mini Game capsule simulation), generate transparent AI art, export < 4 MB WeChat Mini Game packages (`wx-minigame/`) with CLI upload, and publish to GitHub Pages.
+description: Build playable 2D Canvas and 3D Three.js WebGL games with @zseven-w/dsh-game-studio, verify with headless Chrome playtests (Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator in Antigravity's side pane (`game_studio_preview`), generate transparent AI art, export < 4 MB WeChat Mini Game packages (`wx-minigame/`) with CLI upload, and publish to GitHub Pages.
 ---
 
 # DSH Game Studio (`@zseven-w/dsh-game-studio`)
@@ -21,10 +21,12 @@ Use this skill whenever creating, iterating on, playtesting, skinning, exporting
    - Keep `window.__gameState()` (and `window.__autoplay(state)` for puzzle/card/match/management games not steered by arrow keys) so headless playtests exercise the real gameplay loop.
    - Check syntax (`node --check game.js`) and call `game_studio_build` with a concise version `note`.
 
-3. **Verify visually in headless Chrome (`game_studio_playtest`)**:
+3. **Verify visually in headless Chrome (`game_studio_playtest`) & Interactive Device Simulator (`game_studio_preview`)**:
    - Call `game_studio_playtest` (`rules: '{"duration": 4}'` for quick end-screen verification) instead of writing custom Playwright scripts.
    - Inspect the returned screenshots (`title`, `mid`, `end`, `characters`), FPS, and zero-error / zero-network-request checks.
    - When targeting **WeChat Mini Game**, pass `platform: "wechat"`: this injects `window.wx`, enforces the single-WebGL check, and draws WeChat's top-right `••• | ◎` capsule at `(291, 51)–(378, 83)` on screenshots so any top-right UI collision is immediately visible.
+   - When targeting **TapTap H5**, pass `platform: "taptap"`: this simulates iPhone 15 Pro (`393×852`) Dynamic Island + TapTap's capsule at `(294, 88)–(381, 115)`, injects `window.tap.*` and `window.__taptapSafeArea`, measures HUD `topY` gap (`< 4pt` triggers a collision warning), and runs an automated iOS WKWebView dual-event (`pointerdown` + `touchstart` → `touchmove` → `touchend`) touch check.
+   - Call `game_studio_preview` (`preset: "taptap-ios" | "taptap-android" | "wechat-ios" | "web"`) to open the interactive **Game Simulator** natively inside Antigravity's side pane (`ui://dsh-game-studio/simulator.html`) — complete with auto-fit scaling, safe-area alignment guides, live FPS/gap/error telemetry, mock rewarded-ad trigger, storage reset, and a loopback browser URL for Codex / Claude Code / Grok CLI.
 
 4. **Optional AI Art Skinning (`game_studio_generate_asset` → `game_studio_apply_asset`)**:
    - Generate candidate transparent sprites or backgrounds via `openai` (`OPENAI_API_KEY`) or `codex` (local Codex CLI).

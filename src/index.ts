@@ -625,7 +625,7 @@ export function apply(ctx: any, config: Config = {}): void {
       rules: { type: 'string', description: 'JSON object of rule overrides from game.json for this run only, e.g. {"duration": 3}.' },
       portrait: { type: 'boolean', description: 'true plays on a phone-shaped 390×844 touch screen, false at 960×540 landscape. '
         + 'Default follows "orientation" in game.json (portrait unless it says landscape); set that instead of passing this every time.' },
-      platform: { type: 'string', enum: PLAYTEST_PLATFORMS, description: 'Runtime to simulate: "web" (default) or "wechat" (injects wx.* APIs, single-WebGL check, and renders WeChat\'s top-right capsule button on screenshots so UI collisions are immediately visible).' },
+      platform: { type: 'string', enum: PLAYTEST_PLATFORMS, description: 'Runtime to simulate: "web" (default), "wechat" (injects wx.* APIs, single-WebGL check, and renders WeChat\'s top-right capsule on screenshots), or "taptap" (injects window.tap.* APIs, renders iPhone Dynamic Island + TapTap capsule y=88..115pt, checks HUD gap, and runs an iOS WKWebView dual-event touch check).' },
     },
     timeoutMs: 180_000,
     output: {

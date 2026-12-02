@@ -33,7 +33,7 @@ export const GAME_STATE_CONTRACT = 'The playtest autopilot reads window.__gameSt
   + 'players never trigger it, so it needs no rule or menu switch. Without it the autopilot only holds arrow keys toward the nearest pickup. '
   + 'Every keyboard action (steering, jump, dash, skills, cards) must also work by touch on phones: give active skills or jump/dash on-screen touch buttons bound to pointerdown (with stopPropagation), and track virtual joystick / button pointers by pointerId so one thumb can steer while the other taps a skill.'
 
-export const PLAYTEST_PLATFORMS = ['web', 'wechat'] as const
+export const PLAYTEST_PLATFORMS = ['web', 'wechat', 'taptap'] as const
 export type PlaytestPlatform = typeof PLAYTEST_PLATFORMS[number]
 
 export interface PlaytestOptions {
@@ -41,9 +41,9 @@ export interface PlaytestOptions {
   seconds?: number
   /** Rule overrides for this run only, e.g. `{ "duration": 3 }` to reach the win screen fast. */
   rules?: Record<string, unknown>
-  /** Phone-shaped 390×844 touch viewport or 960×540 landscape; default follows game.json orientation. */
+  /** Phone-shaped touch viewport or landscape; default follows game.json orientation. */
   portrait?: boolean
-  /** Runtime environment to simulate: "web" (default) or "wechat" (WeChat Mini Game capsule overlay, wx.* APIs, single-WebGL check). */
+  /** Runtime environment to simulate: "web" (default), "wechat" (WeChat Mini Game capsule + wx.* + single-WebGL), or "taptap" (TapTap H5 iOS Dynamic Island + capsule y=88..115pt + window.tap.* + iOS dual-event touch check). */
   platform?: PlaytestPlatform
   /** Only draw the code-drawn characters' close-ups, one image per slot, without playing. */
   charactersOnly?: boolean
@@ -64,6 +64,9 @@ export interface PlaytestReport {
   platform: PlaytestPlatform
   viewport: { width: number; height: number; touch: boolean }
   capsuleRect?: { top: number; bottom: number; left: number; right: number; width: number; height: number }
+  topHudY?: number
+  capsuleGap?: number
+  iosDualTouchPassed?: boolean
   rules: Record<string, unknown>
   /** Phase changes in order, with seconds since the page loaded. */
   phases: Array<{ phase: string; at: number }>
@@ -100,10 +103,16 @@ const VIEWPORTS = {
   portrait: { width: 390, height: 844, touch: true },
   landscape: { width: 960, height: 540, touch: false },
   wechatLandscape: { width: 844, height: 390, touch: true },
+  taptapPortrait: { width: 393, height: 852, touch: true },
+  taptapLandscape: { width: 852, height: 393, touch: true },
 }
 const WX_CAPSULES = {
   portrait: { top: 51, bottom: 83, left: 291, right: 378, width: 87, height: 32 },
   landscape: { top: 12, bottom: 44, left: 745, right: 832, width: 87, height: 32 },
+}
+const TAPTAP_CAPSULES = {
+  portrait: { top: 88, bottom: 115, left: 294, right: 381, width: 87, height: 27 },
+  landscape: { top: 12, bottom: 40, left: 753, right: 840, width: 87, height: 28 },
 }
 const KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
 type Dir = keyof typeof KEYS
@@ -114,6 +123,7 @@ interface GameState {
   score?: number
   hearts?: number
   fps?: number
+  topY?: number
   hero?: { x: number; y: number }
   pickups?: Array<{ x: number; y: number }>
   enemies?: Array<{ x: number; y: number }>
@@ -241,8 +251,14 @@ export async function playtest(dir: string, options: PlaytestOptions = {}): Prom
   const landscape = options.portrait === undefined ? manifest.orientation === 'landscape' : options.portrait === false
   const viewport = platform === 'wechat'
     ? (landscape ? VIEWPORTS.wechatLandscape : VIEWPORTS.portrait)
-    : (landscape ? VIEWPORTS.landscape : VIEWPORTS.portrait)
-  const capsuleRect = platform === 'wechat' ? (landscape ? WX_CAPSULES.landscape : WX_CAPSULES.portrait) : undefined
+    : platform === 'taptap'
+      ? (landscape ? VIEWPORTS.taptapLandscape : VIEWPORTS.taptapPortrait)
+      : (landscape ? VIEWPORTS.landscape : VIEWPORTS.portrait)
+  const capsuleRect = platform === 'wechat'
+    ? (landscape ? WX_CAPSULES.landscape : WX_CAPSULES.portrait)
+    : platform === 'taptap'
+      ? (landscape ? TAPTAP_CAPSULES.landscape : TAPTAP_CAPSULES.portrait)
+      : undefined
   const report: PlaytestReport = {
     runDir, browser: '', platform, viewport, ...(capsuleRect ? { capsuleRect } : {}), rules, phases: [], finalPhase: '', bestScore: 0,
     heroOffScreen: 0, errors: [], requests: [], shots: [], renders: [], fileSlots: [], notes: [],
@@ -362,6 +378,92 @@ export async function playtest(dir: string, options: PlaytestOptions = {}): Prom
             + '<span style="width:1px;height:16px;background:rgba(255,255,255,0.25)"></span>'
             + '<span style="font-size:15px">◎</span>'
           ;(document.body || document.documentElement).appendChild(pill)
+        })
+      }, { vw: viewport.width, vh: viewport.height, cap: capsuleRect })
+    } else if (platform === 'taptap' && capsuleRect) {
+      await context.addInitScript(({ vw, vh, cap }) => {
+        const isPortrait = vh > vw
+        const safeTop = isPortrait ? 59 : 0
+        const safeBottom = isPortrait ? 34 : 21
+        const topHudY = cap.bottom + 8
+        const safeArea = {
+          top: safeTop,
+          bottom: vh - safeBottom,
+          left: 0,
+          right: vw,
+          width: vw,
+          height: vh - safeTop - safeBottom,
+          capsule: { ...cap },
+          topHudY,
+          bottomInset: safeBottom,
+        }
+        ;(window as any).__taptap__ = true
+        ;(window as any).__taptapSafeArea = safeArea
+        const sysInfo = {
+          platform: 'ios',
+          brand: 'iPhone',
+          model: 'iPhone 15 Pro',
+          windowWidth: vw,
+          windowHeight: vh,
+          screenWidth: vw,
+          screenHeight: vh,
+          pixelRatio: 2,
+          statusBarHeight: safeTop,
+          safeArea,
+        }
+        ;(window as any).tap = {
+          getSystemInfoSync: () => ({ ...sysInfo }),
+          getMenuButtonBoundingClientRect: () => ({ ...cap }),
+          vibrateShort: () => {},
+          createRewardedVideoAd: () => {
+            let onCloseCb: ((res: { isEnded: boolean }) => void) | null = null
+            return {
+              load: () => Promise.resolve(),
+              show: () => { setTimeout(() => { onCloseCb?.({ isEnded: true }) }, 30); return Promise.resolve() },
+              onLoad: () => {}, offLoad: () => {},
+              onError: () => {}, offError: () => {},
+              onClose: (fn: (res: { isEnded: boolean }) => void) => { onCloseCb = fn },
+              offClose: () => { onCloseCb = null },
+            }
+          },
+        }
+        let gameVal: any
+        Object.defineProperty(window, 'GAME', {
+          configurable: true,
+          get() { return gameVal },
+          set(next) {
+            if (next && typeof next === 'object') {
+              next.safeTopInset = topHudY
+              next.safeBottomInset = safeBottom
+              next.safeArea = safeArea
+            }
+            gameVal = next
+          },
+        })
+        document.addEventListener('DOMContentLoaded', () => {
+          const root = document.body || document.documentElement
+          if (isPortrait) {
+            const island = document.createElement('div')
+            island.id = '__dsh-taptap-island-overlay'
+            island.style.cssText = 'position:fixed;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;'
+              + 'border-radius:20px;background:#000;pointer-events:none;z-index:2147483647;'
+            root.appendChild(island)
+            const homeBar = document.createElement('div')
+            homeBar.id = '__dsh-taptap-home-overlay'
+            homeBar.style.cssText = 'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;'
+              + 'border-radius:3px;background:rgba(20,20,20,0.42);pointer-events:none;z-index:2147483647;'
+            root.appendChild(homeBar)
+          }
+          const pill = document.createElement('div')
+          pill.id = '__dsh-taptap-capsule-overlay'
+          pill.style.cssText = `position:fixed;left:${cap.left}px;top:${cap.top}px;width:${cap.width}px;height:${cap.height}px;`
+            + 'border-radius:16px;background:rgba(45,45,50,0.56);border:0.5px solid rgba(255,255,255,0.34);'
+            + 'display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 9px;'
+            + 'pointer-events:none;z-index:2147483647;color:#fff;font:700 13px/1 -apple-system,sans-serif;'
+          pill.innerHTML = '<span style="letter-spacing:1.5px">•••</span>'
+            + '<span style="width:1px;height:14px;background:rgba(255,255,255,0.28)"></span>'
+            + '<span style="font-size:15px">◎</span>'
+          root.appendChild(pill)
         })
       }, { vw: viewport.width, vh: viewport.height, cap: capsuleRect })
     }
@@ -537,6 +639,43 @@ export async function playtest(dir: string, options: PlaytestOptions = {}): Prom
         )
       }
     }
+    if (platform === 'taptap' && capsuleRect) {
+      if (typeof state.topY === 'number' && Number.isFinite(state.topY)) {
+        report.topHudY = Math.round(state.topY)
+        report.capsuleGap = Math.round(state.topY - capsuleRect.bottom)
+        if (report.capsuleGap < 4) {
+          report.notes.push(
+            `TapTap HUD collision warning: topY=${report.topHudY}pt crowds or overlaps the TapTap capsule bottom y=${capsuleRect.bottom}pt (gap ${report.capsuleGap}pt < 4pt).`,
+          )
+        }
+      }
+      const errBefore = report.errors.length
+      const touchOk = await page.evaluate(`(() => {
+        const cv = document.querySelector('canvas');
+        if (!cv) return true;
+        const r = cv.getBoundingClientRect();
+        const cx = Math.round(r.left + r.width * 0.5);
+        const cy = Math.round(r.top + r.height * 0.52);
+        cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
+        const t0 = { identifier: 0, clientX: cx, clientY: cy, pageX: cx, pageY: cy };
+        const ts = new Event('touchstart', { bubbles: true, cancelable: true });
+        ts.touches = [t0]; ts.changedTouches = [t0]; ts.targetTouches = [t0];
+        cv.dispatchEvent(ts);
+        const t1 = { identifier: 0, clientX: cx + 76, clientY: cy + 10, pageX: cx + 76, pageY: cy + 10 };
+        const tm = new Event('touchmove', { bubbles: true, cancelable: true });
+        tm.touches = [t1]; tm.changedTouches = [t1]; tm.targetTouches = [t1];
+        cv.dispatchEvent(tm);
+        const te = new Event('touchend', { bubbles: true, cancelable: true });
+        te.touches = []; te.changedTouches = [t1]; te.targetTouches = [];
+        cv.dispatchEvent(te);
+        window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 99, pointerType: 'touch', isPrimary: true, clientX: cx + 76, clientY: cy + 10, bubbles: true }));
+        return true;
+      })()`).catch(() => false) as boolean
+      report.iosDualTouchPassed = touchOk && report.errors.length === errBefore
+      if (!report.iosDualTouchPassed) {
+        report.notes.push('TapTap iOS dual-event (pointerdown + touchstart -> touchmove -> touchend) check raised a runtime error.')
+      }
+    }
     report.finalPhase = state.phase
     if (typeof state.hearts === 'number') report.hearts = state.hearts
     if (fps.length > 0) report.fps = { min: Math.min(...fps), avg: Math.round(fps.reduce((a, b) => a + b, 0) / fps.length) }
@@ -591,9 +730,17 @@ export function describePlaytest(report: PlaytestReport): string {
       `Images: ${report.shots.map(s => s.file).join(', ')}`,
     ].join('\n')
   }
+  const platformTag = report.platform === 'wechat'
+    ? ' (WeChat Mini Game simulation)'
+    : report.platform === 'taptap'
+      ? ' (TapTap H5 simulation)'
+      : ''
+  const capsuleLabel = report.platform === 'taptap' ? 'TapTap capsule' : 'WeChat capsule'
   const lines = [
-    `Playtest in ${report.browser}${report.platform === 'wechat' ? ' (WeChat Mini Game simulation)' : ''}, ${report.viewport.width}×${report.viewport.height}${report.viewport.touch ? ' touch, screenshots at 2× pixels' : ''}`
-      + (report.capsuleRect ? `, WeChat capsule at (${report.capsuleRect.left},${report.capsuleRect.top})-(${report.capsuleRect.right},${report.capsuleRect.bottom}) — keep top-right buttons below y=${report.capsuleRect.bottom + 8}` : '')
+    `Playtest in ${report.browser}${platformTag}, ${report.viewport.width}×${report.viewport.height}${report.viewport.touch ? ' touch, screenshots at 2× pixels' : ''}`
+      + (report.capsuleRect ? `, ${capsuleLabel} at (${report.capsuleRect.left},${report.capsuleRect.top})-(${report.capsuleRect.right},${report.capsuleRect.bottom}) — keep top-right buttons below y=${report.capsuleRect.bottom + 8}` : '')
+      + (report.capsuleGap !== undefined ? ` (measured topY=${report.topHudY}pt, gap ${report.capsuleGap >= 0 ? '+' : ''}${report.capsuleGap}pt)` : '')
+      + (report.iosDualTouchPassed !== undefined ? `; iOS dual-event touch: ${report.iosDualTouchPassed ? 'passed' : 'failed'}` : '')
       + (Object.keys(report.rules).length > 0 ? `, rules for this run only: ${JSON.stringify(report.rules)}` : '')
       + (report.autoplay === 'game' ? '; played by the game\'s own window.__autoplay' : '; played by arrow keys toward the nearest pickup'),
     `Phases: ${report.phases.map(p => `${p.phase}@${p.at}s`).join(' → ') || 'none'}; final: ${report.finalPhase}`,

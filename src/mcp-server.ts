@@ -32,6 +32,11 @@ import { CODEX_EFFORTS, resolveCodex, type CodexEffort } from './providers/codex
 import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
 import { loadReference } from './reference.ts'
 import { stopAllShares, stopShare } from './share.ts'
+import {
+  ensureSimulatorServer, listSimulatorProjects, registerSimulatorProject, renderSimulatorMcpAppResource,
+  setActiveSimulatorTarget, SIMULATOR_APP_MIME, SIMULATOR_APP_URI, SIMULATOR_PRESET_IDS,
+  stopSimulatorServer, type SimulatorPresetId,
+} from './simulator.ts'
 import { findCloudflared, NO_TUNNEL_AGENT_HINT, requireCloudflared } from './tunnel.ts'
 import { resolveInside, shortId, StudioError } from './util.ts'
 import { listVersions } from './versions.ts'
@@ -87,6 +92,7 @@ export interface McpToolSchema {
     idempotentHint?: boolean
     openWorldHint?: boolean
   }
+  _meta?: Record<string, unknown>
 }
 
 const workspaceDirProperty = {
@@ -157,7 +163,8 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
       'Play the latest game code in headless Chrome/Edge, verify phases (`title -> playing -> won/lost`), FPS, console/page errors, '
       + 'zero external network requests, and return screenshots (`title`, `mid`, `end`, plus code-drawn `characters`). '
       + 'Pass `platform: "wechat"` to simulate a WeChat Mini Game phone (`390×844` portrait or `844×390` landscape, `window.wx` APIs, '
-      + 'single-WebGL check, and a visible top-right WeChat capsule overlay on screenshots to catch HUD collisions). '
+      + 'single-WebGL check, and a visible top-right WeChat capsule overlay on screenshots) or `platform: "taptap"` to simulate TapTap H5 '
+      + '(`393×852` iPhone Dynamic Island + TapTap capsule `y=88..115pt`, `window.tap` APIs, HUD collision gap readout, and iOS WKWebView dual-event touch verification). '
       + GAME_STATE_CONTRACT,
     inputSchema: {
       type: 'object',
@@ -166,11 +173,11 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
         characters: { type: 'boolean', description: 'Only render close-ups of code-drawn characters without playing a round. Default false.' },
         seconds: { type: 'integer', description: 'How many seconds the autopilot plays (1–60). Default 15.' },
         rules: { type: 'string', description: 'JSON object string of temporary rule overrides for this run only, e.g. \'{"duration": 3}\'.' },
-        portrait: { type: 'boolean', description: 'Override orientation (`true` = 390×844 touch, `false` = landscape). Defaults to `game.json` orientation.' },
+        portrait: { type: 'boolean', description: 'Override orientation (`true` = phone touch, `false` = landscape). Defaults to `game.json` orientation.' },
         platform: {
           type: 'string',
           enum: [...PLAYTEST_PLATFORMS],
-          description: '"web" (default) or "wechat" (WeChat Mini Game capsule overlay + `wx.*` mock + single-WebGL check).',
+          description: '"web" (default), "wechat" (WeChat Mini Game capsule + `wx.*` + single-WebGL), or "taptap" (TapTap H5 Dynamic Island + capsule + `tap.*` + iOS dual-event touch check).',
         },
         workspaceDir: workspaceDirProperty,
       },
@@ -178,6 +185,40 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: 'game_studio_preview',
+    title: 'Interactive Device Simulator (TapTap / WeChat / Web)',
+    description:
+      'Open the interactive Game Studio Simulator v2 (TapTap iOS Dynamic Island, TapTap Android, WeChat iOS, and Mobile Web presets) '
+      + 'with live safe-area/capsule collision readouts, alignment guides, FPS/phase telemetry, iOS WKWebView dual-event touch self-test, '
+      + 'mock rewarded-ad callbacks, and runtime error console. Opens natively in Antigravity\'s side pane (`aux_pane`) and also returns a local browser URL.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: {
+          ...projectPathProperty,
+          description: 'Optional game project folder to load immediately. Omit to auto-select the most recently updated game in `workspaceDir`.',
+        },
+        preset: {
+          type: 'string',
+          enum: [...SIMULATOR_PRESET_IDS],
+          description: 'Initial device preset: "taptap-ios" (default), "taptap-android", "wechat-ios", or "web".',
+        },
+        workspaceDir: workspaceDirProperty,
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    _meta: {
+      ui: { resourceUri: SIMULATOR_APP_URI },
+      'com.google.antigravity/ui': {
+        entrypoints: [
+          { type: 'aux_pane', title: 'Game Simulator' },
+          { type: 'global', title: 'Game Simulator' },
+        ],
+      },
+    },
   },
   {
     name: 'game_studio_generate_asset',
@@ -565,6 +606,7 @@ export class GameStudioMcpServer {
       workspaceDir: args.workspaceDir,
       candidatePath: args.path,
       fallbackCwd: this.defaultCwd,
+      requireWorkspaceWhenCached: name !== 'game_studio_preview',
     })
 
     switch (name) {
@@ -650,6 +692,11 @@ export class GameStudioMcpServer {
           {
             project: dir,
             platform: report.platform,
+            viewport: report.viewport,
+            ...(report.capsuleRect ? { capsuleRect: report.capsuleRect } : {}),
+            ...(report.topHudY !== undefined ? { topHudY: report.topHudY } : {}),
+            ...(report.capsuleGap !== undefined ? { capsuleGap: report.capsuleGap } : {}),
+            ...(report.iosDualTouchPassed !== undefined ? { iosDualTouchPassed: report.iosDualTouchPassed } : {}),
             finalPhase: report.finalPhase,
             bestScore: report.bestScore,
             errors: report.errors,
@@ -660,6 +707,67 @@ export class GameStudioMcpServer {
           imageBlocks,
           summary,
         )
+      }
+
+      case 'game_studio_preview': {
+        const preset: SimulatorPresetId = typeof args.preset === 'string' && (SIMULATOR_PRESET_IDS as readonly string[]).includes(args.preset)
+          ? (args.preset as SimulatorPresetId)
+          : 'taptap-ios'
+        const scan = await listGames(cwd, controller.signal).catch(() => ({ games: [], partial: false }))
+        for (const item of scan.games) {
+          const relPath = relative(cwd, item.project) || basename(item.project)
+          registerSimulatorProject(item.project, item.title || relPath, relPath)
+        }
+        let targetId: string | null = null
+        let targetTitle = '游戏工坊'
+        let targetDir: string | null = null
+        if (typeof args.path === 'string' && args.path.trim() !== '') {
+          const dir = resolveInside(cwd, args.path.trim())
+          const manifest = await loadManifest(dir).catch(() => null)
+          const rel = relative(cwd, dir) || basename(dir)
+          const reg = registerSimulatorProject(dir, manifest?.title || basename(dir), rel)
+          targetId = reg.id
+          targetTitle = reg.title
+          targetDir = dir
+        } else if (scan.games.length > 0) {
+          const first = scan.games[0]
+          const relPath = relative(cwd, first.project) || basename(first.project)
+          const reg = registerSimulatorProject(first.project, first.title || relPath, relPath)
+          targetId = reg.id
+          targetTitle = reg.title
+          targetDir = first.project
+        } else {
+          const existing = listSimulatorProjects()
+          if (existing.length > 0) {
+            targetId = existing[0].id
+            targetTitle = existing[0].title
+          }
+        }
+        setActiveSimulatorTarget(targetId, preset)
+        const { origin, port } = await ensureSimulatorServer()
+        const projects = listSimulatorProjects()
+        const query = new URLSearchParams({ preset, ...(targetId ? { projectId: targetId } : {}) })
+        const url = `${origin}/?${query.toString()}`
+        return {
+          content: [
+            {
+              type: 'text',
+              text: targetId
+                ? `Interactive Game Simulator ready for "${targetTitle}" (${preset}): ${url}`
+                : `Interactive Game Simulator ready (${preset}, no game project selected yet): ${url}`,
+            },
+          ],
+          structuredContent: {
+            url,
+            serverOrigin: origin,
+            port,
+            projectId: targetId,
+            projectTitle: targetTitle,
+            ...(targetDir ? { project: targetDir } : {}),
+            preset,
+            projects,
+          },
+        }
       }
 
       case 'game_studio_generate_asset': {
@@ -924,6 +1032,7 @@ export class GameStudioMcpServer {
             protocolVersion: requestedProtocol,
             capabilities: {
               tools: { listChanged: true },
+              resources: {},
             },
             serverInfo: {
               name: MCP_SERVER_NAME,
@@ -931,7 +1040,8 @@ export class GameStudioMcpServer {
             },
             instructions:
               'DSH Game Studio MCP server: create 2D Canvas and 3D Three.js WebGL games, run headless Chrome playtests '
-              + '(with Web and WeChat Mini Game capsule simulation), generate transparent AI sprites via OpenAI or Codex CLI, '
+              + '(with Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator '
+              + 'in Antigravity\'s side pane (`game_studio_preview`), generate transparent AI sprites via OpenAI or Codex CLI, '
               + 'export single-file HTML or < 4 MB WeChat Mini Game packages (`wx-minigame/`), upload WeChat experience builds, '
               + 'and publish permanent links to GitHub Pages. Always pass `workspaceDir` when calling tools from a plugin host.',
           })
@@ -944,7 +1054,25 @@ export class GameStudioMcpServer {
           return reply({ tools: MCP_GAME_STUDIO_TOOLS })
 
         case 'resources/list':
-          return reply({ resources: [] })
+          return reply({
+            resources: [
+              {
+                uri: SIMULATOR_APP_URI,
+                name: 'Game Simulator',
+                description: 'Interactive TapTap / WeChat / Web device simulator with live safe-area, capsule collision, and iOS dual-event touch diagnostics.',
+                mimeType: SIMULATOR_APP_MIME,
+              },
+            ],
+          })
+
+        case 'resources/read': {
+          const uri = typeof msg.params?.uri === 'string' ? msg.params.uri.trim() : ''
+          if (uri !== SIMULATOR_APP_URI) {
+            return jsonRpcError(id, -32002, `Resource not found: ${uri}`)
+          }
+          const resource = await renderSimulatorMcpAppResource()
+          return reply({ contents: [resource] })
+        }
 
         case 'prompts/list':
           return reply({ prompts: [] })
@@ -982,6 +1110,7 @@ export class GameStudioMcpServer {
 
   async close(): Promise<void> {
     stopAllShares()
+    stopSimulatorServer()
   }
 }
 

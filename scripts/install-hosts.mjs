@@ -26,6 +26,7 @@ export const EXPECTED_MCP_TOOLS = [
   'game_studio_create',
   'game_studio_build',
   'game_studio_playtest',
+  'game_studio_preview',
   'game_studio_generate_asset',
   'game_studio_apply_asset',
   'game_studio_revert_asset',
