@@ -49,7 +49,7 @@ function spawnMcpClient(entryPath, { cwd = ROOT, env = process.env } = {}) {
   }
 }
 
-test('MCP App simulator resource, game_studio_preview, and platform="taptap" playtest work end-to-end', async () => {
+test('MCP App simulator resource, game_studio_preview, and platform="taptap" playtest work end-to-end', { timeout: 120_000 }, async (t) => {
   const tmp = await mkdtemp(join(tmpdir(), 'dgs-taptap-sim-'))
   const client = spawnMcpClient(join(ROOT, 'lib', 'mcp-server.js'), { cwd: ROOT })
   try {
@@ -125,7 +125,7 @@ test('MCP App simulator resource, game_studio_preview, and platform="taptap" pla
     assert.ok(gameHtml.includes('window.tap ='))
     assert.ok(gameHtml.includes('__taptapSafeArea'))
 
-    // Run real headless Chrome playtest with platform: "taptap".
+    // Run real headless Chrome playtest with platform: "taptap" (skip only if Chrome/Edge is absent).
     const pt = await client.request('tools/call', {
       name: 'game_studio_playtest',
       arguments: {
@@ -135,6 +135,10 @@ test('MCP App simulator resource, game_studio_preview, and platform="taptap" pla
         seconds: 2,
       },
     })
+    if (pt.result.isError && pt.result.structuredContent?.code === 'NO_BROWSER') {
+      t.diagnostic('skipping headless Chrome playtest assertion: no Chrome/Edge available')
+      return
+    }
     assert.ok(!pt.result.isError, JSON.stringify(pt.result))
     assert.equal(pt.result.structuredContent.platform, 'taptap')
     assert.deepEqual(pt.result.structuredContent.viewport, { width: 393, height: 852, touch: true })

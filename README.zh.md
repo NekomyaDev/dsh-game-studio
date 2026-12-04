@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.6</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude Code MCP 测试</sub><br />
+  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.7</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude Code MCP 测试</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>在线试玩游戏墙（10 款实测 2D/3D 小游戏）</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>多端安装指南（DSH / Codex / Claude / AGY）</strong></a>
 </p>
 

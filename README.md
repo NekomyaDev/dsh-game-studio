@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.6</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude Code MCP</sub><br />
+  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.7</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude Code MCP</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>Live Demo Game Wall (10 playable 2D &amp; 3D games)</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>Multi-Host Setup (DSH / Codex / Claude / AGY)</strong></a>
 </p>
 

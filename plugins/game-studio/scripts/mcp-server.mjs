@@ -36220,7 +36220,7 @@ ${runResult.stderr}`.trim();
 
 // src/mcp-server.ts
 var MCP_SERVER_NAME = "dsh-game-studio";
-var MCP_SERVER_VERSION = "0.1.0-rc.6";
+var MCP_SERVER_VERSION = "0.1.0-rc.7";
 var MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 var MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024;
 var EDIT_SLOT_FILES = "You may draw a slot's picture yourself by overwriting its file in assets/ (e.g. write your own SVG or PNG); the studio notices on the next build and records it as your edit, so leave assets/ASSETS.json alone.";

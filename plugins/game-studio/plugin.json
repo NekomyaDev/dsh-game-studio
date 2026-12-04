@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dsh-game-studio",
-  "version": "0.1.0-rc.6",
+  "version": "0.1.0-rc.7",
   "description": "Build playable 2D Canvas and 3D Three.js games, verify with headless Chrome playtests, generate transparent AI sprites, export < 4 MB WeChat Mini Games with CLI upload, and publish permanent links to GitHub Pages.",
   "author": {
     "name": "ZSeven-W",
