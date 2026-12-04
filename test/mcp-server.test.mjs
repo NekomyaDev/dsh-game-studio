@@ -10,9 +10,11 @@ import {
   EXPECTED_MCP_TOOLS,
   installAgy,
   installClaudeCode,
+  installClaudeDesktop,
   installGrok,
   uninstallAgy,
   uninstallClaudeCode,
+  uninstallClaudeDesktop,
   uninstallGrok,
 } from '../scripts/install-hosts.mjs'
 
@@ -126,16 +128,23 @@ test('standalone MCP server works even when copied into a simulated ~/.codex/plu
   }
 })
 
-test('install-hosts installs and cleanly uninstalls Claude Code, Antigravity, and Grok configurations in isolated HOME', async () => {
+test('install-hosts installs and cleanly uninstalls Claude Code, Claude Desktop, Antigravity, and Grok configurations in isolated HOME', async () => {
   const fakeHome = await mkdtemp(join(tmpdir(), 'dgs-home-'))
   try {
     await installClaudeCode({ home: fakeHome })
+    await installClaudeDesktop({ home: fakeHome })
     await installAgy({ home: fakeHome })
     await installGrok({ home: fakeHome })
 
     const claudeSettings = JSON.parse(await readFile(join(fakeHome, '.claude', 'settings.json'), 'utf8'))
     assert.equal(claudeSettings.enabledPlugins['dsh-game-studio@dsh-game-studio'], true)
     assert.ok(claudeSettings.permissions.allow.includes('mcp__plugin_dsh-game-studio_dsh-game-studio__game_studio_export_wechat'))
+
+    const claudeDesktopCfgPath = process.platform === 'darwin'
+      ? join(fakeHome, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
+      : join(fakeHome, '.config', 'Claude', 'claude_desktop_config.json')
+    const claudeDesktopCfg = JSON.parse(await readFile(claudeDesktopCfgPath, 'utf8'))
+    assert.ok(claudeDesktopCfg.mcpServers['dsh-game-studio'])
 
     const agyCfg = JSON.parse(await readFile(join(fakeHome, '.gemini', 'config', 'mcp_config.json'), 'utf8'))
     assert.equal(agyCfg.mcpServers['dsh-game-studio'].disabled, false)
@@ -145,11 +154,14 @@ test('install-hosts installs and cleanly uninstalls Claude Code, Antigravity, an
     assert.match(grokToml, /\[mcp_servers\.dsh-game-studio\]/u)
 
     await uninstallClaudeCode({ home: fakeHome })
+    await uninstallClaudeDesktop({ home: fakeHome })
     await uninstallAgy({ home: fakeHome })
     await uninstallGrok({ home: fakeHome })
 
     const claudeAfter = JSON.parse(await readFile(join(fakeHome, '.claude', 'settings.json'), 'utf8'))
     assert.equal(claudeAfter.enabledPlugins['dsh-game-studio@dsh-game-studio'], undefined)
+    const claudeDesktopAfter = JSON.parse(await readFile(claudeDesktopCfgPath, 'utf8'))
+    assert.equal(claudeDesktopAfter.mcpServers['dsh-game-studio'], undefined)
     const agyAfter = JSON.parse(await readFile(join(fakeHome, '.gemini', 'config', 'mcp_config.json'), 'utf8'))
     assert.equal(agyAfter.mcpServers['dsh-game-studio'], undefined)
     const grokAfter = await readFile(join(fakeHome, '.grok', 'config.toml'), 'utf8')

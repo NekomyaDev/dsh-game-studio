@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>一句话描述一个小游戏 —— 在 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> 对话侧栏里直接玩，或在 Codex / Claude Code / Antigravity 中创作，换上 AI 美术，一键导出单文件 HTML、发布 GitHub Pages 或打包上架微信小游戏（&lt; 4 MB）。</strong><br />
-  <sub>16 个 agent 工具 &bull; 支持 DSH + Codex + Claude Code + Antigravity &bull; 2D 与 3D 体素模板 &bull; OpenAI 或 Codex 生图 &bull; TapTap H5 / 微信 / Web 真机模拟器与自动试玩 &bull; 微信小游戏一键导出与 CLI 上传 &bull; GitHub Pages</sub>
+  <sub>16 个 agent 工具 &bull; 支持 DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D 与 3D 体素模板 &bull; OpenAI 或 Codex 生图 &bull; TapTap H5 / 微信 / Web 真机模拟器与自动试玩 &bull; 微信小游戏一键导出与 CLI 上传 &bull; GitHub Pages</sub>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.8</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude Code MCP 测试</sub><br />
+  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.9</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude / Antigravity MCP Apps 测试</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>在线试玩游戏墙（10 款实测 2D/3D 小游戏）</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>多端安装指南（DSH / Codex / Claude / AGY）</strong></a>
 </p>
 
@@ -81,7 +81,7 @@
 | `game_studio_create` | 从 `collector`（2D）或 `voxel`（3D）模板创建能玩的游戏，构建并显示在侧栏。参数包括标题、美术风格、`orientation`（竖屏或横屏）和 `slots`：游戏自己的美术槽位，用用户的语言命名。 |
 | `game_studio_build` | 改完 `game.json` 或 `game.js` 后重新构建、刷新预览，并附一句说明存成一个版本。 |
 | `game_studio_playtest` | 无界面地玩最新代码（手机竖屏或横屏），报告阶段、最高分、剩余生命、帧率、错误和截图；传 `platform: "wechat"` 可模拟微信胶囊安全区与单 WebGL 校验；传 `platform: "taptap"` 可模拟 TapTap iOS 灵动岛 + 胶囊（`y=88..115pt`）、`window.tap.*`、顶栏间距读数与 iOS 双事件点滑自检；`characters: true` 只返回角色特写。 |
-| `game_studio_preview` | 唤起交互式 **真机调试模拟器**（支持 `TapTap iOS / TapTap Android / 微信 iOS / Web 手机`），在 Antigravity 侧边栏以原生 MCP App（`Game Simulator`）打开并返回本地链接，自带自适应缩放、安全区标线、实时 FPS/间距/报错遥测、iOS 双事件自检与激励视频模拟回调。 |
+| `game_studio_preview` | 全宿主唤起交互式 **真机调试模拟器**（支持 `TapTap iOS / TapTap Android / 微信 iOS / Web 手机`）：Antigravity 侧边栏以原生 MCP App 打开、Codex Desktop 通过 `'openai/ui'` 入口一键在内置浏览器分屏打开（`open_in_codex` / `@Browser`）、Claude Desktop 支持零 loopback CSP 的 `srcdoc` 自动内联沙箱试玩、Claude Code / Grok CLI 返回本地模拟器链接；DSH 侧边栏亦内置同一套真机壳与实时遥测。 |
 | `game_studio_generate_asset` | 用 `openai` 或 `codex` 给一个槽位生成 1–4 张候选图，可选参考图。花钱前先审批；Codex 在后台运行。 |
 | `game_studio_apply_asset` | 按编号把候选图放进游戏，重新构建并刷新。 |
 | `game_studio_revert_asset` | 把某个槽位恢复成上一张美术。 |
@@ -137,10 +137,11 @@ dsh web
 git clone https://github.com/ZSeven-W/dsh-game-studio.git
 cd dsh-game-studio
 npm install
-npm run setup          # 一键注册到 Codex 并通过 codex app-server 验证全部 16 个工具
-npm run setup:claude   # 安装到 Claude Code
-npm run setup:agy      # 安装到 Antigravity
-npm run setup:all      # 一次性安装到全部宿主
+npm run setup                  # 一键注册到 Codex 并通过 codex app-server 验证全部 MCP 工具
+npm run setup:claude           # 安装到 Claude Code
+npm run setup:claude-desktop   # 安装到 Claude Desktop（MCP Apps 内联真机模拟器）
+npm run setup:agy              # 安装到 Antigravity（侧边栏 MCP App 真机模拟器）
+npm run setup:all              # 一次性安装到全部宿主
 ```
 
 复制给 Agent 的一键安装提示词与卸载命令详见 [INSTALL.md](./INSTALL.md)。

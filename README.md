@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Describe a small game in one sentence — play it in the <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> sidebar or build it in Codex / Claude Code / Antigravity, swap in AI art, and ship to Web, GitHub Pages, or WeChat Mini Games (&lt; 4 MB).</strong><br />
-  <sub>16 agent tools &bull; DSH + Codex + Claude Code + Antigravity &bull; 2D and 3D voxel templates &bull; OpenAI or Codex art &bull; TapTap H5 / WeChat / Web device simulator &amp; playtests &bull; WeChat Mini Game export &amp; CLI upload &bull; GitHub Pages</sub>
+  <sub>16 agent tools &bull; DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D and 3D voxel templates &bull; OpenAI or Codex art &bull; TapTap H5 / WeChat / Web device simulator &amp; playtests &bull; WeChat Mini Game export &amp; CLI upload &bull; GitHub Pages</sub>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.8</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude Code MCP</sub><br />
+  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.9</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude / Antigravity MCP Apps</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>Live Demo Game Wall (10 playable 2D &amp; 3D games)</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>Multi-Host Setup (DSH / Codex / Claude / AGY)</strong></a>
 </p>
 
@@ -81,7 +81,7 @@ Measured in a real DSH with DeepSeek-V4.1-Flash, each game made from one sentenc
 | `game_studio_create` | Create a playable game from the `collector` (2D) or `voxel` (3D) template, build it and show it in the sidebar. Takes the title, an art style, `orientation` (portrait or landscape) and `slots` — the game's own art slots, named in the user's language. |
 | `game_studio_build` | Rebuild after editing `game.json` or `game.js`, refresh the preview and save a version with a short note. |
 | `game_studio_playtest` | Play the latest code headlessly (phone-shaped portrait or landscape) and report phases, best score, hearts, fps, errors and screenshots; pass `platform: "wechat"` for WeChat capsule &amp; single-WebGL checks or `platform: "taptap"` for TapTap H5 Dynamic Island + capsule (`y=88..115pt`), `window.tap.*`, HUD gap readout, and iOS dual-event touch verification; `characters: true` returns close-ups only. |
-| `game_studio_preview` | Open the interactive **Game Simulator** (TapTap iOS / TapTap Android / WeChat iOS / Mobile Web presets) natively in Antigravity's side pane (`ui://dsh-game-studio/simulator.html`) and via a local loopback URL, with auto-fit scaling, safe-area guides, live FPS/gap/error telemetry, iOS dual-event self-test, and mock rewarded-ad callbacks. |
+| `game_studio_preview` | Open the interactive **Game Simulator** (TapTap iOS / TapTap Android / WeChat iOS / Mobile Web presets) across every harness: Antigravity native MCP App side pane (`ui://dsh-game-studio/simulator.html`), Codex Desktop (`openai/ui` thread entrypoint with built-in browser handoff via `open_in_codex` / `@Browser`), Claude Desktop (automatic zero-loopback `srcdoc` streaming fallback), and a local browser URL for Claude Code / Grok CLI — with auto-fit scaling, safe-area guides, live FPS/gap/error telemetry, iOS dual-event self-test, and mock rewarded-ad callbacks. (DSH also embeds the same device simulator natively in its React sidebar.) |
 | `game_studio_generate_asset` | Generate 1–4 candidate images for one slot with `openai` or `codex`, optionally following a reference picture. Asks for approval before spending. Codex runs in the background. |
 | `game_studio_apply_asset` | Put a candidate into the game by its number, rebuild and refresh. |
 | `game_studio_revert_asset` | Go back to a slot's previous art. |
@@ -137,10 +137,11 @@ dsh web
 git clone https://github.com/ZSeven-W/dsh-game-studio.git
 cd dsh-game-studio
 npm install
-npm run setup          # Codex (registers plugin + verifies all 16 tools via codex app-server)
-npm run setup:claude   # Claude Code
-npm run setup:agy      # Antigravity
-npm run setup:all      # All hosts at once
+npm run setup                  # Codex (registers plugin + verifies all MCP tools via codex app-server)
+npm run setup:claude           # Claude Code
+npm run setup:claude-desktop   # Claude Desktop (MCP Apps inline simulator)
+npm run setup:agy              # Antigravity (MCP App side pane)
+npm run setup:all              # All hosts at once
 ```
 
 See [INSTALL.md](./INSTALL.md) for agent-copyable setup prompts and clean uninstall commands.

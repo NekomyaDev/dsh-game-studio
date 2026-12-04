@@ -183,12 +183,18 @@ function renderSimulatorHtml(mode: 'standalone' | 'mcp-app', serverOrigin: strin
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 14px 16px 12px; overflow: hidden;
   }
-  .empty-state {
-    display: none; flex-direction: column; align-items: center; gap: 8px; text-align: center;
-    max-width: 300px; padding: 20px; border-radius: 14px;
+  .empty-state, .host-launcher {
+    display: none; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    max-width: 340px; padding: 22px 20px; border-radius: 14px;
     background: var(--card); border: 1px solid var(--line); color: var(--muted);
+    box-shadow: 0 10px 30px rgba(21, 20, 19, 0.08);
   }
-  .empty-state strong { color: var(--ink); font-size: 13.5px; }
+  .empty-state strong, .host-launcher strong { color: var(--ink); font-size: 14px; }
+  .launcher-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 2px; }
+  .launcher-url {
+    width: 100%; font: 11px/1.3 ui-monospace, monospace; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--paper); color: var(--ink);
+  }
   .stage-meta {
     position: absolute; bottom: 8px; left: 12px;
     font: 500 10.5px/1.2 ui-monospace, monospace; color: var(--muted);
@@ -397,6 +403,16 @@ function renderSimulatorHtml(mode: 'standalone' | 'mcp-app', serverOrigin: strin
         <strong>尚未选择要预览的游戏</strong>
         <span>在对话中调用 <code>game_studio_preview</code> 指定游戏目录，或在工作区创建一款游戏后即可实时预览 TapTap / 微信真机效果。</span>
       </div>
+      <div class="host-launcher" id="hostLauncher">
+        <strong id="launcherTitle">TapTap / 微信真机模拟器已就绪</strong>
+        <span id="launcherDesc">当前宿主沙箱限制直接嵌入本地 HTTP 画面，点击下方按钮在 Codex 内置浏览器分屏中打开完整模拟器，或尝试内联沙箱试玩。</span>
+        <div class="launcher-actions">
+          <button class="icon-btn primary" id="btnOpenHostBrowser" type="button">在 Codex 内置浏览器打开</button>
+          <button class="icon-btn" id="btnTrySrcdoc" type="button">内联沙箱直接玩</button>
+        </div>
+        <input class="launcher-url" id="launcherUrl" readonly />
+        <small id="launcherStatus" style="color:var(--muted)"></small>
+      </div>
       <div class="phone-slot" id="phoneSlot">
         <div class="phone-scale" id="phoneScale">
           <div class="bezel" id="bezel">
@@ -503,6 +519,23 @@ function renderSimulatorHtml(mode: 'standalone' | 'mcp-app', serverOrigin: strin
 </html>`
 }
 
+export async function renderSimulatorGameHtml(
+  projectId: string | null | undefined,
+  presetId: SimulatorPresetId = 'taptap-ios',
+): Promise<{ html: string; title: string; presetId: SimulatorPresetId } | null> {
+  const targetId = projectId || activeProjectId
+  const proj = targetId ? projectMap.get(targetId) : undefined
+  if (!proj) return null
+  const validPresetId: SimulatorPresetId = presetId in SIMULATOR_PRESETS ? presetId : activePreset
+  const preset = SIMULATOR_PRESETS[validPresetId]
+  const rawHtml = await readFile(paths.artifact(proj.dir), 'utf8').catch(async () => renderHtml(proj.dir))
+  return {
+    html: injectSimulatorShim(rawHtml, preset),
+    title: proj.title,
+    presetId: validPresetId,
+  }
+}
+
 export async function ensureSimulatorServer(): Promise<{ origin: string; port: number }> {
   if (activeServer) return { origin: activeServer.origin, port: activeServer.port }
   const server = createServer(async (req, res) => {
@@ -514,17 +547,14 @@ export async function ensureSimulatorServer(): Promise<{ origin: string; port: n
       const projectId = url.searchParams.get('projectId') || activeProjectId
 
       if (url.pathname === '/game') {
-        const proj = projectId ? projectMap.get(projectId) : undefined
-        if (!proj) {
+        const rendered = await renderSimulatorGameHtml(projectId, presetId)
+        if (!rendered) {
           res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
           res.end('Simulator project not registered yet.')
           return
         }
-        const preset = SIMULATOR_PRESETS[presetId]
-        const rawHtml = await readFile(paths.artifact(proj.dir), 'utf8').catch(async () => renderHtml(proj.dir))
-        const html = injectSimulatorShim(rawHtml, preset)
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-        res.end(html)
+        res.end(rendered.html)
         return
       }
 
@@ -562,6 +592,10 @@ export async function renderSimulatorMcpAppResource(): Promise<{
         connectDomains: string[]
       }
     }
+    'openai/ui': {
+      availableDisplayModes: string[]
+      preferredDisplayMode: string
+    }
   }
 }> {
   const { origin } = await ensureSimulatorServer()
@@ -576,6 +610,10 @@ export async function renderSimulatorMcpAppResource(): Promise<{
           frameDomains: [origin],
           connectDomains: [origin],
         },
+      },
+      'openai/ui': {
+        availableDisplayModes: ['inline', 'fullscreen'],
+        preferredDisplayMode: 'fullscreen',
       },
     },
   }

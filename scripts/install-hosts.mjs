@@ -3,7 +3,7 @@
  * One-click multi-host installer & verifier for `@zseven-w/dsh-game-studio`.
  *
  * Usage:
- *   node scripts/install-hosts.mjs <codex|claude|agy|grok|all|verify-codex|uninstall-codex|uninstall-claude|uninstall-agy|uninstall-grok>
+ *   node scripts/install-hosts.mjs <codex|claude|claude-desktop|agy|grok|all|verify-codex|uninstall-codex|uninstall-claude|uninstall-claude-desktop|uninstall-agy|uninstall-grok>
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -27,6 +27,7 @@ export const EXPECTED_MCP_TOOLS = [
   'game_studio_build',
   'game_studio_playtest',
   'game_studio_preview',
+  'game_studio_simulator_game_html',
   'game_studio_generate_asset',
   'game_studio_apply_asset',
   'game_studio_revert_asset',
@@ -352,6 +353,51 @@ export async function uninstallClaudeCode({ home = homedir() } = {}) {
   return { ok: true, actions }
 }
 
+function resolveClaudeDesktopConfigPath(home = homedir()) {
+  if (process.platform === 'darwin') {
+    return join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
+  }
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || join(home, 'AppData', 'Roaming')
+    return join(appData, 'Claude', 'claude_desktop_config.json')
+  }
+  return join(home, '.config', 'Claude', 'claude_desktop_config.json')
+}
+
+export async function installClaudeDesktop({ home = homedir() } = {}) {
+  const actions = []
+  await registerHostState(join(home, '.dsh-game-studio'))
+  const builtServer = join(ROOT, 'lib', 'mcp-server.js')
+  const bundledServer = join(ROOT, 'plugins', 'game-studio', 'scripts', 'mcp-server.mjs')
+  const serverPath = existsSync(builtServer) ? builtServer : bundledServer
+  const cfgFile = resolveClaudeDesktopConfigPath(home)
+  mkdirSync(dirname(cfgFile), { recursive: true })
+  const bak = backupFile(cfgFile)
+  if (bak) actions.push(`backup: ${bak}`)
+  const cfg = readJson(cfgFile, {})
+  cfg.mcpServers = cfg.mcpServers ?? {}
+  cfg.mcpServers['dsh-game-studio'] = {
+    command: process.execPath,
+    args: [serverPath],
+  }
+  writeFileSync(cfgFile, `${JSON.stringify(cfg, null, 2)}\n`)
+  actions.push(`claude-desktop: registered dsh-game-studio MCP server in ${cfgFile}`)
+  return { ok: true, actions }
+}
+
+export async function uninstallClaudeDesktop({ home = homedir() } = {}) {
+  const actions = []
+  const cfgFile = resolveClaudeDesktopConfigPath(home)
+  const cfg = readJson(cfgFile, null)
+  if (cfg?.mcpServers?.['dsh-game-studio']) {
+    backupFile(cfgFile)
+    delete cfg.mcpServers['dsh-game-studio']
+    writeFileSync(cfgFile, `${JSON.stringify(cfg, null, 2)}\n`)
+    actions.push(`claude-desktop: removed dsh-game-studio from ${cfgFile}`)
+  }
+  return { ok: true, actions }
+}
+
 export async function installAgy({ home = homedir() } = {}) {
   const actions = []
   await registerHostState(join(home, '.dsh-game-studio'))
@@ -441,9 +487,16 @@ if (isMain) {
   const handlers = {
     codex: () => [installCodex()],
     claude: () => [installClaudeCode()],
+    'claude-desktop': () => [installClaudeDesktop()],
     agy: () => [installAgy()],
     grok: () => [installGrok()],
-    all: () => [installCodex(), installClaudeCode(), installAgy(), installGrok()],
+    all: () => [
+      installCodex(),
+      installClaudeCode(),
+      ...(existsSync(dirname(resolveClaudeDesktopConfigPath())) ? [installClaudeDesktop()] : []),
+      installAgy(),
+      installGrok(),
+    ],
     'verify-codex': async () => {
       const res = await verifyCodexPluginHost()
       console.log(JSON.stringify(res, null, 2))
@@ -451,6 +504,7 @@ if (isMain) {
     },
     'uninstall-codex': () => [uninstallCodex()],
     'uninstall-claude': () => [uninstallClaudeCode()],
+    'uninstall-claude-desktop': () => [uninstallClaudeDesktop()],
     'uninstall-agy': () => [uninstallAgy()],
     'uninstall-grok': () => [uninstallGrok()],
   }
@@ -458,7 +512,7 @@ if (isMain) {
   const fn = handlers[cmd]
   if (!fn) {
     console.error(
-      'Usage: node scripts/install-hosts.mjs <codex|claude|agy|grok|all|verify-codex|uninstall-codex|uninstall-claude|uninstall-agy|uninstall-grok>',
+      'Usage: node scripts/install-hosts.mjs <codex|claude|claude-desktop|agy|grok|all|verify-codex|uninstall-codex|uninstall-claude|uninstall-claude-desktop|uninstall-agy|uninstall-grok>',
     )
     process.exit(1)
   }

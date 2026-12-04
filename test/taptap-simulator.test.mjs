@@ -62,6 +62,12 @@ test('MCP App simulator resource, game_studio_preview, and platform="taptap" pla
     assert.equal(previewTool._meta?.ui?.resourceUri, 'ui://dsh-game-studio/simulator.html')
     const entrypoints = previewTool._meta?.['com.google.antigravity/ui']?.entrypoints ?? []
     assert.ok(entrypoints.some(e => e.type === 'aux_pane'), 'aux_pane entrypoint required')
+    const codexEntrypoints = previewTool._meta?.['openai/ui']?.entrypoints ?? []
+    assert.ok(codexEntrypoints.some(e => e.type === 'thread'), 'Codex openai/ui thread entrypoint required')
+
+    const srcdocTool = tools.result.tools.find(t => t.name === 'game_studio_simulator_game_html')
+    assert.ok(srcdocTool, 'app-only game_studio_simulator_game_html tool must be listed')
+    assert.deepEqual(srcdocTool._meta?.ui?.visibility, ['app'])
 
     const playtestTool = tools.result.tools.find(t => t.name === 'game_studio_playtest')
     assert.ok(playtestTool.inputSchema.properties.platform.enum.includes('taptap'))
@@ -112,6 +118,17 @@ test('MCP App simulator resource, game_studio_preview, and platform="taptap" pla
     assert.ok(content.text.includes('游戏工坊 · 真机模拟器'))
     assert.ok(content.text.length < 1_000_000, 'MCP App HTML should stay compact')
     assert.deepEqual(content._meta?.ui?.csp?.frameDomains, [sc.serverOrigin])
+    assert.deepEqual(content._meta?.['openai/ui']?.availableDisplayModes, ['inline', 'fullscreen'])
+    assert.equal(content._meta?.['openai/ui']?.preferredDisplayMode, 'fullscreen')
+
+    // Verify app-only srcdoc streaming tool (for Claude Desktop / strict-CSP hosts) returns shimmed HTML.
+    const srcdocRes = await client.request('tools/call', {
+      name: 'game_studio_simulator_game_html',
+      arguments: { projectId: sc.projectId, preset: 'taptap-ios' },
+    })
+    assert.ok(!srcdocRes.result.isError, JSON.stringify(srcdocRes.result))
+    assert.ok(srcdocRes.result.structuredContent.html.includes('window.tap ='))
+    assert.ok(srcdocRes.result.structuredContent.html.includes('__taptapSafeArea'))
 
     // Verify both standalone shell and injected TapTap /game endpoint respond 200.
     const shellResp = await fetch(sc.url)

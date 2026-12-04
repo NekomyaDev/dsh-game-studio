@@ -33,9 +33,9 @@ import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
 import { loadReference } from './reference.ts'
 import { stopAllShares, stopShare } from './share.ts'
 import {
-  ensureSimulatorServer, listSimulatorProjects, registerSimulatorProject, renderSimulatorMcpAppResource,
-  setActiveSimulatorTarget, SIMULATOR_APP_MIME, SIMULATOR_APP_URI, SIMULATOR_PRESET_IDS,
-  stopSimulatorServer, type SimulatorPresetId,
+  ensureSimulatorServer, listSimulatorProjects, registerSimulatorProject, renderSimulatorGameHtml,
+  renderSimulatorMcpAppResource, setActiveSimulatorTarget, SIMULATOR_APP_MIME, SIMULATOR_APP_URI,
+  SIMULATOR_PRESET_IDS, stopSimulatorServer, type SimulatorPresetId,
 } from './simulator.ts'
 import { findCloudflared, NO_TUNNEL_AGENT_HINT, requireCloudflared } from './tunnel.ts'
 import { resolveInside, shortId, StudioError } from './util.ts'
@@ -192,7 +192,9 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
     description:
       'Open the interactive Game Studio Simulator v2 (TapTap iOS Dynamic Island, TapTap Android, WeChat iOS, and Mobile Web presets) '
       + 'with live safe-area/capsule collision readouts, alignment guides, FPS/phase telemetry, iOS WKWebView dual-event touch self-test, '
-      + 'mock rewarded-ad callbacks, and runtime error console. Opens natively in Antigravity\'s side pane (`aux_pane`) and also returns a local browser URL.',
+      + 'mock rewarded-ad callbacks, and runtime error console. Opens natively as an MCP App in Antigravity (`aux_pane`) and Claude Desktop '
+      + '(with automatic zero-loopback `srcdoc` fallback), and in Codex Desktop returns the local simulator `url` to display directly inside '
+      + 'Codex\'s built-in browser pane via `open_in_codex` (browser target) or `@Browser` (use an external browser only if requested).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -218,6 +220,26 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
           { type: 'global', title: 'Game Simulator' },
         ],
       },
+      'openai/ui': {
+        entrypoints: [{ type: 'thread' }],
+      },
+    },
+  },
+  {
+    name: 'game_studio_simulator_game_html',
+    title: 'Load Simulator Game HTML (App-Only)',
+    description: 'App-only helper called by the Game Simulator MCP App UI to load shimmed game HTML into an inline `srcdoc` frame in strict-CSP hosts such as Claude Desktop.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'Registered simulator project ID.' },
+        preset: { type: 'string', enum: [...SIMULATOR_PRESET_IDS], description: 'Target device preset.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    _meta: {
+      ui: { visibility: ['app'] },
     },
   },
   {
@@ -606,7 +628,7 @@ export class GameStudioMcpServer {
       workspaceDir: args.workspaceDir,
       candidatePath: args.path,
       fallbackCwd: this.defaultCwd,
-      requireWorkspaceWhenCached: name !== 'game_studio_preview',
+      requireWorkspaceWhenCached: name !== 'game_studio_preview' && name !== 'game_studio_simulator_game_html',
     })
 
     switch (name) {
@@ -766,6 +788,25 @@ export class GameStudioMcpServer {
             ...(targetDir ? { project: targetDir } : {}),
             preset,
             projects,
+          },
+        }
+      }
+
+      case 'game_studio_simulator_game_html': {
+        const preset: SimulatorPresetId = typeof args.preset === 'string' && (SIMULATOR_PRESET_IDS as readonly string[]).includes(args.preset)
+          ? (args.preset as SimulatorPresetId)
+          : 'taptap-ios'
+        const projectId = typeof args.projectId === 'string' && args.projectId.trim() ? args.projectId.trim() : null
+        const rendered = await renderSimulatorGameHtml(projectId, preset)
+        if (!rendered) {
+          throw new StudioError('No game project is registered in the simulator yet. Call game_studio_preview first.', 'NO_PROJECT')
+        }
+        return {
+          content: [{ type: 'text', text: `Loaded "${rendered.title}" (${rendered.presetId}) for inline simulator.` }],
+          structuredContent: {
+            title: rendered.title,
+            preset: rendered.presetId,
+            html: rendered.html,
           },
         }
       }
