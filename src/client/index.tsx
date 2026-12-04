@@ -15,6 +15,7 @@ import {
   builtLocalGamesCount, dimensionCounts, localWallProjects, mergeShelfGames, scanShelf, viewGames,
   type Listing, type ShelfFilter, type ShelfGame, type ShelfSort,
 } from './shelf.ts'
+import { injectSimulatorShim, SIMULATOR_PRESETS, type SimulatorPreset, type SimulatorPresetId } from '../simulator-presets.ts'
 
 export { liveShare, publishState }
 
@@ -180,6 +181,166 @@ function useFileUrl(readBytes: ReadBytes, sessionId: string, path: string | unde
   return url
 }
 
+/**
+ * Blob URL for the built game HTML, injecting the TapTap / WeChat runtime shim
+ * when a simulated device preset is selected in the DSH sidebar.
+ */
+function useSimulatedGameUrl(
+  readBytes: ReadBytes,
+  sessionId: string,
+  path: string | undefined,
+  version: string,
+  presetId: SimulatorPresetId,
+): string | undefined {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (path === undefined) { setUrl(undefined); return }
+    const controller = new AbortController()
+    let created: string | undefined
+    readBytes(sessionId, path, controller.signal).then((file) => {
+      if (controller.signal.aborted) return
+      if (presetId === 'web') {
+        created = URL.createObjectURL(new Blob([file.data as BlobPart], { type: 'text/html' }))
+      } else {
+        const html = new TextDecoder().decode(file.data)
+        const injected = injectSimulatorShim(html, SIMULATOR_PRESETS[presetId])
+        created = URL.createObjectURL(new Blob([injected], { type: 'text/html' }))
+      }
+      setUrl(created)
+    }).catch(() => { if (!controller.signal.aborted) setUrl(undefined) })
+    return () => { controller.abort(); if (created) URL.revokeObjectURL(created) }
+  }, [readBytes, sessionId, path, version, presetId])
+  return url
+}
+
+function DeviceShell({
+  preset,
+  showGuides,
+  topY,
+  children,
+  t,
+}: {
+  preset: SimulatorPreset
+  showGuides: boolean
+  topY: number | null
+  children: ReactNode
+  t: T
+}): ReactNode {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0.55)
+
+  useEffect(() => {
+    const el = hostRef.current
+    if (!el) return
+    const pad = preset.island ? 20 : 14
+    const natW = preset.width + pad
+    const natH = preset.height + pad
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      const availW = Math.max(140, rect.width - 16)
+      const availH = Math.max(200, rect.height - 16)
+      const next = Math.min(availW / natW, availH / natH, 1)
+      setScale(Math.max(0.28, Math.round(next * 1000) / 1000))
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const obs = new ResizeObserver(update)
+    obs.observe(el)
+    return () => { obs.disconnect() }
+  }, [preset])
+
+  const pad = preset.island ? 20 : 14
+  const natW = preset.width + pad
+  const natH = preset.height + pad
+  const bezelPad = preset.island ? 10 : 7
+  return <div ref={hostRef} style={{
+    position: 'relative', flex: '1 1 58%', minHeight: 280, overflow: 'hidden',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    background: '#F6F2EA', padding: 8,
+  }}>
+    <div style={{ position: 'relative', width: Math.round(natW * scale), height: Math.round(natH * scale), flex: 'none' }}>
+      <div style={{
+        position: 'absolute', top: 0, left: 0, width: natW, height: natH,
+        transform: `scale(${scale})`, transformOrigin: 'top left',
+      }}>
+        <div style={{
+          position: 'relative', width: '100%', height: '100%',
+          background: 'linear-gradient(145deg, #25272E 0%, #141519 45%, #1B1D23 100%)',
+          borderRadius: preset.island ? 46 : 24, padding: bezelPad, boxSizing: 'border-box',
+          boxShadow: '0 18px 46px rgba(21,20,19,0.24), inset 0 0 0 1.5px rgba(255,255,255,0.14)',
+        }}>
+          <div style={{
+            position: 'relative', width: preset.width, height: preset.height,
+            borderRadius: preset.island ? 36 : 18, overflow: 'hidden', background: '#0D0E11',
+          }}>
+            {children}
+            {preset.statusBar && <div style={{
+              position: 'absolute', top: 0, left: 0, right: 0,
+              height: preset.island ? 44 : 24, padding: preset.island ? '12px 24px 0' : '4px 14px 0',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              pointerEvents: 'none', zIndex: 40, color: '#F6F2EA', mixBlendMode: 'difference',
+              font: `700 ${preset.island ? 13 : 11}px/1 -apple-system, sans-serif`,
+            }}><span>9:41</span><span>5G · 100%</span></div>}
+            {preset.island && <div style={{
+              position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)',
+              width: 122, height: 35, borderRadius: 20, background: '#050506',
+              pointerEvents: 'none', zIndex: 45,
+            }} />}
+            {preset.capsule && <div style={{
+              position: 'absolute', left: preset.capsule.left, top: preset.capsule.top,
+              width: preset.capsule.width, height: preset.capsule.height,
+              borderRadius: 16, background: 'rgba(45,45,50,0.56)',
+              border: '0.5px solid rgba(255,255,255,0.34)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: '0 9px',
+              color: '#fff', font: '700 13px/1 -apple-system, sans-serif',
+              pointerEvents: 'none', zIndex: 50, boxSizing: 'border-box',
+            }}>
+              <span style={{ letterSpacing: 1.5 }}>•••</span>
+              <span style={{ width: 1, height: 14, background: 'rgba(255,255,255,0.28)' }} />
+              <span style={{ fontSize: 15 }}>◎</span>
+            </div>}
+            {showGuides && <>
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0, height: preset.safeTop,
+                background: 'rgba(21,20,19,0.12)', borderBottom: '1px dotted rgba(21,20,19,0.4)',
+                pointerEvents: 'none', zIndex: 48,
+              }} />
+              <div style={{
+                position: 'absolute', bottom: 0, left: 0, right: 0, height: preset.safeBottom,
+                background: 'rgba(21,20,19,0.12)', borderTop: '1px dotted rgba(21,20,19,0.4)',
+                pointerEvents: 'none', zIndex: 48,
+              }} />
+              {preset.capsule && <div style={{
+                position: 'absolute', left: 0, right: 0, top: preset.capsule.bottom,
+                borderTop: '1.5px dashed #D9381E', pointerEvents: 'none', zIndex: 49,
+              }}>
+                <span style={{
+                  position: 'absolute', left: 8, top: -17, background: '#D9381E', color: '#fff',
+                  font: '600 9.5px/1.25 ui-monospace, monospace', padding: '1px 5px', borderRadius: 4,
+                }}>{t('tab.simCapBottom', { y: String(preset.capsule.bottom) })}</span>
+              </div>}
+              {topY !== null && <div style={{
+                position: 'absolute', left: 0, right: 0, top: topY,
+                borderTop: '1.5px dashed #151413', pointerEvents: 'none', zIndex: 49,
+              }}>
+                <span style={{
+                  position: 'absolute', left: 8, top: 3, background: '#151413', color: '#F6F2EA',
+                  font: '600 9.5px/1.25 ui-monospace, monospace', padding: '1px 5px', borderRadius: 4,
+                }}>{t('tab.simHudTop', { y: String(topY) })}</span>
+              </div>}
+            </>}
+            {preset.homeBar && <div style={{
+              position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+              width: 134, height: 5, borderRadius: 3, background: 'rgba(21,20,19,0.42)',
+              pointerEvents: 'none', zIndex: 50,
+            }} />}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
 // ---------------------------------------------------------------- tab body
 
 interface TabInjected { readBytes: ReadBytes; runCommand: RunCommand }
@@ -215,6 +376,9 @@ function StudioTab(props: any): ReactNode {
   const [confirmAction, setConfirmAction] = useState<'publish' | 'unpublish' | null>(null)
   const [notice, setNotice] = useState<{ kind: 'error' | 'info'; text: string }>()
   const [game, setGame] = useState<{ phase: string; score: number }>()
+  const [simPreset, setSimPreset] = useState<SimulatorPresetId>('web')
+  const [showGuides, setShowGuides] = useState(false)
+  const [simTelemetry, setSimTelemetry] = useState<{ topY: number | null; fps: number | null }>({ topY: null, fps: null })
   // Close-ups the running build drew of its code-drawn characters, by slot.
   const [renders, setRenders] = useState<Record<string, string>>({})
   const frame = useRef<HTMLIFrameElement>(null)
@@ -252,23 +416,39 @@ function StudioTab(props: any): ReactNode {
     return () => { clearInterval(timer) }
   }, [running])
 
-  // The game reloads on an explicit reload or a new build, not on every state poll.
-  const gameUrl = useFileUrl(readBytes, sessionId, state?.build ? join(project, 'dist/index.html') : undefined,
-    `${version}:${state?.build?.buildId ?? ''}`, 'text/html')
+  // The game reloads on an explicit reload, preset change, or a new build, not on every state poll.
+  const gameUrl = useSimulatedGameUrl(readBytes, sessionId, state?.build ? join(project, 'dist/index.html') : undefined,
+    `${version}:${state?.build?.buildId ?? ''}`, simPreset)
   // A reloaded build starts on its title screen; drop the previous run's phase.
-  useEffect(() => { setGame(undefined); setRenders({}) }, [gameUrl])
+  useEffect(() => { setGame(undefined); setRenders({}); setSimTelemetry({ topY: null, fps: null }) }, [gameUrl])
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return
-      const data = event.data as { source?: unknown; type?: unknown; phase?: unknown; score?: unknown; message?: unknown }
-      if (data?.source !== 'dsh-game-studio') return
+      const data = event.data as Record<string, unknown> | null
+      if (!data) return
+      if (data.source === 'taptap-sim') {
+        if (data.type === 'state' && data.state && typeof data.state === 'object') {
+          const st = data.state as { topY?: unknown; fps?: unknown; phase?: unknown; score?: unknown }
+          setSimTelemetry({
+            topY: typeof st.topY === 'number' ? Math.round(st.topY) : null,
+            fps: typeof st.fps === 'number' ? Math.round(st.fps) : null,
+          })
+          if (typeof st.phase === 'string') setGame({ phase: st.phase, score: Number(st.score) || 0 })
+        } else if (data.type === 'test-result' && Array.isArray(data.logs) && data.logs.length > 0) {
+          setNotice({ kind: 'info', text: String(data.logs[0]) })
+        } else if (data.type === 'error' && typeof data.msg === 'string') {
+          setNotice({ kind: 'error', text: t('tab.gameError', { message: data.msg.slice(0, 300) }) })
+        }
+        return
+      }
+      if (data.source !== 'dsh-game-studio') return
       if (data.type === 'state' && typeof data.phase === 'string') setGame({ phase: data.phase, score: Number(data.score) || 0 })
       if (data.type === 'error' && typeof data.message === 'string') setNotice({ kind: 'error', text: t('tab.gameError', { message: data.message.slice(0, 300) }) })
-      if (data.type === 'renders' && (data as { renders?: unknown }).renders && typeof (data as { renders?: unknown }).renders === 'object') {
+      if (data.type === 'renders' && data.renders && typeof data.renders === 'object') {
         // Only small PNG data URLs are accepted from the sandboxed game.
         const accepted: Record<string, string> = {}
-        for (const [slot, value] of Object.entries((data as { renders: Record<string, unknown> }).renders)) {
+        for (const [slot, value] of Object.entries(data.renders as Record<string, unknown>)) {
           if (typeof value === 'string' && value.startsWith('data:image/png;base64,') && value.length < 2_000_000) accepted[slot] = value
         }
         setRenders(accepted)
@@ -360,12 +540,72 @@ function StudioTab(props: any): ReactNode {
     {state === undefined ? <div style={s.hint}>{t('tab.loading')}</div>
       : state === null || state.build === null ? <div style={s.hint}>{t('tab.noBuild')}</div>
         : <>
-          <div style={s.hint}>{game ? t('tab.phase', { phase: game.phase, score: String(game.score) }) : t('tab.clickToPlay')}</div>
-          {/* A landscape game gets a wide stage instead of a tall strip it would letterbox into. */}
-          <div style={state.orientation === 'landscape' ? { ...s.stage, flex: 'none', aspectRatio: '16 / 9', minHeight: 0 } : s.stage}>
-            {gameUrl && <iframe key={gameUrl} ref={frame} src={gameUrl} title={title} style={s.frame}
-              sandbox="allow-scripts" allow="fullscreen" referrerPolicy="no-referrer" />}
+          <div style={{ ...s.bar, padding: '5px 10px', gap: 5 }}>
+            {([
+              ['web', 'tab.simWeb'],
+              ['taptap-ios', 'tab.simTaptapIos'],
+              ['taptap-android', 'tab.simTaptapAndroid'],
+              ['wechat-ios', 'tab.simWechatIos'],
+            ] as Array<[SimulatorPresetId, Key]>).map(([id, labelKey]) => (
+              <button
+                key={id}
+                type="button"
+                style={{
+                  ...s.button,
+                  padding: '2px 7px',
+                  ...(simPreset === id ? { background: '#151413', color: '#F6F2EA', borderColor: '#151413' } : {}),
+                }}
+                onClick={() => { setSimPreset(id) }}
+              >
+                {t(labelKey)}
+              </button>
+            ))}
+            {simPreset !== 'web' && <>
+              <button
+                type="button"
+                style={{
+                  ...s.button,
+                  padding: '2px 7px',
+                  ...(showGuides ? { borderColor: '#D9381E', color: '#D9381E', background: 'rgba(217,56,30,0.08)' } : {}),
+                }}
+                onClick={() => { setShowGuides(v => !v) }}
+              >
+                {t('tab.simGuides')}
+              </button>
+              <button
+                type="button"
+                style={{ ...s.button, padding: '2px 7px' }}
+                onClick={() => {
+                  frame.current?.contentWindow?.postMessage({ source: 'taptap-sim-cmd', cmd: 'test-ios-dual-touch' }, '*')
+                }}
+              >
+                {t('tab.simTouchTest')}
+              </button>
+              {SIMULATOR_PRESETS[simPreset].capsule && simTelemetry.topY !== null && (() => {
+                const gap = simTelemetry.topY - SIMULATOR_PRESETS[simPreset].capsule!.bottom
+                const ok = gap >= 4
+                return <span style={{
+                  marginLeft: 'auto', fontSize: 11, fontWeight: 600, fontFamily: 'ui-monospace, monospace',
+                  padding: '2px 6px', borderRadius: 5,
+                  background: ok ? '#151413' : '#D9381E', color: '#F6F2EA',
+                }}>
+                  {ok ? t('tab.simGapOk', { gap: String(gap) }) : t('tab.simGapWarn', { gap: String(gap) })}
+                  {simTelemetry.fps !== null ? ` · ${simTelemetry.fps} fps` : ''}
+                </span>
+              })()}
+            </>}
           </div>
+          <div style={s.hint}>{game ? t('tab.phase', { phase: game.phase, score: String(game.score) }) : t('tab.clickToPlay')}</div>
+          {/* A landscape game gets a wide stage instead of a tall strip it would letterbox into; simulated mobile presets render inside an auto-fit phone bezel. */}
+          {simPreset === 'web'
+            ? <div style={state.orientation === 'landscape' ? { ...s.stage, flex: 'none', aspectRatio: '16 / 9', minHeight: 0 } : s.stage}>
+                {gameUrl && <iframe key={gameUrl} ref={frame} src={gameUrl} title={title} style={s.frame}
+                  sandbox="allow-scripts" allow="fullscreen" referrerPolicy="no-referrer" />}
+              </div>
+            : <DeviceShell preset={SIMULATOR_PRESETS[simPreset]} showGuides={showGuides} topY={simTelemetry.topY} t={t}>
+                {gameUrl && <iframe key={gameUrl} ref={frame} src={gameUrl} title={title} style={s.frame}
+                  sandbox="allow-scripts" allow="fullscreen" referrerPolicy="no-referrer" />}
+              </DeviceShell>}
         </>}
     {state && <div style={s.panel}>
       <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('tab.assets')}{busy ? ` · ${t('tab.busy')}` : ''}</div>

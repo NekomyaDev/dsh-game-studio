@@ -34118,31 +34118,7 @@ var SIMULATOR_PRESETS = {
     runtime: "web"
   }
 };
-
-// src/simulator.ts
-var SIMULATOR_APP_URI = "ui://dsh-game-studio/simulator.html";
-var SIMULATOR_APP_MIME = "text/html;profile=mcp-app";
-var activeServer = null;
-var activeProjectId = null;
-var activePreset = "taptap-ios";
-var projectMap = /* @__PURE__ */ new Map();
-function projectIdForDir(dir) {
-  return createHash2("sha256").update(dir).digest("hex").slice(0, 12);
-}
-function registerSimulatorProject(dir, title, relPath) {
-  const id = projectIdForDir(dir);
-  const record = { id, dir, title: title || relPath || id, path: relPath || dir };
-  projectMap.set(id, record);
-  return record;
-}
-function listSimulatorProjects() {
-  return Array.from(projectMap.values()).map(({ id, title, path }) => ({ id, title, path }));
-}
-function setActiveSimulatorTarget(projectId, preset) {
-  if (projectId) activeProjectId = projectId;
-  if (preset && SIMULATOR_PRESETS[preset]) activePreset = preset;
-}
-function buildInjectedShim(preset) {
+function buildSimulatorShimScript(preset) {
   const safeArea = {
     top: preset.safeTop,
     bottom: preset.height - preset.safeBottom,
@@ -34321,6 +34297,36 @@ function buildInjectedShim(preset) {
   });
 })();
 </script>`;
+}
+function injectSimulatorShim(html, preset) {
+  const shim = buildSimulatorShimScript(preset);
+  return html.includes("</head>") ? html.replace("</head>", `${shim}
+</head>`) : `${shim}
+${html}`;
+}
+
+// src/simulator.ts
+var SIMULATOR_APP_URI = "ui://dsh-game-studio/simulator.html";
+var SIMULATOR_APP_MIME = "text/html;profile=mcp-app";
+var activeServer = null;
+var activeProjectId = null;
+var activePreset = "taptap-ios";
+var projectMap = /* @__PURE__ */ new Map();
+function projectIdForDir(dir) {
+  return createHash2("sha256").update(dir).digest("hex").slice(0, 12);
+}
+function registerSimulatorProject(dir, title, relPath) {
+  const id = projectIdForDir(dir);
+  const record = { id, dir, title: title || relPath || id, path: relPath || dir };
+  projectMap.set(id, record);
+  return record;
+}
+function listSimulatorProjects() {
+  return Array.from(projectMap.values()).map(({ id, title, path }) => ({ id, title, path }));
+}
+function setActiveSimulatorTarget(projectId, preset) {
+  if (projectId) activeProjectId = projectId;
+  if (preset && SIMULATOR_PRESETS[preset]) activePreset = preset;
 }
 function escapeInlineScript(code) {
   return code.replace(/<\/script/giu, "<\\/script");
@@ -34781,11 +34787,8 @@ async function ensureSimulatorServer() {
           return;
         }
         const preset = SIMULATOR_PRESETS[presetId];
-        let html = await readFile12(paths.artifact(proj.dir), "utf8").catch(async () => renderHtml(proj.dir));
-        const shim = buildInjectedShim(preset);
-        html = html.includes("</head>") ? html.replace("</head>", `${shim}
-</head>`) : `${shim}
-${html}`;
+        const rawHtml = await readFile12(paths.artifact(proj.dir), "utf8").catch(async () => renderHtml(proj.dir));
+        const html = injectSimulatorShim(rawHtml, preset);
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
         res.end(html);
         return;
@@ -36220,7 +36223,7 @@ ${runResult.stderr}`.trim();
 
 // src/mcp-server.ts
 var MCP_SERVER_NAME = "dsh-game-studio";
-var MCP_SERVER_VERSION = "0.1.0-rc.7";
+var MCP_SERVER_VERSION = "0.1.0-rc.8";
 var MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 var MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024;
 var EDIT_SLOT_FILES = "You may draw a slot's picture yourself by overwriting its file in assets/ (e.g. write your own SVG or PNG); the studio notices on the next build and records it as your edit, so leave assets/ASSETS.json alone.";
