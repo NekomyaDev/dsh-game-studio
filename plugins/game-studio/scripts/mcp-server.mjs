@@ -16013,7 +16013,7 @@ var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
     var { writeFile: writeFile6, readFile: readFile16, mkdir: mkdir9 } = __require("node:fs/promises");
-    var { dirname: dirname3, resolve: resolve3 } = __require("node:path");
+    var { dirname: dirname4, resolve: resolve3 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
     var { hashId, isUrlExcludedFactory, normalizeHeaders, createHeaderFilters } = require_snapshot_utils();
@@ -16244,7 +16244,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         const resolvedPath = resolve3(path);
-        await mkdir9(dirname3(resolvedPath), { recursive: true });
+        await mkdir9(dirname4(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
@@ -28397,7 +28397,7 @@ ${captureLines}` : capture.stack;
 import { once } from "node:events";
 import { realpathSync } from "node:fs";
 import { readFile as readFile15 } from "node:fs/promises";
-import { basename as basename6, dirname as dirname2, isAbsolute as isAbsolute4, relative as relative3, resolve as resolve2 } from "node:path";
+import { basename as basename6, dirname as dirname3, isAbsolute as isAbsolute4, relative as relative4, resolve as resolve2 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
@@ -34040,11 +34040,106 @@ async function loadReference(cwd2, path) {
 }
 
 // src/romdeck.ts
-import { readFile as readFile12, stat as stat6 } from "node:fs/promises";
+import { readdir as readdir7, readFile as readFile12, stat as stat6 } from "node:fs/promises";
+import { dirname as dirname2, join as join14, relative as relative3 } from "node:path";
+import { deflateRawSync } from "node:zlib";
 var DEFAULT_ROMDECK_ENDPOINT = "https://romdeck.com";
 var ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024;
+var ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024;
 var ROMDECK_MAX_COVER_BYTES = 1536 * 1024;
-var ROMDECK_STUDIO_VERSION = "0.1.0-rc.10";
+var ROMDECK_STUDIO_VERSION = "0.1.0-rc.11";
+var CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let crc = 4294967295;
+  for (let i = 0; i < buf.length; i++) {
+    crc = CRC32_TABLE[(crc ^ buf[i]) & 255] ^ crc >>> 8;
+  }
+  return (crc ^ 4294967295) >>> 0;
+}
+function createZipBuffer(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name.replace(/\\/gu, "/"), "utf8");
+    const crc = crc32(entry.data);
+    const deflated = deflateRawSync(entry.data, { level: 6 });
+    const useDeflate = deflated.length < entry.data.length;
+    const method = useDeflate ? 8 : 0;
+    const compData = useDeflate ? deflated : entry.data;
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(67324752, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(2048, 6);
+    localHeader.writeUInt16LE(method, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(compData.length, 18);
+    localHeader.writeUInt32LE(entry.data.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    localParts.push(localHeader, nameBuf, compData);
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(33639248, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(2048, 8);
+    centralHeader.writeUInt16LE(method, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(compData.length, 20);
+    centralHeader.writeUInt32LE(entry.data.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(offset, 42);
+    centralParts.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + compData.length;
+  }
+  const centralBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(101010256, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...localParts, centralBuf, eocd]);
+}
+async function collectDistFiles(distDir) {
+  const out = [];
+  async function walk(cur) {
+    const items = await readdir7(cur, { withFileTypes: true });
+    for (const item of items) {
+      if (item.name === ".DS_Store" || item.name === "__MACOSX") continue;
+      const full = join14(cur, item.name);
+      if (item.isDirectory()) {
+        await walk(full);
+      } else if (item.isFile()) {
+        const rel = relative3(distDir, full).replace(/\\/gu, "/");
+        out.push({ name: rel, full });
+      }
+    }
+  }
+  await walk(distDir);
+  out.sort((a, b) => a.name.localeCompare(b.name));
+  return out;
+}
 function normalizeEndpoint(endpoint) {
   const raw = (endpoint || process.env.ROMDECK_API_BASE || DEFAULT_ROMDECK_ENDPOINT).trim();
   if (!/^https?:\/\/\S+$/u.test(raw)) {
@@ -34083,13 +34178,15 @@ async function readOptionalCover(dir) {
     return null;
   }
 }
-async function ensureBuiltHtml(dir) {
+async function ensureBuiltHtmlPath(dir) {
+  const artifact = paths.artifact(dir);
   try {
-    return await readFile12(paths.artifact(dir));
+    await stat6(artifact);
+    return artifact;
   } catch {
     const build = await buildProject(dir, "Built for RomDeck submission");
     await writeState(dir, build);
-    return readFile12(build.artifact);
+    return build.artifact;
   }
 }
 async function submitProjectToRomDeck(opts) {
@@ -34104,28 +34201,37 @@ async function submitProjectToRomDeck(opts) {
     dims,
     sourceUrl,
     note,
+    bundleMode = "auto",
+    gameSlug,
+    releaseNotes,
+    creatorToken,
     rightsConfirmed,
     endpoint,
     studioVersion = ROMDECK_STUDIO_VERSION,
     onApprove,
     signal
   } = opts;
+  const cleanGameSlug = String(gameSlug || "").trim().toLowerCase();
+  const resolvedToken = (creatorToken || process.env.ROMDECK_CREATOR_TOKEN || "").trim();
+  const isCreatorUpdate = Boolean(cleanGameSlug && resolvedToken);
   const cleanCreator = String(creatorName || "").trim();
   const cleanContact = String(contact || "").trim();
-  if (!cleanCreator || !cleanContact) {
-    throw new StudioError(
-      "Both `creatorName` (your name or @handle) and `contact` (@handle or email) are required to submit to RomDeck.",
-      "MISSING_CREATOR"
-    );
-  }
-  if (rightsConfirmed !== true) {
-    throw new StudioError(
-      "Ask the user to confirm rights ownership and non-exclusive RomDeck showcase hosting, then pass `rightsConfirmed: true`.",
-      "RIGHTS_REQUIRED"
-    );
+  if (!isCreatorUpdate) {
+    if (!cleanCreator || !cleanContact) {
+      throw new StudioError(
+        "Both `creatorName` (your name or @handle) and `contact` (@handle or email) are required to submit to RomDeck.",
+        "MISSING_CREATOR"
+      );
+    }
+    if (rightsConfirmed !== true) {
+      throw new StudioError(
+        "Ask the user to confirm rights ownership and non-exclusive RomDeck showcase hosting, then pass `rightsConfirmed: true`.",
+        "RIGHTS_REQUIRED"
+      );
+    }
   }
   const manifest = await loadManifest(dir);
-  const finalTitle = (title || manifest.title || "").trim().slice(0, 80);
+  const finalTitle = (title || manifest.title || cleanGameSlug || "").trim().slice(0, 80);
   if (!finalTitle) {
     throw new StudioError("Game title is missing in game.json and options.", "MISSING_TITLE");
   }
@@ -34135,52 +34241,100 @@ async function submitProjectToRomDeck(opts) {
   if (resolvedSourceUrl && !/^https:\/\/\S+$/u.test(resolvedSourceUrl)) {
     throw new StudioError("`sourceUrl` must be a valid https:// URL when provided.", "BAD_SOURCE_URL");
   }
-  const htmlBytes = await ensureBuiltHtml(dir);
+  const htmlPath = await ensureBuiltHtmlPath(dir);
+  const distDir = dirname2(htmlPath);
+  const distFiles = await collectDistFiles(distDir);
+  const htmlBytes = await readFile12(htmlPath);
   if (htmlBytes.byteLength === 0) {
     throw new StudioError("Built dist/index.html is empty.", "EMPTY_BUILD");
   }
-  if (htmlBytes.byteLength > ROMDECK_MAX_HTML_BYTES) {
-    const mb = (htmlBytes.byteLength / (1024 * 1024)).toFixed(2);
-    throw new StudioError(
-      `Built dist/index.html is ${mb} MB, which exceeds RomDeck's 8.00 MB direct-upload limit.`,
-      "BUNDLE_TOO_LARGE"
+  const shouldZip = bundleMode === "zip" || bundleMode === "auto" && (distFiles.length > 1 || htmlBytes.byteLength > ROMDECK_MAX_HTML_BYTES);
+  let uploadBytes;
+  let bundleKind;
+  let fileCount = 1;
+  if (shouldZip) {
+    const entries = await Promise.all(
+      distFiles.map(async (f) => ({ name: f.name, data: await readFile12(f.full) }))
     );
+    uploadBytes = createZipBuffer(entries);
+    bundleKind = "zip";
+    fileCount = entries.length;
+    if (uploadBytes.byteLength > ROMDECK_MAX_ZIP_BYTES) {
+      const mb = (uploadBytes.byteLength / (1024 * 1024)).toFixed(2);
+      throw new StudioError(
+        `Packed ZIP bundle is ${mb} MB, which exceeds RomDeck's 25.00 MB limit.`,
+        "BUNDLE_TOO_LARGE"
+      );
+    }
+  } else {
+    if (htmlBytes.byteLength > ROMDECK_MAX_HTML_BYTES) {
+      const mb = (htmlBytes.byteLength / (1024 * 1024)).toFixed(2);
+      throw new StudioError(
+        `Built dist/index.html is ${mb} MB, which exceeds RomDeck's 8.00 MB single-HTML limit (pass bundleMode: "zip" for up to 25 MB).`,
+        "BUNDLE_TOO_LARGE"
+      );
+    }
+    uploadBytes = htmlBytes;
+    bundleKind = "html";
   }
   const cover = await readOptionalCover(dir);
   const baseUrl = normalizeEndpoint(endpoint);
-  const sizeMb = (htmlBytes.byteLength / (1024 * 1024)).toFixed(2);
+  const sizeMb = (uploadBytes.byteLength / (1024 * 1024)).toFixed(2);
+  const kindDescEn = bundleKind === "zip" ? `${sizeMb} MB ZIP (${fileCount} files)` : `${sizeMb} MB HTML`;
+  const kindDescZh = bundleKind === "zip" ? `${sizeMb} MB ZIP\uFF08${fileCount} \u4E2A\u6587\u4EF6\uFF09` : `${sizeMb} MB \u81EA\u5305\u542B HTML`;
   if (onApprove) {
     await onApprove({
-      en: `Upload "${finalTitle}" (${sizeMb} MB self-contained HTML${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) for playtest review. Creators keep 100% copyright.`,
-      zh: `\u5C06\u300A${finalTitle}\u300B\uFF08${sizeMb} MB \u81EA\u5305\u542B HTML${cover ? " + \u5C01\u9762" : ""}\uFF09\u4E0A\u4F20\u81F3 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u6C99\u7BB1\u9884\u89C8\u5E76\u8FDB\u5165\u8BD5\u73A9\u5BA1\u6838\u961F\u5217\uFF0C\u521B\u4F5C\u8005\u4FDD\u7559 100% \u7248\u6743\u3002`
+      en: isCreatorUpdate ? `Upload candidate update for "${cleanGameSlug}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) using your Creator Token.` : `Upload "${finalTitle}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) for playtest review. Creators keep 100% copyright.`,
+      zh: isCreatorUpdate ? `\u4F7F\u7528 Creator Token \u4E3A\u5DF2\u4E0A\u67B6\u6E38\u620F ${cleanGameSlug} \u63D0\u4EA4\u66F4\u65B0\u5305\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u5230 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u3002` : `\u5C06\u300A${finalTitle}\u300B\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u4E0A\u4F20\u81F3 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u6C99\u7BB1\u9884\u89C8\u5E76\u8FDB\u5165\u8BD5\u73A9\u5BA1\u6838\u961F\u5217\uFF0C\u521B\u4F5C\u8005\u4FDD\u7559 100% \u7248\u6743\u3002`
     });
   }
-  const meta = {
-    title: finalTitle,
-    creator_name: cleanCreator.slice(0, 60),
-    contact: cleanContact.slice(0, 120),
-    orientation: finalOrientation,
-    dims: finalDims,
-    tagline: (tagline || manifest.style || "").trim().slice(0, 140),
-    controls: (controls || "").trim().slice(0, 200),
-    note: (note || "").trim().slice(0, 300),
-    ...resolvedSourceUrl ? { source_url: resolvedSourceUrl.slice(0, 500) } : {},
-    rights_confirmed: true,
-    studio_version: studioVersion
-  };
   const form = new FormData();
-  form.set("meta", JSON.stringify(meta));
-  form.set("html", new Blob([new Uint8Array(htmlBytes)], { type: "text/html; charset=utf-8" }), "index.html");
+  if (bundleKind === "zip") {
+    form.set("zip", new Blob([new Uint8Array(uploadBytes)], { type: "application/zip" }), `${cleanGameSlug || "bundle"}.zip`);
+  } else {
+    form.set("html", new Blob([new Uint8Array(uploadBytes)], { type: "text/html; charset=utf-8" }), "index.html");
+  }
   if (cover) {
     form.set("cover", new Blob([new Uint8Array(cover.bytes)], { type: cover.contentType }), cover.filename);
   }
+  const headers = {
+    "X-RomDeck-Client": `dsh-game-studio/${studioVersion}`
+  };
+  let targetUrl;
+  if (isCreatorUpdate) {
+    headers.Authorization = `Bearer ${resolvedToken}`;
+    targetUrl = `${baseUrl}/api/creator/release`;
+    form.set("meta", JSON.stringify({
+      game_slug: cleanGameSlug,
+      title: finalTitle,
+      release_notes: (releaseNotes || note || "").trim().slice(0, 280),
+      orientation: finalOrientation,
+      dims: finalDims,
+      ...tagline ? { tagline: tagline.trim().slice(0, 140) } : {},
+      ...controls ? { controls: controls.trim().slice(0, 200) } : {},
+      studio_version: studioVersion
+    }));
+  } else {
+    targetUrl = `${baseUrl}/api/submissions/upload`;
+    form.set("meta", JSON.stringify({
+      title: finalTitle,
+      creator_name: cleanCreator.slice(0, 60),
+      contact: cleanContact.slice(0, 120),
+      orientation: finalOrientation,
+      dims: finalDims,
+      tagline: (tagline || manifest.style || "").trim().slice(0, 140),
+      controls: (controls || "").trim().slice(0, 200),
+      note: (note || releaseNotes || "").trim().slice(0, 300),
+      ...resolvedSourceUrl ? { source_url: resolvedSourceUrl.slice(0, 500) } : {},
+      rights_confirmed: true,
+      studio_version: studioVersion
+    }));
+  }
   let res;
   try {
-    res = await fetch(`${baseUrl}/api/submissions/upload`, {
+    res = await fetch(targetUrl, {
       method: "POST",
-      headers: {
-        "X-RomDeck-Client": `dsh-game-studio/${studioVersion}`
-      },
+      headers,
       body: form,
       signal
     });
@@ -34195,15 +34349,16 @@ async function submitProjectToRomDeck(opts) {
   }
   const receipt = {
     id: Number(payload.id || 0),
-    slug: String(payload.slug || ""),
+    slug: String(payload.game_slug || payload.slug || cleanGameSlug || ""),
     lookupKey: String(payload.lookup_key || ""),
     status: String(payload.status || "pending"),
     endpoint: baseUrl,
+    bundleKind: payload.bundle_kind === "zip" ? "zip" : bundleKind,
     previewUrl: String(payload.preview_url || ""),
     statusUrl: String(payload.status_url || ""),
     apiStatusUrl: String(payload.api_status_url || ""),
-    contentHash: String(payload.content_hash || sha256(htmlBytes)),
-    bundleBytes: Number(payload.bundle_bytes || htmlBytes.byteLength),
+    contentHash: String(payload.content_hash || sha256(uploadBytes)),
+    bundleBytes: Number(payload.bundle_bytes || uploadBytes.byteLength),
     coverUploaded: Boolean(payload.cover_uploaded ?? Boolean(cover)),
     submittedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -34211,6 +34366,8 @@ async function submitProjectToRomDeck(opts) {
   return {
     project: dir,
     duplicate: Boolean(payload.duplicate),
+    isUpdate: isCreatorUpdate,
+    fileCount,
     ...receipt
   };
 }
@@ -35087,9 +35244,9 @@ function stopSimulatorServer() {
 
 // src/wechat.ts
 import { spawn as spawn4, spawnSync } from "node:child_process";
-import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir7, readFile as readFile14, rm as rm8, stat as stat7 } from "node:fs/promises";
+import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir8, readFile as readFile14, rm as rm8, stat as stat7 } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename as basename5, extname as extname5, join as join14 } from "node:path";
+import { basename as basename5, extname as extname5, join as join15 } from "node:path";
 var WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024;
 var STUDIO_WX_MANIFEST = ".studio-wx-manifest.json";
 var SUBMISSION_DRAFT_FILE = "WECHAT_SUBMISSION_DRAFT.md";
@@ -35179,11 +35336,11 @@ async function measureUploadablePackage(outDir) {
   const breakdown = { codeBytes: 0, imageBytes: 0, audioBytes: 0, otherBytes: 0 };
   const ignoreNames = /* @__PURE__ */ new Set([".DS_Store", STUDIO_WX_MANIFEST]);
   async function walk(curr, relPrefix) {
-    const entries = await readdir7(curr, { withFileTypes: true });
+    const entries = await readdir8(curr, { withFileTypes: true });
     for (const entry of entries) {
       if (ignoreNames.has(entry.name)) continue;
       if (entry.name.toLowerCase().endsWith(".md")) continue;
-      const full = join14(curr, entry.name);
+      const full = join15(curr, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         await walk(full, rel);
@@ -36071,12 +36228,12 @@ async function exportWechatProject(dir, options = {}) {
   const ledger = await loadLedger(dir);
   const build = await buildProject(dir, "Exported WeChat Mini Game");
   await writeState(dir, build);
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const wxJsDir = join14(outDir, "js");
-  const wxImgDir = join14(outDir, "images");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  const wxJsDir = join15(outDir, "js");
+  const wxImgDir = join15(outDir, "images");
   await mkdir8(wxJsDir, { recursive: true });
   await mkdir8(wxImgDir, { recursive: true });
-  const projectCfgPath = join14(outDir, "project.config.json");
+  const projectCfgPath = join15(outDir, "project.config.json");
   let existingCfg;
   if (await fileExists(projectCfgPath)) {
     existingCfg = await readJson(projectCfgPath).catch(() => void 0);
@@ -36084,7 +36241,7 @@ async function exportWechatProject(dir, options = {}) {
   const appid = validateAppId(
     options.appid ?? (typeof existingCfg?.appid === "string" && existingCfg.appid.trim() ? existingCfg.appid : "touristappid")
   );
-  const prevStudioManifestPath = join14(outDir, STUDIO_WX_MANIFEST);
+  const prevStudioManifestPath = join15(outDir, STUDIO_WX_MANIFEST);
   const prevStudio = await readJson(prevStudioManifestPath).catch(
     () => ({ schema: 1, managedImages: [], managedAudio: [] })
   );
@@ -36100,7 +36257,7 @@ async function exportWechatProject(dir, options = {}) {
     wxSlots[slot] = { tile: spec.tile === true, custom: isCustom };
     const shouldExportImage = usesThree ? isCustom : true;
     if (!shouldExportImage) continue;
-    const srcFile = join14(dir, spec.file);
+    const srcFile = join15(dir, spec.file);
     let raw;
     try {
       raw = await readFile14(srcFile);
@@ -36113,7 +36270,7 @@ async function exportWechatProject(dir, options = {}) {
     } else {
       mimeOf(spec.file);
       const fileName = `${slot}${ext}`;
-      await writeFileAtomic(join14(wxImgDir, fileName), raw);
+      await writeFileAtomic(join15(wxImgDir, fileName), raw);
       wxAssets[slot] = `images/${fileName}`;
       nextManagedImages.add(fileName);
     }
@@ -36127,12 +36284,12 @@ async function exportWechatProject(dir, options = {}) {
       const png = pngs.get(item.slot);
       if (png) {
         const fileName = `${item.slot}.png`;
-        await writeFileAtomic(join14(wxImgDir, fileName), png);
+        await writeFileAtomic(join15(wxImgDir, fileName), png);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       } else {
         const fileName = `${item.slot}.svg`;
-        await writeFileAtomic(join14(wxImgDir, fileName), item.svgData);
+        await writeFileAtomic(join15(wxImgDir, fileName), item.svgData);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       }
@@ -36143,38 +36300,38 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldImg of prevStudio.managedImages) {
     if (!nextManagedImages.has(oldImg)) {
-      await rm8(join14(wxImgDir, oldImg), { force: true }).catch(() => {
+      await rm8(join15(wxImgDir, oldImg), { force: true }).catch(() => {
       });
     }
   }
   let defaultShareImage = "images/share-cover.png";
-  if (await fileExists(join14(wxImgDir, "share-cover.png"))) {
+  if (await fileExists(join15(wxImgDir, "share-cover.png"))) {
     defaultShareImage = "images/share-cover.png";
-  } else if (await fileExists(join14(wxImgDir, "share-cover.jpg"))) {
+  } else if (await fileExists(join15(wxImgDir, "share-cover.jpg"))) {
     defaultShareImage = "images/share-cover.jpg";
   } else if (await fileExists(paths.cover(dir))) {
-    await copyFile4(paths.cover(dir), join14(wxImgDir, "share-cover.jpg"));
+    await copyFile4(paths.cover(dir), join15(wxImgDir, "share-cover.jpg"));
     defaultShareImage = "images/share-cover.jpg";
   }
-  const bgmCfgPath = join14(dir, "assets", "bgm-tracks.json");
+  const bgmCfgPath = join15(dir, "assets", "bgm-tracks.json");
   let bgmSpecs = [];
   if (await fileExists(bgmCfgPath)) {
     const parsed = await readJson(bgmCfgPath).catch(() => null);
     if (Array.isArray(parsed)) {
       bgmSpecs = parsed.filter((t) => Boolean(t && typeof t === "object" && typeof t.file === "string"));
     }
-  } else if (await fileExists(join14(dir, "assets", "bgm.mp3"))) {
+  } else if (await fileExists(join15(dir, "assets", "bgm.mp3"))) {
     bgmSpecs = [{ id: "default", name: `${manifest.title}\u539F\u58F0`, file: "bgm.mp3" }];
   }
-  const wxAudioDir = join14(outDir, "audio");
+  const wxAudioDir = join15(outDir, "audio");
   const wxBgmTracks = [];
   const nextManagedAudio = /* @__PURE__ */ new Set();
   for (const spec of bgmSpecs) {
     const baseName = basename5(spec.file);
-    const srcMp3 = join14(dir, "assets", baseName);
+    const srcMp3 = join15(dir, "assets", baseName);
     if (!await fileExists(srcMp3)) continue;
     await mkdir8(wxAudioDir, { recursive: true });
-    await copyFile4(srcMp3, join14(wxAudioDir, baseName));
+    await copyFile4(srcMp3, join15(wxAudioDir, baseName));
     nextManagedAudio.add(baseName);
     wxBgmTracks.push({
       id: String(spec.id ?? baseName),
@@ -36185,14 +36342,14 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldAudio of prevStudio.managedAudio) {
     if (!nextManagedAudio.has(oldAudio)) {
-      await rm8(join14(wxAudioDir, oldAudio), { force: true }).catch(() => {
+      await rm8(join15(wxAudioDir, oldAudio), { force: true }).catch(() => {
       });
     }
   }
   if (wxBgmTracks.length > 0) {
     wxAssets.bgm = wxBgmTracks[0].src;
   }
-  const threeOutPath = join14(wxJsDir, "three.js");
+  const threeOutPath = join15(wxJsDir, "three.js");
   if (usesThree) {
     const threeSrc = await readRuntimeScript("three");
     await writeFileAtomic(threeOutPath, `${WX_SANDBOX_PREAMBLE}${threeSrc}
@@ -36215,18 +36372,18 @@ __wxRoot.THREE = window.THREE;
     "__wxRoot.GAME = window.GAME;",
     ""
   ].join("\n");
-  await writeFileAtomic(join14(wxJsDir, "game-assets.js"), gameAssetsJs);
+  await writeFileAtomic(join15(wxJsDir, "game-assets.js"), gameAssetsJs);
   const coreGameSrc = await readFile14(paths.code(dir), "utf8");
   const wxCoreGameJs = `${WX_SANDBOX_PREAMBLE}${usesThree ? "var THREE = __wxRoot.THREE || window.THREE;\n" : ""}${coreGameSrc}
 `;
-  await writeFileAtomic(join14(wxJsDir, "core-game.js"), wxCoreGameJs);
-  await writeFileAtomic(join14(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
+  await writeFileAtomic(join15(wxJsDir, "core-game.js"), wxCoreGameJs);
+  await writeFileAtomic(join15(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
   const defaultShareTitle = `\u5FEB\u6765\u73A9\u300A${manifest.title}\u300B\uFF0C\u770B\u4F60\u80FD\u62FF\u591A\u5C11\u5206\uFF01`;
   await writeFileAtomic(
-    join14(outDir, "game.js"),
+    join15(outDir, "game.js"),
     renderEntryGameJs({ usesThree, defaultShareTitle, defaultShareImage })
   );
-  const wxConfigPath = join14(outDir, "wx-config.js");
+  const wxConfigPath = join15(outDir, "wx-config.js");
   if (options.overwriteConfig === true || !await fileExists(wxConfigPath)) {
     await writeFileAtomic(
       wxConfigPath,
@@ -36239,7 +36396,7 @@ __wxRoot.THREE = window.THREE;
     );
   }
   const orientation = manifest.orientation === "landscape" ? "landscape" : "portrait";
-  await writeJson(join14(outDir, "game.json"), {
+  await writeJson(join15(outDir, "game.json"), {
     deviceOrientation: orientation,
     showStatusBar: false
   });
@@ -36274,7 +36431,7 @@ __wxRoot.THREE = window.THREE;
     managedAudio: [...nextManagedAudio].sort()
   };
   await writeJson(prevStudioManifestPath, studioWxManifest);
-  const draftPath = join14(outDir, SUBMISSION_DRAFT_FILE);
+  const draftPath = join15(outDir, SUBMISSION_DRAFT_FILE);
   await writeFileAtomic(draftPath, renderSubmissionDraft(manifest, appid));
   warnings.push(...auditGameForWechat(manifest, coreGameSrc, appid));
   const { total: packageBytes, breakdown } = await measureUploadablePackage(outDir);
@@ -36330,8 +36487,8 @@ function findWechatCli(configuredPath) {
 }
 var NO_WECHAT_CLI_HINT = "Install WeChat DevTools (`https://developers.weixin.qq.com/minigame/dev/devtools/download.html`) and turn on Settings \u2192 Security \u2192 Service Port, or open the exported `wx-minigame/` folder directly inside WeChat DevTools and click Upload.";
 async function uploadWechatProject(dir, options) {
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const cfgPath = join14(outDir, "project.config.json");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  const cfgPath = join15(outDir, "project.config.json");
   if (!await fileExists(cfgPath)) {
     throw new StudioError(
       `No exported WeChat Mini Game found at ${outDir}. Call game_studio_export_wechat first.`,
@@ -36468,7 +36625,7 @@ ${runResult.stderr}`.trim();
 
 // src/mcp-server.ts
 var MCP_SERVER_NAME = "dsh-game-studio";
-var MCP_SERVER_VERSION = "0.1.0-rc.10";
+var MCP_SERVER_VERSION = "0.1.0-rc.11";
 var MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 var MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024;
 var EDIT_SLOT_FILES = "You may draw a slot's picture yourself by overwriting its file in assets/ (e.g. write your own SVG or PNG); the studio notices on the next build and records it as your edit, so leave assets/ASSETS.json alone.";
@@ -36826,21 +36983,25 @@ var MCP_GAME_STUDIO_TOOLS = [
   {
     name: "game_studio_submit_romdeck",
     title: "Upload & Submit Game to RomDeck",
-    description: "One-click upload of the built self-contained HTML bundle (`dist/index.html`, <= 8 MB) and optional `.studio/cover.jpg` directly to RomDeck (`https://romdeck.com`, isolated R2 sandbox). Zero login or invite token required: immediately returns an unlisted sandboxed playable preview URL (`https://play.finiyang.com/preview/<key>/`) and a live review tracking URL (`https://romdeck.com/submit/?id=<id>&key=<key>`). Pass `checkStatus: true` to poll the review status of a previously submitted game from `.studio/romdeck.json`. Always confirm creator name, contact (@handle or email), and rights ownership (`rightsConfirmed: true`) with the user before uploading.",
+    description: 'One-click upload of a built game to RomDeck (`https://romdeck.com`, isolated R2 sandbox). Supports single-file HTML (`dist/index.html`, <= 8 MB) AND multi-file static ZIP bundles (`dist/` with `.glb`/`.gltf`/audio/images, <= 25 MB; auto-detected by `bundleMode: "auto"`). For new submissions, zero login is required (confirm `creatorName`, `contact`, and `rightsConfirmed: true`). For updating an existing listed game, pass `gameSlug` + `creatorToken` (or set `ROMDECK_CREATOR_TOKEN`) and optional `releaseNotes`. Pass `checkStatus: true` to poll the review status from `.studio/romdeck.json`.',
     inputSchema: {
       type: "object",
       properties: {
         path: projectPathProperty,
-        creatorName: { type: "string", description: "Creator display name or handle (required unless `checkStatus: true`)." },
-        contact: { type: "string", description: "Creator X handle (`@handle`) or email for review notification (required unless `checkStatus: true`)." },
+        creatorName: { type: "string", description: "Creator display name or handle (required for new submissions)." },
+        contact: { type: "string", description: "Creator X handle (`@handle`) or email (required for new submissions)." },
         title: { type: "string", description: "Optional game title override (defaults to `game.json` title)." },
         tagline: { type: "string", description: "Optional one-line pitch (<= 140 chars)." },
         controls: { type: "string", description: 'Optional controls hint (<= 200 chars), e.g. "Tap to match / WASD + Space".' },
         orientation: { type: "string", enum: ["portrait", "landscape", "flex"], description: "Optional orientation override (auto-detected from `game.json`)." },
         dims: { type: "string", enum: ["2d", "3d"], description: "Optional dimension override (auto-detected from `game.json`)." },
+        bundleMode: { type: "string", enum: ["auto", "html", "zip"], description: 'Bundle packaging mode. Default `"auto"` uploads ZIP when `dist/` contains multiple files (e.g. `.glb`/audio) or exceeds 8 MB.' },
+        gameSlug: { type: "string", description: "Existing RomDeck game slug when pushing an authenticated creator update (paired with `creatorToken` or `ROMDECK_CREATOR_TOKEN`)." },
+        releaseNotes: { type: "string", description: "Short changelog for creator release updates (<= 280 chars)." },
+        creatorToken: { type: "string", description: "Optional Bearer Creator Token for updating an existing listed game (falls back to `ROMDECK_CREATOR_TOKEN` env var)." },
         sourceUrl: { type: "string", description: "Optional public HTTPS repo or GitHub Pages URL (auto-detected from `.studio/published.json` if present)." },
         note: { type: "string", description: "Optional note for RomDeck reviewers (<= 300 chars)." },
-        rightsConfirmed: { type: "boolean", description: "Must be `true`: confirms the creator owns/holds rights and grants RomDeck non-exclusive hosting/showcase permission." },
+        rightsConfirmed: { type: "boolean", description: "Must be `true` for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting." },
         checkStatus: { type: "boolean", description: "Set `true` to check the review status of the last submission saved in `.studio/romdeck.json` instead of uploading." },
         endpoint: { type: "string", description: "Optional custom RomDeck API origin (defaults to `https://romdeck.com`)." },
         workspaceDir: workspaceDirProperty
@@ -36863,7 +37024,7 @@ function resolveEffectiveWorkspaceDir(options) {
   if (typeof options.candidatePath === "string" && options.candidatePath.trim() !== "" && isAbsolute4(options.candidatePath.trim())) {
     const abs = resolve2(options.candidatePath.trim());
     if (isPluginCacheDir(fallback)) {
-      return dirname2(abs);
+      return dirname3(abs);
     }
   }
   const envWorkspace = process.env.DSH_GAME_STUDIO_WORKSPACE || process.env.CODEX_WORKSPACE_DIR;
@@ -37090,7 +37251,7 @@ var GameStudioMcpServer = class {
             bestScore: report.bestScore,
             errors: report.errors,
             notes: report.notes,
-            runDir: relative3(dir, report.runDir),
+            runDir: relative4(dir, report.runDir),
             shots: report.shots.map((s) => ({ name: s.name, file: s.file, mediaType: s.mediaType }))
           },
           imageBlocks,
@@ -37101,7 +37262,7 @@ var GameStudioMcpServer = class {
         const preset = typeof args2.preset === "string" && SIMULATOR_PRESET_IDS.includes(args2.preset) ? args2.preset : "taptap-ios";
         const scan = await listGames(cwd2, controller2.signal).catch(() => ({ games: [], partial: false }));
         for (const item of scan.games) {
-          const relPath = relative3(cwd2, item.project) || basename6(item.project);
+          const relPath = relative4(cwd2, item.project) || basename6(item.project);
           registerSimulatorProject(item.project, item.title || relPath, relPath);
         }
         let targetId = null;
@@ -37110,14 +37271,14 @@ var GameStudioMcpServer = class {
         if (typeof args2.path === "string" && args2.path.trim() !== "") {
           const dir = resolveInside(cwd2, args2.path.trim());
           const manifest = await loadManifest(dir).catch(() => null);
-          const rel = relative3(cwd2, dir) || basename6(dir);
+          const rel = relative4(cwd2, dir) || basename6(dir);
           const reg = registerSimulatorProject(dir, manifest?.title || basename6(dir), rel);
           targetId = reg.id;
           targetTitle = reg.title;
           targetDir = dir;
         } else if (scan.games.length > 0) {
           const first = scan.games[0];
-          const relPath = relative3(cwd2, first.project) || basename6(first.project);
+          const relPath = relative4(cwd2, first.project) || basename6(first.project);
           const reg = registerSimulatorProject(first.project, first.title || relPath, relPath);
           targetId = reg.id;
           targetTitle = reg.title;
@@ -37237,7 +37398,7 @@ var GameStudioMcpServer = class {
         return formatToolResult({
           cwd: cwd2,
           games: scan.games.map((game) => ({
-            path: relative3(cwd2, game.project) || ".",
+            path: relative4(cwd2, game.project) || ".",
             title: game.title,
             dimension: game.dimension ?? "unknown",
             built: game.built,
@@ -37268,7 +37429,7 @@ var GameStudioMcpServer = class {
           lang: args2.lang === "zh" || args2.lang === "en" ? args2.lang : void 0,
           signal: controller2.signal
         });
-        return formatToolResult({ ...result, file: relative3(cwd2, result.file), absoluteFile: result.file });
+        return formatToolResult({ ...result, file: relative4(cwd2, result.file), absoluteFile: result.file });
       }
       case "game_studio_export": {
         const dir = resolveInside(cwd2, String(args2.path ?? ""));
@@ -37397,6 +37558,10 @@ var GameStudioMcpServer = class {
           ...typeof args2.controls === "string" && args2.controls.trim() ? { controls: args2.controls.trim() } : {},
           ...args2.orientation === "portrait" || args2.orientation === "landscape" || args2.orientation === "flex" ? { orientation: args2.orientation } : {},
           ...args2.dims === "2d" || args2.dims === "3d" ? { dims: args2.dims } : {},
+          ...args2.bundleMode === "auto" || args2.bundleMode === "html" || args2.bundleMode === "zip" ? { bundleMode: args2.bundleMode } : {},
+          ...typeof args2.gameSlug === "string" && args2.gameSlug.trim() ? { gameSlug: args2.gameSlug.trim() } : {},
+          ...typeof args2.releaseNotes === "string" && args2.releaseNotes.trim() ? { releaseNotes: args2.releaseNotes.trim() } : {},
+          ...typeof args2.creatorToken === "string" && args2.creatorToken.trim() ? { creatorToken: args2.creatorToken.trim() } : {},
           ...typeof args2.sourceUrl === "string" && args2.sourceUrl.trim() ? { sourceUrl: args2.sourceUrl.trim() } : {},
           ...typeof args2.note === "string" && args2.note.trim() ? { note: args2.note.trim() } : {},
           rightsConfirmed: args2.rightsConfirmed === true,
@@ -37407,9 +37572,9 @@ var GameStudioMcpServer = class {
         return formatToolResult(
           submitted,
           [],
-          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):
-- Sandbox preview: ${submitted.previewUrl}
-- Status page: ${submitted.statusUrl}`
+          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):
+${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}
+` : ""}- Status page: ${submitted.statusUrl}`
         );
       }
       default:
@@ -37499,6 +37664,10 @@ var GameStudioMcpServer = class {
             ...typeof args.controls === "string" && args.controls.trim() ? { controls: args.controls.trim() } : {},
             ...args.orientation === "portrait" || args.orientation === "landscape" || args.orientation === "flex" ? { orientation: args.orientation } : {},
             ...args.dims === "2d" || args.dims === "3d" ? { dims: args.dims } : {},
+            ...args.bundleMode === "auto" || args.bundleMode === "html" || args.bundleMode === "zip" ? { bundleMode: args.bundleMode } : {},
+            ...typeof args.gameSlug === "string" && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {},
+            ...typeof args.releaseNotes === "string" && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {},
+            ...typeof args.creatorToken === "string" && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {},
             ...typeof args.sourceUrl === "string" && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {},
             ...typeof args.note === "string" && args.note.trim() ? { note: args.note.trim() } : {},
             rightsConfirmed: args.rightsConfirmed === true,
@@ -37509,9 +37678,9 @@ var GameStudioMcpServer = class {
           return formatToolResult(
             submitted,
             [],
-            `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):
-- Sandbox preview: ${submitted.previewUrl}
-- Status page: ${submitted.statusUrl}`
+            `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):
+${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}
+` : ""}- Status page: ${submitted.statusUrl}`
           );
         }
         default:

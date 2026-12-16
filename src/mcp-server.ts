@@ -46,7 +46,7 @@ import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatPro
 import { findGh } from './github.ts'
 
 export const MCP_SERVER_NAME = 'dsh-game-studio'
-export const MCP_SERVER_VERSION = '0.1.0-rc.10'
+export const MCP_SERVER_VERSION = '0.1.0-rc.11'
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024
 const MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024
 
@@ -462,24 +462,29 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
     name: 'game_studio_submit_romdeck',
     title: 'Upload & Submit Game to RomDeck',
     description:
-      'One-click upload of the built self-contained HTML bundle (`dist/index.html`, <= 8 MB) and optional `.studio/cover.jpg` directly to RomDeck (`https://romdeck.com`, isolated R2 sandbox). '
-      + 'Zero login or invite token required: immediately returns an unlisted sandboxed playable preview URL (`https://play.finiyang.com/preview/<key>/`) and a live review tracking URL (`https://romdeck.com/submit/?id=<id>&key=<key>`). '
-      + 'Pass `checkStatus: true` to poll the review status of a previously submitted game from `.studio/romdeck.json`. '
-      + 'Always confirm creator name, contact (@handle or email), and rights ownership (`rightsConfirmed: true`) with the user before uploading.',
+      'One-click upload of a built game to RomDeck (`https://romdeck.com`, isolated R2 sandbox). '
+      + 'Supports single-file HTML (`dist/index.html`, <= 8 MB) AND multi-file static ZIP bundles (`dist/` with `.glb`/`.gltf`/audio/images, <= 25 MB; auto-detected by `bundleMode: "auto"`). '
+      + 'For new submissions, zero login is required (confirm `creatorName`, `contact`, and `rightsConfirmed: true`). '
+      + 'For updating an existing listed game, pass `gameSlug` + `creatorToken` (or set `ROMDECK_CREATOR_TOKEN`) and optional `releaseNotes`. '
+      + 'Pass `checkStatus: true` to poll the review status from `.studio/romdeck.json`.',
     inputSchema: {
       type: 'object',
       properties: {
         path: projectPathProperty,
-        creatorName: { type: 'string', description: 'Creator display name or handle (required unless `checkStatus: true`).' },
-        contact: { type: 'string', description: 'Creator X handle (`@handle`) or email for review notification (required unless `checkStatus: true`).' },
+        creatorName: { type: 'string', description: 'Creator display name or handle (required for new submissions).' },
+        contact: { type: 'string', description: 'Creator X handle (`@handle`) or email (required for new submissions).' },
         title: { type: 'string', description: 'Optional game title override (defaults to `game.json` title).' },
         tagline: { type: 'string', description: 'Optional one-line pitch (<= 140 chars).' },
         controls: { type: 'string', description: 'Optional controls hint (<= 200 chars), e.g. "Tap to match / WASD + Space".' },
         orientation: { type: 'string', enum: ['portrait', 'landscape', 'flex'], description: 'Optional orientation override (auto-detected from `game.json`).' },
         dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override (auto-detected from `game.json`).' },
+        bundleMode: { type: 'string', enum: ['auto', 'html', 'zip'], description: 'Bundle packaging mode. Default `"auto"` uploads ZIP when `dist/` contains multiple files (e.g. `.glb`/audio) or exceeds 8 MB.' },
+        gameSlug: { type: 'string', description: 'Existing RomDeck game slug when pushing an authenticated creator update (paired with `creatorToken` or `ROMDECK_CREATOR_TOKEN`).' },
+        releaseNotes: { type: 'string', description: 'Short changelog for creator release updates (<= 280 chars).' },
+        creatorToken: { type: 'string', description: 'Optional Bearer Creator Token for updating an existing listed game (falls back to `ROMDECK_CREATOR_TOKEN` env var).' },
         sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL (auto-detected from `.studio/published.json` if present).' },
         note: { type: 'string', description: 'Optional note for RomDeck reviewers (<= 300 chars).' },
-        rightsConfirmed: { type: 'boolean', description: 'Must be `true`: confirms the creator owns/holds rights and grants RomDeck non-exclusive hosting/showcase permission.' },
+        rightsConfirmed: { type: 'boolean', description: 'Must be `true` for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
         checkStatus: { type: 'boolean', description: 'Set `true` to check the review status of the last submission saved in `.studio/romdeck.json` instead of uploading.' },
         endpoint: { type: 'string', description: 'Optional custom RomDeck API origin (defaults to `https://romdeck.com`).' },
         workspaceDir: workspaceDirProperty,
@@ -1085,6 +1090,12 @@ export class GameStudioMcpServer {
             ? { orientation: args.orientation }
             : {}),
           ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+          ...(args.bundleMode === 'auto' || args.bundleMode === 'html' || args.bundleMode === 'zip'
+            ? { bundleMode: args.bundleMode }
+            : {}),
+          ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
+          ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
+          ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
           ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
           ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
           rightsConfirmed: args.rightsConfirmed === true,
@@ -1095,7 +1106,9 @@ export class GameStudioMcpServer {
         return formatToolResult(
           submitted,
           [],
-          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):\n- Sandbox preview: ${submitted.previewUrl}\n- Status page: ${submitted.statusUrl}`,
+          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):\n`
+          + `${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}\n` : ''}`
+          + `- Status page: ${submitted.statusUrl}`,
         )
       }
 
@@ -1219,6 +1232,12 @@ export class GameStudioMcpServer {
             ? { orientation: args.orientation }
             : {}),
           ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+          ...(args.bundleMode === 'auto' || args.bundleMode === 'html' || args.bundleMode === 'zip'
+            ? { bundleMode: args.bundleMode }
+            : {}),
+          ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
+          ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
+          ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
           ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
           ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
           rightsConfirmed: args.rightsConfirmed === true,
@@ -1229,7 +1248,9 @@ export class GameStudioMcpServer {
         return formatToolResult(
           submitted,
           [],
-          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):\n- Sandbox preview: ${submitted.previewUrl}\n- Status page: ${submitted.statusUrl}`,
+          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):\n`
+          + `${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}\n` : ''}`
+          + `- Status page: ${submitted.statusUrl}`,
         )
       }
 

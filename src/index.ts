@@ -793,23 +793,26 @@ export function apply(ctx: any, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'game_studio_submit_romdeck',
-    description: 'Upload the built self-contained game HTML (dist/index.html, <= 8 MB) and optional cover screenshot directly to RomDeck (https://romdeck.com) '
-      + 'with zero login or invite token required. Immediately returns an unlisted sandboxed preview URL (https://play.finiyang.com/preview/<key>/) '
-      + 'and a review status URL (https://romdeck.com/submit/?id=<id>&key=<key>). '
-      + 'Pass checkStatus: true to check the review status of a previously submitted game. '
-      + 'Always confirm creatorName, contact (@handle or email), and rightsConfirmed: true with the user before uploading.',
+    description: 'Upload a built game (single-file HTML <= 8 MB or multi-file ZIP with .glb/.gltf/audio <= 25 MB) and optional cover directly to RomDeck (https://romdeck.com). '
+      + 'Zero login needed for new submissions (confirm creatorName, contact, rightsConfirmed: true). '
+      + 'Pass gameSlug + creatorToken (or ROMDECK_CREATOR_TOKEN) and optional releaseNotes to push an authenticated update for an existing listed game. '
+      + 'Pass checkStatus: true to check review status.',
     parameters: {
       path: projectParam,
-      creatorName: { type: 'string', description: 'Creator display name or handle (required unless checkStatus is true).' },
-      contact: { type: 'string', description: 'Creator X handle (@handle) or email for review reply (required unless checkStatus is true).' },
+      creatorName: { type: 'string', description: 'Creator display name or handle (required for new submissions).' },
+      contact: { type: 'string', description: 'Creator X handle (@handle) or email (required for new submissions).' },
       title: { type: 'string', description: 'Optional game title override (defaults to game.json title).' },
       tagline: { type: 'string', description: 'Optional one-line pitch (<= 140 chars).' },
       controls: { type: 'string', description: 'Optional controls summary (<= 200 chars).' },
       orientation: { type: 'string', enum: ['portrait', 'landscape', 'flex'], description: 'Optional orientation override.' },
       dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override.' },
+      bundleMode: { type: 'string', enum: ['auto', 'html', 'zip'], description: 'Bundle mode: auto (default), html, or zip.' },
+      gameSlug: { type: 'string', description: 'Existing RomDeck game slug for authenticated creator updates.' },
+      releaseNotes: { type: 'string', description: 'Optional changelog for creator updates (<= 280 chars).' },
+      creatorToken: { type: 'string', description: 'Optional Bearer Creator Token (falls back to ROMDECK_CREATOR_TOKEN).' },
       sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL.' },
       note: { type: 'string', description: 'Optional note for RomDeck reviewers.' },
-      rightsConfirmed: { type: 'boolean', description: 'Must be true: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
+      rightsConfirmed: { type: 'boolean', description: 'Must be true for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
       checkStatus: { type: 'boolean', description: 'Check status of the last submission saved in .studio/romdeck.json instead of uploading.' },
       endpoint: { type: 'string', description: 'Optional custom RomDeck API base URL (defaults to https://romdeck.com).' },
     },
@@ -839,6 +842,12 @@ export function apply(ctx: any, config: Config = {}): void {
           ? { orientation: args.orientation }
           : {}),
         ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+        ...(args.bundleMode === 'auto' || args.bundleMode === 'html' || args.bundleMode === 'zip'
+          ? { bundleMode: args.bundleMode }
+          : {}),
+        ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
+        ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
+        ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
         ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
         ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
         rightsConfirmed: args.rightsConfirmed === true,
