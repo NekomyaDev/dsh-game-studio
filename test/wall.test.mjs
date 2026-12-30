@@ -211,6 +211,16 @@ test('game_studio_list and game_studio_export_wall answer from the working direc
 
 // ---------------------------------------------------------------- the page in a browser
 
+async function startWallGame(page) {
+  const frame = await (await page.waitForSelector('#player.open iframe')).contentFrame()
+  // Playwright re-evaluates string predicates on each animation frame. The game's
+  // CSP forbids eval on subsequent frames, so pass reusable functions instead.
+  await frame.waitForFunction(() => typeof window.__gameState === 'function', undefined, { timeout: 20_000 })
+  assert.equal(await frame.evaluate(() => window.__gameState().phase), 'title')
+  await page.keyboard.press('Enter')
+  await frame.waitForFunction(() => window.__gameState().phase === 'playing', undefined, { timeout: 10_000 })
+}
+
 test('the exported page plays a tile in place and Esc brings the wall back', { timeout: 120_000 }, async (t) => {
   const root = await workspace(t)
   await makeGame(root, 'moon', { title: 'Moon Garden' })
@@ -233,11 +243,7 @@ test('the exported page plays a tile in place and Esc brings the wall back', { t
   for (const filter of ['3D', '2D']) {
     await page.locator('.chip', { hasText: filter }).click()
     await page.locator('.tile').first().click()
-    const frame = await (await page.waitForSelector('#player.open iframe')).contentFrame()
-    await frame.waitForFunction('typeof window.__gameState === "function"', undefined, { timeout: 20_000 })
-    assert.equal(await frame.evaluate('window.__gameState().phase'), 'title')
-    await page.keyboard.press('Enter')
-    await frame.waitForFunction('window.__gameState().phase === "playing"', undefined, { timeout: 10_000 })
+    await startWallGame(page)
     await page.keyboard.press('Escape')
     await page.waitForSelector('#player.open', { state: 'detached', timeout: 5000 }).catch(() => {})
     assert.equal(await page.locator('#player.open').count(), 0, `${filter}: Esc closes the game`)
@@ -592,7 +598,11 @@ test('online wall E2E: local static HTTP server serves fake gh repo output, wall
     res.end(buf)
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => new Promise(resolve => server.close(resolve)))
+  t.after(() => new Promise(resolve => {
+    server.close(resolve)
+    // Chromium may leave a speculative connection open until browser teardown.
+    server.closeAllConnections()
+  }))
   const baseUrl = `http://127.0.0.1:${server.address().port}`
 
   const { chromium } = createRequire(import.meta.url)('playwright-core')
@@ -633,11 +643,7 @@ test('online wall E2E: local static HTTP server serves fake gh repo output, wall
   for (const filter of ['3D', '2D']) {
     await page.locator('.chip', { hasText: filter }).click()
     await page.locator('.tile').first().click()
-    const frame = await (await page.waitForSelector('#player.open iframe')).contentFrame()
-    await frame.waitForFunction('typeof window.__gameState === "function"', undefined, { timeout: 20_000 })
-    assert.equal(await frame.evaluate('window.__gameState().phase'), 'title')
-    await page.keyboard.press('Enter')
-    await frame.waitForFunction('window.__gameState().phase === "playing"', undefined, { timeout: 10_000 })
+    await startWallGame(page)
     await page.keyboard.press('Escape')
     await page.waitForSelector('#player.open', { state: 'detached', timeout: 5000 }).catch(() => {})
     assert.equal(await page.locator('#player.open').count(), 0, `${filter}: Esc closes the online game`)
