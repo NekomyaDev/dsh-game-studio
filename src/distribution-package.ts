@@ -60,7 +60,8 @@ function h5Files(html: string): Files {
   const title = html.match(/<title>([^<]*)<\/title>/u)?.[1] || 'Game'
   const entry = html.replace("script-src 'unsafe-inline'", "script-src 'self'")
     .replace('<body>', () => `<body><div id="studio-loader" style="position:fixed;inset:0;display:grid;place-items:center;color:white;font:18px system-ui;background:#111827">${title}…</div>`)
-    .replace(/<script>([\s\S]*?)<\/script>/gu, (_, code: string) => {
+    // Match ASCII delimiters in code units. V8 can overflow on large two-byte strings with /u.
+    .replace(/<script>([\s\S]*?)<\/script>/g, (_, code: string) => {
       const name = `scripts/game-${++index}.js`
       files[name] = Buffer.from(code)
       return `<script src="./${name}"></script>`

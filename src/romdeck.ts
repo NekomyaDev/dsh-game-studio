@@ -19,7 +19,7 @@ export const DEFAULT_ROMDECK_ENDPOINT = 'https://romdeck.com'
 export const ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024
 export const ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024
 export const ROMDECK_MAX_COVER_BYTES = 1536 * 1024
-export const ROMDECK_STUDIO_VERSION = '0.1.0-rc.12'
+export const ROMDECK_STUDIO_VERSION = '0.1.0-rc.13'
 
 export interface RomDeckSubmissionReceipt {
   id: number

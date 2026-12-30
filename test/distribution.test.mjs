@@ -100,6 +100,29 @@ test('WeChat includes selected music and rejects unrelated files in the track li
   assert.deepEqual(await readdir(join(dir, 'export')), [info.build])
 })
 
+test('RedNote and Toy preserve large scripts with a Chinese title and astral characters', async t => {
+  const { dir, prepare } = await setup(t)
+  const manifest = JSON.parse(await readFile(join(dir, 'game.json'), 'utf8'))
+  manifest.title = '游戏 🍉𠮷'
+  manifest.rules.payload = '开头' + 'a'.repeat(11 * 1024 * 1024) + '𠮷🍉结尾'
+  await writeFile(join(dir, 'game.json'), JSON.stringify(manifest))
+  const code = '// 第二段 🍉\r\nwindow.play = true\n'
+  await writeFile(join(dir, 'game.js'), code)
+  for (const target of ['xiaohongshu', 'btoy']) {
+    const info = await prepare(target)
+    assert.equal(info.state, 'prepared')
+    const files = readStudioZip(await readFile(info.file))
+    const page = files['index.html'].toString()
+    assert.ok(page.includes('<title>' + manifest.title + '</title>'))
+    assert.ok(!page.includes('<script>'))
+    assert.deepEqual([...page.matchAll(/<script src="\.\/scripts\/([^"]+)"><\/script>/gu)].map(m => m[1]),
+      ['game-1.js', 'game-2.js', 'ready.js'])
+    const data = JSON.parse(files['scripts/game-1.js'].toString().slice('window.GAME='.length, -1))
+    assert.equal(data.rules.payload, manifest.rules.payload)
+    assert.equal(files['scripts/game-2.js'].toString(), code)
+  }
+})
+
 test('RedNote and Toy start a fresh 3D game offline with relative external scripts', { timeout: 30000 }, async t => {
   const { prepare } = await setup(t, 'voxel')
   let browser

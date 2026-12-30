@@ -61,6 +61,13 @@ jobs:
             echo "$name@$pkg is already on the registry — nothing to publish."
             exit 0
           fi
+          # A prerelease can opt in to latest only for its exact version.
+          # Put "Npm-Latest: <version>" in the release commit trailers.
+          latest_version="$(git log -1 --format='%(trailers:key=Npm-Latest,valueonly)')"
           channel=latest
-          if [[ "$pkg" == *-* ]]; then channel=next; fi
+          if [[ "$pkg" == *-* && "$latest_version" != "$pkg" ]]; then channel=next; fi
           npm publish --access public --tag "$channel"
+          if [[ "$pkg" == *-* && "$channel" == latest ]]; then
+            npm dist-tag add "$name@$pkg" next ||
+              echo "::warning::Published to latest. Verify next separately if the trusted publisher cannot manage dist-tags."
+          fi

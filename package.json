@@ -1,6 +1,6 @@
 {
   "name": "@zseven-w/dsh-game-studio",
-  "version": "0.1.0-rc.12",
+  "version": "0.1.0-rc.13",
   "description": "Describe a small 2D/3D game in one sentence, playtest in headless Chrome, swap in AI art, package mini games and creator kits for ten platforms, and publish to GitHub Pages — for DeepSeek Harness, Codex, Claude Code, and Antigravity.",
   "license": "MIT",
   "repository": {
