@@ -43,10 +43,11 @@ import { resolveInside, shortId, StudioError } from './util.ts'
 import { listVersions } from './versions.ts'
 import { exportWall, listGames, type WallLang } from './wall.ts'
 import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatProject } from './wechat.ts'
+import { distributeGame, distributionDescription, distributionParameters } from './distribution.ts'
 import { findGh } from './github.ts'
 
 export const MCP_SERVER_NAME = 'dsh-game-studio'
-export const MCP_SERVER_VERSION = '0.1.0-rc.11'
+export const MCP_SERVER_VERSION = '0.1.0-rc.12'
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024
 const MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024
 
@@ -344,6 +345,17 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: 'game_studio_distribute',
+    title: 'Distribute a Mini Game',
+    description: distributionDescription,
+    inputSchema: {
+      type: 'object',
+      properties: { path: projectPathProperty, workspaceDir: workspaceDirProperty, ...distributionParameters },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'game_studio_export_wechat',
@@ -661,11 +673,12 @@ export class GameStudioMcpServer {
 
   async executeTool(name: string, args: Record<string, unknown> = {}) {
     const controller = new AbortController()
+    const listing = name === 'game_studio_distribute' && (args.op === undefined || args.op === 'list')
     const cwd = resolveEffectiveWorkspaceDir({
       workspaceDir: args.workspaceDir,
       candidatePath: args.path,
       fallbackCwd: this.defaultCwd,
-      requireWorkspaceWhenCached: name !== 'game_studio_preview' && name !== 'game_studio_simulator_game_html',
+      requireWorkspaceWhenCached: !listing && name !== 'game_studio_preview' && name !== 'game_studio_simulator_game_html',
     })
 
     switch (name) {
@@ -962,6 +975,11 @@ export class GameStudioMcpServer {
         return formatToolResult({ project: dir, ...exported })
       }
 
+      case 'game_studio_distribute':
+        return formatToolResult(await distributeGame(cwd, args, {
+          wechatCliPath: this.options.wechatCliPath, signal: controller.signal,
+        }))
+
       case 'game_studio_export_wechat': {
         const dir = resolveInside(cwd, String(args.path ?? ''))
         const exported = await exportWechatProject(dir, {
@@ -1164,7 +1182,7 @@ export class GameStudioMcpServer {
               + '(with Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator '
               + 'in Antigravity\'s side pane (`game_studio_preview`), generate transparent AI sprites via OpenAI or Codex CLI, '
               + 'export single-file HTML or < 4 MB WeChat Mini Game packages (`wx-minigame/`), upload WeChat experience builds, '
-              + 'and publish permanent links to GitHub Pages. Always pass `workspaceDir` when calling tools from a plugin host.',
+              + 'prepare platform ZIPs and creator kits with game_studio_distribute, and publish permanent links to GitHub Pages. Always pass `workspaceDir` when calling tools from a plugin host.',
           })
         }
 

@@ -69,7 +69,7 @@ test('standalone MCP server works even when copied into a simulated ~/.codex/plu
 
     const client = spawnMcpClient(join(fakeCachePlugin, 'scripts', 'mcp-server.mjs'), {
       cwd: fakeCachePlugin,
-      env: { ...process.env, DSH_GAME_STUDIO_ROOT: ROOT },
+      env: { ...process.env, HOME: tmp, USERPROFILE: tmp, DSH_GAME_STUDIO_ROOT: ROOT },
     })
 
     try {
@@ -101,6 +101,18 @@ test('standalone MCP server works even when copied into a simulated ~/.codex/plu
       assert.ok(!created.result.isError, JSON.stringify(created.result))
       assert.equal(created.result.structuredContent.title, '口袋小狐狸')
       assert.ok((await stat(join(workspace, 'pocket-fox', 'dist', 'index.html'))).size > 100_000)
+
+      const platforms = await client.request('tools/call', { name: 'game_studio_distribute', arguments: {} })
+      assert.equal(platforms.result.structuredContent.targets.length, 10)
+      const prepared = await client.request('tools/call', {
+        name: 'game_studio_distribute',
+        arguments: { workspaceDir: workspace, path: 'pocket-fox', op: 'prepare', target: 'taptap' },
+      })
+      assert.ok(!prepared.result.isError, JSON.stringify(prepared.result))
+      const { state, file, bytes } = prepared.result.structuredContent
+      assert.equal(state, 'prepared')
+      assert.equal((await stat(file)).size, bytes)
+      assert.ok(bytes > 100_000)
 
       const wxExport = await client.request('tools/call', {
         name: 'game_studio_export_wechat',

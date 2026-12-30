@@ -1,7 +1,7 @@
 {
   "name": "@zseven-w/dsh-game-studio",
-  "version": "0.1.0-rc.11",
-  "description": "Describe a small 2D/3D game in one sentence, playtest in headless Chrome, swap in AI art, export WeChat Mini Games (< 4 MB), and publish to GitHub Pages — for DeepSeek Harness, Codex, Claude Code, and Antigravity.",
+  "version": "0.1.0-rc.12",
+  "description": "Describe a small 2D/3D game in one sentence, playtest in headless Chrome, swap in AI art, package mini games and creator kits for ten platforms, and publish to GitHub Pages — for DeepSeek Harness, Codex, Claude Code, and Antigravity.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -39,6 +39,7 @@
     "icon.svg",
     "cordis.patch.yml",
     "INSTALL.md",
+    "docs/distribution.md",
     "README.md",
     "README.*.md",
     "LICENSE",

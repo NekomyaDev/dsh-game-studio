@@ -13,10 +13,10 @@ Give Codex, Claude Code, or Antigravity this prompt:
 ## 1. DeepSeek Harness (DSH — includes Live Right-Sidebar UI)
 
 ```bash
-dsh plugin add @zseven-w/dsh-game-studio
+dsh plugin --profile web add @zseven-w/dsh-game-studio@next
 ```
 
-In DeepSeek Harness, DSH Game Studio provides both the 15 agent tools and the interactive right-sidebar preview, candidate art picker, QR sharing modal, and Game Wall shelf.
+In DeepSeek Harness, DSH Game Studio provides 17 agent tools and the interactive right-sidebar preview, candidate art picker, QR sharing modal, and Game Wall shelf.
 
 ---
 
@@ -38,7 +38,7 @@ In DeepSeek Harness, DSH Game Studio provides both the 15 agent tools and the in
    - Records the current Node executable and checkout path in `~/.dsh-game-studio/` so the Codex Desktop GUI app can launch the stdio MCP server and locate `playwright-core` even when GUI `PATH` differs from the terminal.
    - Registers this checkout as the `zseven-game-studio` local marketplace (`codex plugin marketplace add`).
    - Installs `dsh-game-studio@zseven-game-studio` (`codex plugin add dsh-game-studio@zseven-game-studio`).
-   - Exercises Codex's real `codex app-server` plugin loader (`mcpServerStatus/list`) to verify `dsh_game_studio` loads all 15 tools (`game_studio_create`, `game_studio_build`, `game_studio_playtest`, `game_studio_generate_asset`, `game_studio_apply_asset`, `game_studio_revert_asset`, `game_studio_list`, `game_studio_export_wall`, `game_studio_export`, `game_studio_export_wechat`, `game_studio_upload_wechat`, `game_studio_versions`, `game_studio_restore_version`, `game_studio_share`, `game_studio_publish`) with zero `toolsError`.
+   - Exercises Codex's real `codex app-server` plugin loader (`mcpServerStatus/list`) to verify `dsh_game_studio` loads every MCP tool listed in `EXPECTED_MCP_TOOLS`, including `game_studio_distribute`, with zero `toolsError`.
 
 ---
 
@@ -74,4 +74,5 @@ node scripts/install-hosts.mjs uninstall-grok
 
 - **AI Art Generation (`game_studio_generate_asset`)**: Either set `OPENAI_API_KEY` or sign in to the local `codex` CLI.
 - **WeChat Mini Game Upload (`game_studio_upload_wechat`)**: Install [WeChat DevTools](https://developers.weixin.qq.com/minigame/dev/devtools/download.html) (enable **Settings → Security → Service Port**) or `@tencent/wechatide-cli`. Note: `game_studio_export_wechat` requires **no** WeChat CLI — it generates the complete `< 4 MB` `wx-minigame/` directory locally.
+- **Platform distribution (`game_studio_distribute`)** uses local packaging without an account. For developer uploads, sign in to `douyin-interact-bridge-cli`, `redminitool`, WeChat DevTools `cli`, `toy` or `taptap-cli` as appropriate. Use `op: "list"` to check discovery. To override a path, set `GAME_STUDIO_<TARGET>_CLI` to the absolute executable path before starting the host. [Distribution guide](docs/distribution.md)
 - **GitHub Pages Publishing (`game_studio_publish`)**: Install and sign in to GitHub CLI (`gh auth login`).

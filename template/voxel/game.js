@@ -61,6 +61,22 @@
   var TITLE = GAME.title || 'Lantern Isle';
   function customArt(slot) { return !!(SLOTS[slot] && SLOTS[slot].custom && ASSETS[slot]); }
 
+  function loadTexture(url) {
+    // Some WeChat images only expose onload, onerror and src. TextureLoader needs DOM events.
+    if (!GAME.isWeChatMiniGame || typeof wx === 'undefined' || !wx || typeof wx.createImage !== 'function') {
+      return new THREE.TextureLoader().load(url);
+    }
+    var texture = new THREE.Texture();
+    var image = wx.createImage();
+    image.onload = function () {
+      texture.image = image;
+      texture.needsUpdate = true;
+    };
+    image.onerror = function () { reportError('Could not load texture ' + url); };
+    image.src = url;
+    return texture;
+  }
+
   /* 2. RENDERER — fail readably when WebGL is unavailable. */
   var THREE = window.THREE;
   var renderer;
@@ -183,8 +199,8 @@
   var solid = new Uint8Array(N * N);   // trees and rocks block movement
   for (var gx = 0; gx < N; gx++) {
     for (var gz = 0; gz < N; gz++) {
-      var wx = gx - HALF + 0.5, wz = gz - HALF + 0.5;
-      var d = Math.sqrt(wx * wx + wz * wz) / HALF;
+      var worldX = gx - HALF + 0.5, worldZ = gz - HALF + 0.5;
+      var d = Math.sqrt(worldX * worldX + worldZ * worldZ) / HALF;
       var n = fbm(gx * 0.11, gz * 0.11);
       var land = 1 - d + (n - 0.5) * 0.42;
       var i0 = gx * N + gz;
@@ -245,7 +261,7 @@
   for (var q = 0; q < N * N; q++) if (height[q]) { columns++; stacked += height[q]; }
   var groundTexture = null;
   if (customArt('background')) {
-    groundTexture = new THREE.TextureLoader().load(ASSETS.background);
+    groundTexture = loadTexture(ASSETS.background);
     groundTexture.colorSpace = THREE.SRGBColorSpace;
   }
   var tops = blockMesh(columns, new THREE.MeshLambertMaterial(groundTexture ? { map: groundTexture } : {}));
@@ -364,7 +380,7 @@
   var spriteTextures = {};
   function spriteTexture(slot) {
     if (!spriteTextures[slot]) {
-      var texture = new THREE.TextureLoader().load(ASSETS[slot]);
+      var texture = loadTexture(ASSETS[slot]);
       texture.colorSpace = THREE.SRGBColorSpace;
       spriteTextures[slot] = texture;
     }

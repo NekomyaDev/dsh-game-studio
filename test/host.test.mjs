@@ -1397,3 +1397,25 @@ test('gh api retries transient network errors on GET and git object writes, does
   const failCalls = await noRetryCreate.readCalls()
   assert.equal(failCalls.filter(c => c.method === 'POST' && c.path === 'user/repos').length, 1, 'POST user/repos is never retried')
 })
+
+test('sidebar prepares local packages, only the tool can request an approved upload', async t => {
+  const approval = approvalAnswering('rejected')
+  const { root, call, runCommand } = await harness(t, { approval })
+  const cli = join(root, 'toy')
+  await writeFile(cli, '#!/bin/sh\nexit 1\n', { mode: 0o700 })
+  for (const [key, value] of Object.entries({ HOME: root, USERPROFILE: root, GAME_STUDIO_BTOY_CLI: cli })) {
+    const old = process.env[key]
+    process.env[key] = value
+    t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old })
+  }
+  assert.equal((await call('game_studio_distribute', {})).targets.length, 10)
+  const result = await runCommand('distribute {"project":"game","target":"btoy","op":"prepare"}')
+  assert.equal(result.kind, 'success', result.text)
+  const { build, sha256 } = JSON.parse(result.text)
+  const args = { path: 'game', op: 'upload', target: 'btoy', confirm: true, build }
+  assert.equal((await runCommand('distribute ' + JSON.stringify({ ...args, project: 'game' }))).kind, 'error')
+  assert.equal(approval.asked.length, 0)
+  await assert.rejects(call('game_studio_distribute', args), { code: 'DECLINED' })
+  assert.equal(approval.asked.length, 1)
+  assert.ok(approval.asked[0].displayReason.zh.includes(sha256))
+})

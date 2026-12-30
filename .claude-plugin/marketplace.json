@@ -3,12 +3,12 @@
   "owner": {
     "name": "ZSeven-W"
   },
-  "description": "DSH Game Studio for Claude Code, Codex, Antigravity, and DeepSeek Harness — create 2D/3D web games, run headless Chrome playtests, generate AI sprites, export WeChat Mini Games (< 4 MB), and publish to GitHub Pages.",
+  "description": "DSH Game Studio for Claude Code, Codex, Antigravity, and DeepSeek Harness — create 2D/3D web games, run headless Chrome playtests, generate AI sprites, export WeChat Mini Games (< 4 MB), package games and creator kits for ten platforms, and publish to GitHub Pages.",
   "plugins": [
     {
       "name": "dsh-game-studio",
       "source": "./",
-      "description": "2D Canvas & 3D Three.js game studio with headless playtesting, AI sprite generation, WeChat Mini Game (< 4 MB) export & CLI upload, and GitHub Pages publishing",
+      "description": "2D Canvas & 3D Three.js game studio with headless playtesting, AI sprite generation, WeChat Mini Game (< 4 MB) export & CLI upload, ten distribution targets, and GitHub Pages publishing",
       "category": "creative"
     }
   ]

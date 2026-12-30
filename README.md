@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Describe a small game in one sentence — play it in the <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> sidebar or build it in Codex / Claude Code / Antigravity, swap in AI art, and ship to Web, GitHub Pages, or WeChat Mini Games (&lt; 4 MB).</strong><br />
-  <sub>16 agent tools &bull; DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D and 3D voxel templates &bull; OpenAI or Codex art &bull; TapTap H5 / WeChat / Web device simulator &amp; playtests &bull; WeChat Mini Game export &amp; CLI upload &bull; GitHub Pages</sub>
+  <sub>17 DSH tools / 19 MCP tools &bull; DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D and 3D voxel templates &bull; OpenAI or Codex art &bull; TapTap H5 / WeChat / Web device simulator &amp; playtests &bull; 5 mini game channels and 5 creator kits &bull; GitHub Pages</sub>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.11</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude / Antigravity MCP Apps</sub><br />
+  <sub>Package: <code>@zseven-w/dsh-game-studio</code> &middot; Current plugin release: <code>0.1.0-rc.12</code> &middot; Tested with DSH <code>0.2.1-rc.5</code> &amp; Codex / Claude / Antigravity MCP Apps</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>Live Demo Game Wall (10 playable 2D &amp; 3D games)</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>Multi-Host Setup (DSH / Codex / Claude / AGY)</strong></a>
 </p>
 
@@ -88,6 +88,7 @@ Measured in a real DSH with DeepSeek-V4.1-Flash, each game made from one sentenc
 | `game_studio_versions` | List saved versions, newest first. |
 | `game_studio_restore_version` | Restore an earlier version of the whole game. |
 | `game_studio_export` | Export one self-contained, offline HTML file. |
+| `game_studio_distribute` | Choose **Distribute** in the sidebar or prepare a ZIP for Douyin, RedNote, WeChat, Bilibili Toy or TapTap H5. Create manual handoff kits for YouTube, Google Playground, Unity Spark, Roblox or Meta Horizon. [Distribution guide in Chinese](docs/distribution.md) |
 | `game_studio_export_wechat` | Export a `< 4.00 MB` WeChat Mini Game directory (`wx-minigame/`) with `weapp-adapter.js`, `wx-config.js` (`watchRewardedAd`), SVG-to-PNG slot rasterization, and `WECHAT_SUBMISSION_DRAFT.md`. |
 | `game_studio_upload_wechat` | Upload the exported `wx-minigame/` package as a WeChat 体验版 build via local WeChat DevTools CLI (`wechatide` or `cli`). |
 | `game_studio_share` | Open (or close) a temporary read-only link on the local network, or pass `public: true` for a temporary public link via `cloudflared` so anyone with the link can play. |
@@ -108,8 +109,8 @@ The sidebar's buttons (apply, revert, build, export, restore, share, publish) ca
 
 ## Security and privacy
 
-- Games run in a sandboxed iframe with a content security policy that blocks network access; exported files make no network requests.
-- The only things sent off your machine are the prompts — and the reference picture, if you give one — to the image service you choose.
+- Sidebar games and ordinary standalone HTML exports block network requests. The YouTube web package loads its official SDK and the Quest PWA caches files from its own origin on first install.
+- Image generation sends prompts and selected references to the chosen service. Platform preparation stays local. An approved developer upload sends the selected build to its platform.
 - The share link is read-only, serves just that game's build, and closes after the time you set (30 minutes by default). Local links listen on your local network only; public links listen on `127.0.0.1` only and tunnel through Cloudflare (`trycloudflare.com`) after you approve.
 - Publishing to GitHub Pages (`game_studio_publish`) uses your local signed-in `gh` CLI (the plugin never touches your GitHub token), uploads only the built HTML to a **public** repository after you approve, and refuses to write to any existing repository that does not carry its `.dsh-game-studio.json` marker.
 - Online game sources run on the provider's own site inside a sandboxed iframe (`sandbox="allow-scripts"`) without access to DSH or your workspace, and are never copied or forwarded when exporting or publishing your local game wall.
@@ -127,7 +128,7 @@ The sidebar's buttons (apply, revert, build, export, restore, share, publish) ca
 ### DeepSeek Harness (DSH — with Live Sidebar UI)
 
 ```sh
-dsh plugin --profile web add @zseven-w/dsh-game-studio@latest
+dsh plugin --profile web add @zseven-w/dsh-game-studio@next
 dsh web
 ```
 

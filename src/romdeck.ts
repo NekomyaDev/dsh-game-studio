@@ -8,7 +8,8 @@
  */
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
-import { deflateRawSync } from 'node:zlib'
+import { createZipBuffer } from './zip.ts'
+export { createZipBuffer } from './zip.ts'
 import { buildProject } from './build.ts'
 import { writeState } from './assets.ts'
 import { loadManifest, paths, type GameManifest } from './project.ts'
@@ -18,7 +19,7 @@ export const DEFAULT_ROMDECK_ENDPOINT = 'https://romdeck.com'
 export const ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024
 export const ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024
 export const ROMDECK_MAX_COVER_BYTES = 1536 * 1024
-export const ROMDECK_STUDIO_VERSION = '0.1.0-rc.11'
+export const ROMDECK_STUDIO_VERSION = '0.1.0-rc.12'
 
 export interface RomDeckSubmissionReceipt {
   id: number
@@ -57,90 +58,6 @@ export interface SubmitRomDeckOptions {
   studioVersion?: string
   onApprove?: (notice: { en: string; zh: string }) => Promise<void>
   signal?: AbortSignal
-}
-
-// ---------- Zero-dependency pure-Node ZIP writer (RFC 1951 deflate / store) ----------
-const CRC32_TABLE = (() => {
-  const t = new Uint32Array(256)
-  for (let i = 0; i < 256; i++) {
-    let c = i
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1)
-    t[i] = c >>> 0
-  }
-  return t
-})()
-
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff
-  for (let i = 0; i < buf.length; i++) {
-    crc = CRC32_TABLE[(crc ^ buf[i]!) & 0xff]! ^ (crc >>> 8)
-  }
-  return (crc ^ 0xffffffff) >>> 0
-}
-
-export function createZipBuffer(entries: Array<{ name: string; data: Buffer }>): Buffer {
-  const localParts: Buffer[] = []
-  const centralParts: Buffer[] = []
-  let offset = 0
-
-  for (const entry of entries) {
-    const nameBuf = Buffer.from(entry.name.replace(/\\/gu, '/'), 'utf8')
-    const crc = crc32(entry.data)
-    const deflated = deflateRawSync(entry.data, { level: 6 })
-    const useDeflate = deflated.length < entry.data.length
-    const method = useDeflate ? 8 : 0
-    const compData = useDeflate ? deflated : entry.data
-
-    const localHeader = Buffer.alloc(30)
-    localHeader.writeUInt32LE(0x04034b50, 0)
-    localHeader.writeUInt16LE(20, 4) // version needed
-    localHeader.writeUInt16LE(0x0800, 6) // UTF-8 filename flag
-    localHeader.writeUInt16LE(method, 8)
-    localHeader.writeUInt16LE(0, 10)
-    localHeader.writeUInt16LE(0, 12)
-    localHeader.writeUInt32LE(crc, 14)
-    localHeader.writeUInt32LE(compData.length, 18)
-    localHeader.writeUInt32LE(entry.data.length, 22)
-    localHeader.writeUInt16LE(nameBuf.length, 26)
-    localHeader.writeUInt16LE(0, 28)
-
-    localParts.push(localHeader, nameBuf, compData)
-
-    const centralHeader = Buffer.alloc(46)
-    centralHeader.writeUInt32LE(0x02014b50, 0)
-    centralHeader.writeUInt16LE(20, 4)
-    centralHeader.writeUInt16LE(20, 6)
-    centralHeader.writeUInt16LE(0x0800, 8)
-    centralHeader.writeUInt16LE(method, 10)
-    centralHeader.writeUInt16LE(0, 12)
-    centralHeader.writeUInt16LE(0, 14)
-    centralHeader.writeUInt32LE(crc, 16)
-    centralHeader.writeUInt32LE(compData.length, 20)
-    centralHeader.writeUInt32LE(entry.data.length, 24)
-    centralHeader.writeUInt16LE(nameBuf.length, 28)
-    centralHeader.writeUInt16LE(0, 30)
-    centralHeader.writeUInt16LE(0, 32)
-    centralHeader.writeUInt16LE(0, 34)
-    centralHeader.writeUInt16LE(0, 36)
-    centralHeader.writeUInt32LE(0, 38)
-    centralHeader.writeUInt32LE(offset, 42)
-
-    centralParts.push(centralHeader, nameBuf)
-    offset += localHeader.length + nameBuf.length + compData.length
-  }
-
-  const centralBuf = Buffer.concat(centralParts)
-  const eocd = Buffer.alloc(22)
-  eocd.writeUInt32LE(0x06054b50, 0)
-  eocd.writeUInt16LE(0, 4)
-  eocd.writeUInt16LE(0, 6)
-  eocd.writeUInt16LE(entries.length, 8)
-  eocd.writeUInt16LE(entries.length, 10)
-  eocd.writeUInt32LE(centralBuf.length, 12)
-  eocd.writeUInt32LE(offset, 16)
-  eocd.writeUInt16LE(0, 20)
-
-  return Buffer.concat([...localParts, centralBuf, eocd])
 }
 
 async function collectDistFiles(distDir: string): Promise<Array<{ name: string; full: string }>> {

@@ -520,7 +520,7 @@ var require_crc = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
-    var constants4 = require_constants();
+    var constants6 = require_constants();
     var CrcCalculator = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
@@ -531,12 +531,12 @@ var require_parser = __commonJS({
       this._palette = [];
       this._colorType = 0;
       this._chunks = {};
-      this._chunks[constants4.TYPE_IHDR] = this._handleIHDR.bind(this);
-      this._chunks[constants4.TYPE_IEND] = this._handleIEND.bind(this);
-      this._chunks[constants4.TYPE_IDAT] = this._handleIDAT.bind(this);
-      this._chunks[constants4.TYPE_PLTE] = this._handlePLTE.bind(this);
-      this._chunks[constants4.TYPE_tRNS] = this._handleTRNS.bind(this);
-      this._chunks[constants4.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this._chunks[constants6.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants6.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants6.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants6.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants6.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants6.TYPE_gAMA] = this._handleGAMA.bind(this);
       this.read = dependencies.read;
       this.error = dependencies.error;
       this.metadata = dependencies.metadata;
@@ -551,10 +551,10 @@ var require_parser = __commonJS({
       };
     };
     Parser.prototype.start = function() {
-      this.read(constants4.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+      this.read(constants6.PNG_SIGNATURE.length, this._parseSignature.bind(this));
     };
     Parser.prototype._parseSignature = function(data) {
-      let signature = constants4.PNG_SIGNATURE;
+      let signature = constants6.PNG_SIGNATURE;
       for (let i = 0; i < signature.length; i++) {
         if (data[i] !== signature[i]) {
           this.error(new Error("Invalid file signature"));
@@ -571,7 +571,7 @@ var require_parser = __commonJS({
         name += String.fromCharCode(data[i]);
       }
       let ancillary = Boolean(data[4] & 32);
-      if (!this._hasIHDR && type !== constants4.TYPE_IHDR) {
+      if (!this._hasIHDR && type !== constants6.TYPE_IHDR) {
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
@@ -619,7 +619,7 @@ var require_parser = __commonJS({
         this.error(new Error("Unsupported bit depth " + depth));
         return;
       }
-      if (!(colorType in constants4.COLORTYPE_TO_BPP_MAP)) {
+      if (!(colorType in constants6.COLORTYPE_TO_BPP_MAP)) {
         this.error(new Error("Unsupported color type"));
         return;
       }
@@ -636,16 +636,16 @@ var require_parser = __commonJS({
         return;
       }
       this._colorType = colorType;
-      let bpp = constants4.COLORTYPE_TO_BPP_MAP[this._colorType];
+      let bpp = constants6.COLORTYPE_TO_BPP_MAP[this._colorType];
       this._hasIHDR = true;
       this.metadata({
         width,
         height,
         depth,
         interlace: Boolean(interlace),
-        palette: Boolean(colorType & constants4.COLORTYPE_PALETTE),
-        color: Boolean(colorType & constants4.COLORTYPE_COLOR),
-        alpha: Boolean(colorType & constants4.COLORTYPE_ALPHA),
+        palette: Boolean(colorType & constants6.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants6.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants6.COLORTYPE_ALPHA),
         bpp,
         colorType
       });
@@ -669,7 +669,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseTRNS = function(data) {
       this._crc.write(data);
-      if (this._colorType === constants4.COLORTYPE_PALETTE_COLOR) {
+      if (this._colorType === constants6.COLORTYPE_PALETTE_COLOR) {
         if (this._palette.length === 0) {
           this.error(new Error("Transparency chunk must be after palette"));
           return;
@@ -683,10 +683,10 @@ var require_parser = __commonJS({
         }
         this.palette(this._palette);
       }
-      if (this._colorType === constants4.COLORTYPE_GRAYSCALE) {
+      if (this._colorType === constants6.COLORTYPE_GRAYSCALE) {
         this.transColor([data.readUInt16BE(0)]);
       }
-      if (this._colorType === constants4.COLORTYPE_COLOR) {
+      if (this._colorType === constants6.COLORTYPE_COLOR) {
         this.transColor([
           data.readUInt16BE(0),
           data.readUInt16BE(2),
@@ -700,7 +700,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseGAMA = function(data) {
       this._crc.write(data);
-      this.gamma(data.readUInt32BE(0) / constants4.GAMMA_DIVISION);
+      this.gamma(data.readUInt32BE(0) / constants6.GAMMA_DIVISION);
       this._handleChunkEnd();
     };
     Parser.prototype._handleIDAT = function(length) {
@@ -712,7 +712,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseIDAT = function(length, data) {
       this._crc.write(data);
-      if (this._colorType === constants4.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      if (this._colorType === constants6.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
         throw new Error("Expected palette not found");
       }
       this.inflateData(data);
@@ -1200,9 +1200,9 @@ var require_parser_async = __commonJS({
 var require_bitpacker = __commonJS({
   "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
     "use strict";
-    var constants4 = require_constants();
+    var constants6 = require_constants();
     module.exports = function(dataIn, width, height, options) {
-      let outHasAlpha = [constants4.COLORTYPE_COLOR_ALPHA, constants4.COLORTYPE_ALPHA].indexOf(
+      let outHasAlpha = [constants6.COLORTYPE_COLOR_ALPHA, constants6.COLORTYPE_ALPHA].indexOf(
         options.colorType
       ) !== -1;
       if (options.colorType === options.inputColorType) {
@@ -1222,11 +1222,11 @@ var require_bitpacker = __commonJS({
       }
       let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
       let maxValue = 255;
-      let inBpp = constants4.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      let inBpp = constants6.COLORTYPE_TO_BPP_MAP[options.inputColorType];
       if (inBpp === 4 && !options.inputHasAlpha) {
         inBpp = 3;
       }
-      let outBpp = constants4.COLORTYPE_TO_BPP_MAP[options.colorType];
+      let outBpp = constants6.COLORTYPE_TO_BPP_MAP[options.colorType];
       if (options.bitDepth === 16) {
         maxValue = 65535;
         outBpp *= 2;
@@ -1250,24 +1250,24 @@ var require_bitpacker = __commonJS({
         let blue;
         let alpha = maxValue;
         switch (options.inputColorType) {
-          case constants4.COLORTYPE_COLOR_ALPHA:
+          case constants6.COLORTYPE_COLOR_ALPHA:
             alpha = data[inIndex + 3];
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants4.COLORTYPE_COLOR:
+          case constants6.COLORTYPE_COLOR:
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants4.COLORTYPE_ALPHA:
+          case constants6.COLORTYPE_ALPHA:
             alpha = data[inIndex + 1];
             red = data[inIndex];
             green = red;
             blue = red;
             break;
-          case constants4.COLORTYPE_GRAYSCALE:
+          case constants6.COLORTYPE_GRAYSCALE:
             red = data[inIndex];
             green = red;
             blue = red;
@@ -1300,8 +1300,8 @@ var require_bitpacker = __commonJS({
         for (let x = 0; x < width; x++) {
           let rgba = getRGBA(data, inIndex);
           switch (options.colorType) {
-            case constants4.COLORTYPE_COLOR_ALPHA:
-            case constants4.COLORTYPE_COLOR:
+            case constants6.COLORTYPE_COLOR_ALPHA:
+            case constants6.COLORTYPE_COLOR:
               if (options.bitDepth === 8) {
                 outData[outIndex] = rgba.red;
                 outData[outIndex + 1] = rgba.green;
@@ -1318,8 +1318,8 @@ var require_bitpacker = __commonJS({
                 }
               }
               break;
-            case constants4.COLORTYPE_ALPHA:
-            case constants4.COLORTYPE_GRAYSCALE: {
+            case constants6.COLORTYPE_ALPHA:
+            case constants6.COLORTYPE_GRAYSCALE: {
               let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
               if (options.bitDepth === 8) {
                 outData[outIndex] = grayscale;
@@ -1492,7 +1492,7 @@ var require_filter_pack = __commonJS({
 var require_packer = __commonJS({
   "node_modules/pngjs/lib/packer.js"(exports, module) {
     "use strict";
-    var constants4 = require_constants();
+    var constants6 = require_constants();
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
@@ -1505,23 +1505,23 @@ var require_packer = __commonJS({
       options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
       options.deflateFactory = options.deflateFactory || zlib.createDeflate;
       options.bitDepth = options.bitDepth || 8;
-      options.colorType = typeof options.colorType === "number" ? options.colorType : constants4.COLORTYPE_COLOR_ALPHA;
-      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants4.COLORTYPE_COLOR_ALPHA;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants6.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants6.COLORTYPE_COLOR_ALPHA;
       if ([
-        constants4.COLORTYPE_GRAYSCALE,
-        constants4.COLORTYPE_COLOR,
-        constants4.COLORTYPE_COLOR_ALPHA,
-        constants4.COLORTYPE_ALPHA
+        constants6.COLORTYPE_GRAYSCALE,
+        constants6.COLORTYPE_COLOR,
+        constants6.COLORTYPE_COLOR_ALPHA,
+        constants6.COLORTYPE_ALPHA
       ].indexOf(options.colorType) === -1) {
         throw new Error(
           "option color type:" + options.colorType + " is not supported at present"
         );
       }
       if ([
-        constants4.COLORTYPE_GRAYSCALE,
-        constants4.COLORTYPE_COLOR,
-        constants4.COLORTYPE_COLOR_ALPHA,
-        constants4.COLORTYPE_ALPHA
+        constants6.COLORTYPE_GRAYSCALE,
+        constants6.COLORTYPE_COLOR,
+        constants6.COLORTYPE_COLOR_ALPHA,
+        constants6.COLORTYPE_ALPHA
       ].indexOf(options.inputColorType) === -1) {
         throw new Error(
           "option input color type:" + options.inputColorType + " is not supported at present"
@@ -1545,7 +1545,7 @@ var require_packer = __commonJS({
     };
     Packer.prototype.filterData = function(data, width, height) {
       let packedData = bitPacker(data, width, height, this._options);
-      let bpp = constants4.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let bpp = constants6.COLORTYPE_TO_BPP_MAP[this._options.colorType];
       let filteredData = filter(packedData, width, height, this._options, bpp);
       return filteredData;
     };
@@ -1565,8 +1565,8 @@ var require_packer = __commonJS({
     };
     Packer.prototype.packGAMA = function(gamma) {
       let buf = Buffer.alloc(4);
-      buf.writeUInt32BE(Math.floor(gamma * constants4.GAMMA_DIVISION), 0);
-      return this._packChunk(constants4.TYPE_gAMA, buf);
+      buf.writeUInt32BE(Math.floor(gamma * constants6.GAMMA_DIVISION), 0);
+      return this._packChunk(constants6.TYPE_gAMA, buf);
     };
     Packer.prototype.packIHDR = function(width, height) {
       let buf = Buffer.alloc(13);
@@ -1577,13 +1577,13 @@ var require_packer = __commonJS({
       buf[10] = 0;
       buf[11] = 0;
       buf[12] = 0;
-      return this._packChunk(constants4.TYPE_IHDR, buf);
+      return this._packChunk(constants6.TYPE_IHDR, buf);
     };
     Packer.prototype.packIDAT = function(data) {
-      return this._packChunk(constants4.TYPE_IDAT, data);
+      return this._packChunk(constants6.TYPE_IDAT, data);
     };
     Packer.prototype.packIEND = function() {
-      return this._packChunk(constants4.TYPE_IEND, null);
+      return this._packChunk(constants6.TYPE_IEND, null);
     };
   }
 });
@@ -1594,7 +1594,7 @@ var require_packer_async = __commonJS({
     "use strict";
     var util = __require("util");
     var Stream = __require("stream");
-    var constants4 = require_constants();
+    var constants6 = require_constants();
     var Packer = require_packer();
     var PackerAsync = module.exports = function(opt) {
       Stream.call(this);
@@ -1605,7 +1605,7 @@ var require_packer_async = __commonJS({
     };
     util.inherits(PackerAsync, Stream);
     PackerAsync.prototype.pack = function(data, width, height, gamma) {
-      this.emit("data", Buffer.from(constants4.PNG_SIGNATURE));
+      this.emit("data", Buffer.from(constants6.PNG_SIGNATURE));
       this.emit("data", this._packer.packIHDR(width, height));
       if (gamma) {
         this.emit("data", this._packer.packGAMA(gamma));
@@ -1933,7 +1933,7 @@ var require_packer_sync = __commonJS({
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
-    var constants4 = require_constants();
+    var constants6 = require_constants();
     var Packer = require_packer();
     module.exports = function(metaData, opt) {
       if (!hasSyncZlib) {
@@ -1944,7 +1944,7 @@ var require_packer_sync = __commonJS({
       let options = opt || {};
       let packer = new Packer(options);
       let chunks = [];
-      chunks.push(Buffer.from(constants4.PNG_SIGNATURE));
+      chunks.push(Buffer.from(constants6.PNG_SIGNATURE));
       chunks.push(packer.packIHDR(metaData.width, metaData.height));
       if (metaData.gamma) {
         chunks.push(packer.packGAMA(metaData.gamma));
@@ -1973,10 +1973,10 @@ var require_packer_sync = __commonJS({
 var require_png_sync = __commonJS({
   "node_modules/pngjs/lib/png-sync.js"(exports) {
     "use strict";
-    var parse = require_parser_sync();
+    var parse2 = require_parser_sync();
     var pack = require_packer_sync();
     exports.read = function(buffer, options) {
-      return parse(buffer, options || {});
+      return parse2(buffer, options || {});
     };
     exports.write = function(png, options) {
       return pack(png, options);
@@ -8751,7 +8751,7 @@ var require_client_h1 = __commonJS({
       kHTTPContext,
       kClosed
     } = require_symbols();
-    var constants4 = require_constants3();
+    var constants6 = require_constants3();
     var EMPTY_BUF = Buffer.alloc(0);
     var FastBuffer = Buffer[Symbol.species];
     var removeAllListeners = util.removeAllListeners;
@@ -8886,7 +8886,7 @@ var require_client_h1 = __commonJS({
          */
       constructor(client, socket, { exports: exports2 }) {
         this.llhttp = exports2;
-        this.ptr = this.llhttp.llhttp_alloc(constants4.TYPE.RESPONSE);
+        this.ptr = this.llhttp.llhttp_alloc(constants6.TYPE.RESPONSE);
         this.client = client;
         this.socket = socket;
         this.timeout = null;
@@ -8982,11 +8982,11 @@ var require_client_h1 = __commonJS({
             currentParser = null;
             currentBufferRef = null;
           }
-          if (ret !== constants4.ERROR.OK) {
+          if (ret !== constants6.ERROR.OK) {
             const data = chunk.subarray(llhttp.llhttp_get_error_pos(this.ptr) - currentBufferPtr);
-            if (ret === constants4.ERROR.PAUSED_UPGRADE) {
+            if (ret === constants6.ERROR.PAUSED_UPGRADE) {
               this.onUpgrade(data);
-            } else if (ret === constants4.ERROR.PAUSED) {
+            } else if (ret === constants6.ERROR.PAUSED) {
               this.paused = true;
               socket.unshift(data);
             } else {
@@ -9009,10 +9009,10 @@ var require_client_h1 = __commonJS({
         } finally {
           currentParser = null;
         }
-        if (ret === constants4.ERROR.OK) {
+        if (ret === constants6.ERROR.OK) {
           return null;
         }
-        if (ret === constants4.ERROR.PAUSED || ret === constants4.ERROR.PAUSED_UPGRADE) {
+        if (ret === constants6.ERROR.PAUSED || ret === constants6.ERROR.PAUSED_UPGRADE) {
           this.paused = true;
           return null;
         }
@@ -9029,7 +9029,7 @@ var require_client_h1 = __commonJS({
           const len = new Uint8Array(llhttp.memory.buffer, ptr).indexOf(0);
           message = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
         }
-        return new HTTPParserError(message, constants4.ERROR[ret], data);
+        return new HTTPParserError(message, constants6.ERROR[ret], data);
       }
       destroy() {
         assert(currentParser === null);
@@ -9240,7 +9240,7 @@ var require_client_h1 = __commonJS({
           socket[kBlocking] = false;
           client[kResume]();
         }
-        return pause ? constants4.ERROR.PAUSED : 0;
+        return pause ? constants6.ERROR.PAUSED : 0;
       }
       /**
        * @param {Buffer} buf
@@ -9266,7 +9266,7 @@ var require_client_h1 = __commonJS({
         }
         this.bytesRead += buf.length;
         if (request.onData(buf) === false) {
-          return constants4.ERROR.PAUSED;
+          return constants6.ERROR.PAUSED;
         }
         return 0;
       }
@@ -9306,13 +9306,13 @@ var require_client_h1 = __commonJS({
         if (socket[kWriting]) {
           assert(client[kRunning] === 0);
           util.destroy(socket, new InformationalError("reset"));
-          return constants4.ERROR.PAUSED;
+          return constants6.ERROR.PAUSED;
         } else if (!shouldKeepAlive) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants4.ERROR.PAUSED;
+          return constants6.ERROR.PAUSED;
         } else if (socket[kReset] && client[kRunning] === 0) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants4.ERROR.PAUSED;
+          return constants6.ERROR.PAUSED;
         } else if (client[kPipelining] == null || client[kPipelining] === 1) {
           setImmediate(client[kResume]);
         } else {
@@ -16012,8 +16012,8 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
-    var { writeFile: writeFile6, readFile: readFile16, mkdir: mkdir9 } = __require("node:fs/promises");
-    var { dirname: dirname4, resolve: resolve3 } = __require("node:path");
+    var { writeFile: writeFile9, readFile: readFile21, mkdir: mkdir12 } = __require("node:fs/promises");
+    var { dirname: dirname5, resolve: resolve3 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
     var { hashId, isUrlExcludedFactory, normalizeHeaders, createHeaderFilters } = require_snapshot_utils();
@@ -16214,7 +16214,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         try {
-          const data = await readFile16(resolve3(path), "utf8");
+          const data = await readFile21(resolve3(path), "utf8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -16244,12 +16244,12 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         const resolvedPath = resolve3(path);
-        await mkdir9(dirname4(resolvedPath), { recursive: true });
+        await mkdir12(dirname5(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
         }));
-        await writeFile6(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
+        await writeFile9(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
       }
       /**
        * Clears all recorded snapshots
@@ -21295,10 +21295,10 @@ var require_headers = __commonJS({
         const lowercaseName = isLowerCase ? name : name.toLowerCase();
         const exists2 = this.headersMap.get(lowercaseName);
         if (exists2) {
-          const delimiter4 = lowercaseName === "cookie" ? "; " : ", ";
+          const delimiter5 = lowercaseName === "cookie" ? "; " : ", ";
           this.headersMap.set(lowercaseName, {
             name: exists2.name,
-            value: `${exists2.value}${delimiter4}${value}`
+            value: `${exists2.value}${delimiter5}${value}`
           });
         } else {
           this.headersMap.set(lowercaseName, { name, value });
@@ -28395,19 +28395,18 @@ ${captureLines}` : capture.stack;
 
 // src/mcp-server.ts
 import { once } from "node:events";
-import { realpathSync } from "node:fs";
-import { readFile as readFile15 } from "node:fs/promises";
-import { basename as basename6, dirname as dirname3, isAbsolute as isAbsolute4, relative as relative4, resolve as resolve2 } from "node:path";
+import { realpathSync as realpathSync2 } from "node:fs";
+import { readFile as readFile20 } from "node:fs/promises";
+import { basename as basename7, dirname as dirname4, isAbsolute as isAbsolute5, relative as relative5, resolve as resolve2 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // src/assets.ts
 import { copyFile, readdir as readdir4, readFile as readFile7, rm as rm3 } from "node:fs/promises";
-import { basename as basename2, extname as extname3, join as join7 } from "node:path";
+import { basename as basename2, extname as extname3, join as join6 } from "node:path";
 
 // src/build.ts
 import { readFile as readFile4 } from "node:fs/promises";
-import { join as join3 } from "node:path";
 
 // src/project.ts
 import { cp, mkdir as mkdir2, readdir, readFile as readFile2, rm, stat } from "node:fs/promises";
@@ -28509,7 +28508,7 @@ var paths = {
   snapshots: (dir) => join(dir, ".studio", "snapshots"),
   versions: (dir) => join(dir, ".studio", "versions"),
   jobs: (dir) => join(dir, ".studio", "jobs"),
-  codexRun: (dir, run) => join(dir, ".studio", "codex", run),
+  codexRun: (dir, run2) => join(dir, ".studio", "codex", run2),
   playtests: (dir) => join(dir, ".studio", "playtest"),
   renders: (dir) => join(dir, ".studio", "renders"),
   /** The shelf's cover picture: the mid-game screenshot of the latest full playtest. */
@@ -28544,8 +28543,8 @@ function placeholderSvg(label, transparent, [width, height]) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><!-- Placeholder for "${escapeXml(label)}"; draw over this file or generate art for the slot. -->${shape}<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${Math.round(Math.min(width, height) * 0.36)}" fill="hsl(${hue} 45% 22%)">${initial}</text></svg>
 `;
 }
-function escapeXml(text) {
-  return text.replace(/[&<>"]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function escapeXml(text2) {
+  return text2.replace(/[&<>"]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
 function checkSize(slot, size) {
   if (size === void 0) return void 0;
@@ -28647,6 +28646,29 @@ async function loadLedger(dir) {
     if (error instanceof StudioError && error.code === "NOT_FOUND") return { schema: 1, assets: {} };
     throw error;
   }
+}
+async function readSlotArt(dir, manifest, slot, record) {
+  const { file } = manifest.slots[slot];
+  let bytes;
+  try {
+    bytes = await readFile2(join(dir, file));
+  } catch {
+    throw new StudioError(`Asset for slot "${slot}" is missing: ${file}`, "MISSING_ASSET");
+  }
+  if (record) {
+    if (record.source !== "template" || record.file !== file) return { bytes, custom: true };
+    if (record.sha256) return { bytes, custom: record.sha256 !== sha256(bytes) };
+  }
+  if (TEMPLATES.includes(manifest.template)) {
+    const root = templateDir(manifest.template);
+    const original = await readJson(join(root, "game.json")).catch(() => void 0);
+    const source = original?.slots[slot]?.file;
+    if (source === file) {
+      const originalBytes = await readFile2(join(root, source)).catch(() => void 0);
+      if (originalBytes?.equals(bytes)) return { bytes, custom: false };
+    }
+  }
+  return { bytes, custom: true };
 }
 function requireSlot(manifest, slot) {
   const spec = manifest.slots[slot];
@@ -28766,22 +28788,19 @@ async function runtimeScripts(manifest) {
 async function runtimeTag(id) {
   return `<script>${inlineSafe(await readRuntimeScript(id))}</script>`;
 }
-function inlineSafe(text) {
-  return text.replace(/<\/(script)/giu, "<\\/$1").replace(/<!--/gu, "<\\!--");
+function inlineSafe(text2) {
+  return text2.replace(/<\/(script)/giu, "<\\/$1").replace(/<!--/gu, "<\\!--");
 }
-function escapeHtml(text) {
-  return text.replace(/[&<>"]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function escapeHtml(text2) {
+  return text2.replace(/[&<>"]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
-async function renderHtml(dir, manifest) {
+async function renderHtml(dir, manifest, options = {}) {
   const assets = {};
+  const slots = {};
+  const ledger = await loadLedger(dir).catch(() => void 0);
   for (const [slot, spec] of Object.entries(manifest.slots)) {
-    const path = join3(dir, spec.file);
-    let bytes;
-    try {
-      bytes = await readFile4(path);
-    } catch {
-      throw new StudioError(`Asset for slot "${slot}" is missing: ${spec.file}`, "MISSING_ASSET");
-    }
+    const { bytes, custom } = await readSlotArt(dir, manifest, slot, ledger?.assets[slot]);
+    slots[slot] = { tile: spec.tile === true, custom };
     assets[slot] = `data:${mimeOf(spec.file)};base64,${bytes.toString("base64")}`;
   }
   let code;
@@ -28790,22 +28809,9 @@ async function renderHtml(dir, manifest) {
   } catch {
     throw new StudioError(`game.js is missing in ${dir}`, "MISSING_CODE");
   }
-  let ledger;
-  try {
-    ledger = await loadLedger(dir);
-  } catch {
-    ledger = void 0;
-  }
-  const game = {
-    title: manifest.title,
-    rules: manifest.rules,
-    slots: Object.fromEntries(Object.entries(manifest.slots).map(([slot, spec]) => [slot, {
-      tile: spec.tile === true,
-      custom: ledger?.assets[slot] !== void 0 && ledger.assets[slot].source !== "template"
-    }])),
-    assets
-  };
+  const game = { title: manifest.title, rules: manifest.rules, slots, assets };
   const runtimes = await runtimeScripts(manifest);
+  const hostBridge = options.standalone ? "" : `window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});`;
   return [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
@@ -28814,7 +28820,7 @@ async function renderHtml(dir, manifest) {
     `<title>${escapeHtml(manifest.title)}</title>`,
     `<style>${STYLE}</style></head><body><canvas id="game" tabindex="0"></canvas>`,
     ...runtimes.map((script) => `<script>${inlineSafe(script)}</script>`),
-    `<script>window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});window.GAME=${inlineSafe(JSON.stringify(game))};</script>`,
+    `<script>${hostBridge}window.GAME=${inlineSafe(JSON.stringify(game))};</script>`,
     `<script>${inlineSafe(code)}</script>`,
     "</body></html>",
     ""
@@ -28843,7 +28849,7 @@ async function buildProject(dir, note = "Built") {
 import { spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { access, mkdir as mkdir3, readdir as readdir3, readFile as readFile5, stat as stat3, writeFile as writeFile2 } from "node:fs/promises";
-import { delimiter, isAbsolute as isAbsolute2, join as join4 } from "node:path";
+import { delimiter, isAbsolute as isAbsolute2, join as join3 } from "node:path";
 var CODEX_EFFORTS = ["minimal", "low", "medium", "high"];
 var IMAGE_FILE = /\.(png|jpe?g|webp)$/iu;
 var LOG_LIMIT = 64 * 1024;
@@ -28902,7 +28908,7 @@ async function resolveCodex(configured) {
   const name = configured || "codex";
   resolved ??= (async () => {
     for (const dir of (process.env.PATH ?? "").split(delimiter).filter(Boolean)) {
-      if (await isExecutable(join4(dir, name))) return join4(dir, name);
+      if (await isExecutable(join3(dir, name))) return join3(dir, name);
     }
     if (process.platform === "win32") return void 0;
     const shell = process.env.SHELL || "/bin/sh";
@@ -28920,7 +28926,7 @@ async function resolveCodex(configured) {
   return found;
 }
 async function findImage(workDir) {
-  const preferred = join4(workDir, "image.png");
+  const preferred = join3(workDir, "image.png");
   try {
     await stat3(preferred);
     return preferred;
@@ -28929,13 +28935,13 @@ async function findImage(workDir) {
   let newest;
   for (const name of await readdir3(workDir)) {
     if (!IMAGE_FILE.test(name) || name.startsWith("reference.")) continue;
-    const info = await stat3(join4(workDir, name));
-    if (info.isFile() && (newest === void 0 || info.mtimeMs > newest.time)) newest = { path: join4(workDir, name), time: info.mtimeMs };
+    const info = await stat3(join3(workDir, name));
+    if (info.isFile() && (newest === void 0 || info.mtimeMs > newest.time)) newest = { path: join3(workDir, name), time: info.mtimeMs };
   }
   return newest?.path;
 }
-function tail(text, lines = 6) {
-  return text.trim().split("\n").filter((line) => line.trim() !== "").slice(-lines).join(" | ").slice(0, 600);
+function tail(text2, lines = 6) {
+  return text2.trim().split("\n").filter((line) => line.trim() !== "").slice(-lines).join(" | ").slice(0, 600);
 }
 async function codexGenerate(request) {
   await mkdir3(request.workDir, { recursive: true });
@@ -28980,7 +28986,7 @@ async function codexGenerate(request) {
     });
   });
   log = log.replace(ANSI, "");
-  await writeFile2(join4(request.workDir, "codex.log"), log.slice(-LOG_LIMIT)).catch(() => void 0);
+  await writeFile2(join3(request.workDir, "codex.log"), log.slice(-LOG_LIMIT)).catch(() => void 0);
   if (exit.error) {
     if (exit.error.code === "ENOENT") throw new StudioError(`Codex CLI not found at ${request.command}`, "NO_CODEX");
     throw new StudioError(`Could not start Codex: ${exit.error.message}`, "PROVIDER");
@@ -29155,7 +29161,7 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { readFile as readFile6 } from "node:fs/promises";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
-import { join as join6 } from "node:path";
+import { join as join5 } from "node:path";
 
 // node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
@@ -30794,7 +30800,7 @@ var stringToBytes = qrcode.stringToBytes;
 // src/tunnel.ts
 import { spawn as spawn2 } from "node:child_process";
 import { accessSync, constants as constants2, statSync } from "node:fs";
-import { delimiter as delimiter2, join as join5 } from "node:path";
+import { delimiter as delimiter2, join as join4 } from "node:path";
 var DEFAULT_TIMEOUT_MS = 3e4;
 var LOG_LIMIT2 = 32 * 1024;
 var ANSI2 = /\u001b\[[0-9;?]*[A-Za-z]/gu;
@@ -30814,7 +30820,7 @@ function findCloudflared(configured) {
   const names = process.platform === "win32" ? ["cloudflared.exe", "cloudflared"] : ["cloudflared"];
   for (const dir of (process.env.PATH ?? "").split(delimiter2).filter(Boolean)) {
     for (const name of names) {
-      const candidate = join5(dir, name);
+      const candidate = join4(dir, name);
       if (isExecutable2(candidate)) return candidate;
     }
   }
@@ -30843,8 +30849,8 @@ function requireCloudflared(configured, platform = process.platform) {
     "NO_TUNNEL"
   );
 }
-function tailLines(text, lines = 10) {
-  return text.replace(ANSI2, "").trim().split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).slice(-lines).join(" | ").slice(0, 800);
+function tailLines(text2, lines = 10) {
+  return text2.replace(ANSI2, "").trim().split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).slice(-lines).join(" | ").slice(0, 800);
 }
 async function openTunnel(port, options = {}) {
   const command = requireCloudflared(options.command);
@@ -30973,7 +30979,7 @@ async function openTunnel(port, options = {}) {
 // src/share.ts
 var SHARE_HEARTBEAT_INTERVAL_MS = 2e4;
 function shareHeartbeatPath(dir) {
-  return join6(paths.studio(dir), "share-alive.json");
+  return join5(paths.studio(dir), "share-alive.json");
 }
 var shares = /* @__PURE__ */ new Map();
 var pending = /* @__PURE__ */ new Map();
@@ -30988,9 +30994,9 @@ function lanAddress() {
   const isPrivate = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/u.test(ip);
   return candidates.find(isPrivate) ?? candidates[0];
 }
-function qrSvg(text) {
+function qrSvg(text2) {
   const qr = qrcode_default(0, "M");
-  qr.addData(text);
+  qr.addData(text2);
   qr.make();
   return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
@@ -31181,13 +31187,13 @@ function variantPrompt(generation, index, count) {
 async function prepareGeneration(dir, slot, prompt, quality) {
   const manifest = await loadManifest(dir);
   const spec = requireSlot(manifest, slot);
-  const text = prompt.trim();
-  if (text.length === 0) throw new StudioError("Describe what the asset should look like", "BAD_PROMPT");
+  const text2 = prompt.trim();
+  if (text2.length === 0) throw new StudioError("Describe what the asset should look like", "BAD_PROMPT");
   return {
     slot,
     spec,
-    prompt: text,
-    fullPrompt: composePrompt(manifest, slot, spec, text),
+    prompt: text2,
+    fullPrompt: composePrompt(manifest, slot, spec, text2),
     size: spec.transparent ? SPRITE_SIZE : BACKGROUND_SIZE,
     quality
   };
@@ -31203,25 +31209,25 @@ async function addCandidate(dir, generation, generated) {
   let file;
   let checks;
   if (spec.transparent) {
-    await writeFileAtomic(join7(folder, `${id}.raw${isPng(image) ? ".png" : ".bin"}`), image);
+    await writeFileAtomic(join6(folder, `${id}.raw${isPng(image) ? ".png" : ".bin"}`), image);
     if (!isPng(image)) {
-      file = join7(folder, `${id}.raw.bin`);
+      file = join6(folder, `${id}.raw.bin`);
       checks = { pass: false, problems: ["not a PNG, so it cannot be transparent"], width: 0, height: 0 };
     } else {
       const raster = decodePng(image);
       const sprite = checkSprite(raster);
-      file = join7(folder, `${id}.png`);
+      file = join6(folder, `${id}.png`);
       await writeFileAtomic(file, encodePng(fitSprite(raster, spec.size[0])));
       const { problems, pass, ...metrics } = sprite;
       checks = { pass, problems, width: raster.width, height: raster.height, sprite: metrics };
     }
   } else if (isPng(image)) {
     const raster = shrinkToWidth(decodePng(image), BACKGROUND_MAX_WIDTH);
-    file = join7(folder, `${id}.png`);
+    file = join6(folder, `${id}.png`);
     await writeFileAtomic(file, encodePng(raster));
     checks = { pass: true, problems: [], width: raster.width, height: raster.height };
   } else {
-    file = join7(folder, `${id}.jpg`);
+    file = join6(folder, `${id}.jpg`);
     await writeFileAtomic(file, image);
     const dims = jpegSize(image);
     const problems = dims === void 0 ? ["not a readable PNG or JPEG"] : [];
@@ -31246,11 +31252,11 @@ async function addCandidate(dir, generation, generated) {
     ...generated.seconds !== void 0 ? { seconds: generated.seconds } : {},
     ...generated.reference ? { reference: generated.reference } : {}
   };
-  await writeJson(join7(folder, `${id}.json`), meta);
+  await writeJson(join6(folder, `${id}.json`), meta);
   return meta;
 }
 function reserveNumbers(dir, slot, count) {
-  const counter = join7(paths.candidates(dir, slot), ".next-number");
+  const counter = join6(paths.candidates(dir, slot), ".next-number");
   return serialized(counter, async () => {
     let next;
     try {
@@ -31307,7 +31313,7 @@ async function readCandidate(dir, slot, ref) {
   }
   if (!/^[a-z0-9-]+$/u.test(ref)) throw new StudioError(`Invalid candidate id "${ref}"`, "BAD_CANDIDATE");
   try {
-    const meta = await readJson(join7(paths.candidates(dir, slot), `${ref}.json`));
+    const meta = await readJson(join6(paths.candidates(dir, slot), `${ref}.json`));
     return (await listCandidates(dir, slot)).find((item) => item.id === meta.id) ?? meta;
   } catch (error) {
     if (error instanceof StudioError && error.code === "NOT_FOUND") throw new StudioError(`No candidate "${ref}" for slot "${slot}"`, "BAD_CANDIDATE");
@@ -31335,9 +31341,9 @@ async function applyNow(dir, slot, ref) {
     throw new StudioError(`Candidate #${candidate.number} failed its checks (${candidate.checks.problems.join("; ")}); generate another one`, "CHECKS_FAILED");
   }
   const ledger = await loadLedger(dir);
-  await pushHistory(dir, slot, spec, ledger.assets[slot] ?? null, await readFile7(join7(dir, spec.file)));
+  await pushHistory(dir, slot, spec, ledger.assets[slot] ?? null, await readFile7(join6(dir, spec.file)));
   const file = `assets/${slot}-${candidate.id}${extname3(candidate.file)}`;
-  await copyFile(candidate.file, join7(dir, file));
+  await copyFile(candidate.file, join6(dir, file));
   manifest.slots[slot] = { ...spec, file, ...spec.transparent || spec.texture ? {} : { tile: false } };
   const record = compact({
     slot,
@@ -31361,14 +31367,14 @@ async function applyNow(dir, slot, ref) {
 async function pushHistory(dir, slot, spec, record, content) {
   const stamp = `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}-${shortId()}`;
   const folder = paths.history(dir, slot);
-  const saved = join7(folder, `${stamp}-${basename2(spec.file)}`);
+  const saved = join6(folder, `${stamp}-${basename2(spec.file)}`);
   await writeFileAtomic(saved, content);
   const entry = { savedAt: (/* @__PURE__ */ new Date()).toISOString(), file: saved, spec, record };
-  await writeJson(join7(folder, `${stamp}.json`), entry);
+  await writeJson(join6(folder, `${stamp}.json`), entry);
 }
 async function removeIfUnused(dir, file, manifest) {
   if (Object.values(manifest.slots).some((spec) => spec.file === file)) return;
-  await rm3(join7(dir, file), { force: true });
+  await rm3(join6(dir, file), { force: true });
 }
 async function historyEntries(dir, slot) {
   let names;
@@ -31392,10 +31398,10 @@ async function revertNow(dir, slot) {
   const entries = await historyEntries(dir, slot);
   const last = entries.at(-1);
   if (last === void 0) throw new StudioError(`Slot "${slot}" has no earlier version to go back to`, "NO_HISTORY");
-  const entryPath = join7(paths.history(dir, slot), last);
+  const entryPath = join6(paths.history(dir, slot), last);
   const entry = await readJson(entryPath);
   const content = await readFile7(entry.file);
-  await writeFileAtomic(join7(dir, entry.spec.file), content);
+  await writeFileAtomic(join6(dir, entry.spec.file), content);
   manifest.slots[slot] = entry.spec;
   const ledger = await loadLedger(dir);
   if (entry.record) ledger.assets[slot] = await restoredRecord(dir, manifest, slot, entry.record, entry.spec.file, content);
@@ -31431,12 +31437,12 @@ async function readIfExists(path) {
 }
 async function recordedContent(dir, manifest, slot, record) {
   if (record.sha256) {
-    const snapshot = await readIfExists(join7(paths.snapshots(dir), `${record.sha256}${extname3(record.file)}`));
+    const snapshot = await readIfExists(join6(paths.snapshots(dir), `${record.sha256}${extname3(record.file)}`));
     if (snapshot) return snapshot;
   }
-  if (record.source === "template") return readIfExists(join7(templateDir(manifest.template), record.file));
+  if (record.source === "template") return readIfExists(join6(templateDir(manifest.template), record.file));
   if (record.source === "generated" && record.candidate) {
-    return readIfExists(join7(paths.candidates(dir, slot), `${record.candidate}${extname3(record.file)}`));
+    return readIfExists(join6(paths.candidates(dir, slot), `${record.candidate}${extname3(record.file)}`));
   }
   return void 0;
 }
@@ -31449,7 +31455,7 @@ async function reconcileNow(dir) {
   const edited = [];
   let dirty = false;
   for (const [slot, spec] of Object.entries(manifest.slots)) {
-    const content = await readIfExists(join7(dir, spec.file));
+    const content = await readIfExists(join6(dir, spec.file));
     if (content === void 0) continue;
     const hash = sha256(content);
     const record = ledger.assets[slot] ?? null;
@@ -31482,7 +31488,7 @@ async function reconcileNow(dir) {
   return edited;
 }
 async function writeJobRecord(dir, record) {
-  await writeJson(join7(paths.jobs(dir), `${record.id}.json`), record);
+  await writeJson(join6(paths.jobs(dir), `${record.id}.json`), record);
 }
 function hostAlive(pid) {
   if (pid === process.pid) return true;
@@ -31501,7 +31507,7 @@ async function recoverInterruptedRuns(dir) {
     return;
   }
   for (const name of names.filter((entry) => entry.endsWith(".json"))) {
-    const record = await readJson(join7(paths.jobs(dir), name)).catch(() => void 0);
+    const record = await readJson(join6(paths.jobs(dir), name)).catch(() => void 0);
     if (record?.status !== "running" || record.runs === void 0 || record.prompt === void 0 || hostAlive(record.hostPid)) continue;
     let generation;
     try {
@@ -31510,8 +31516,8 @@ async function recoverInterruptedRuns(dir) {
       continue;
     }
     let recovered = 0;
-    for (const run of record.runs.filter((entry) => entry.done !== true)) {
-      const file = await findImage(paths.codexRun(dir, run.run)).catch(() => void 0);
+    for (const run2 of record.runs.filter((entry) => entry.done !== true)) {
+      const file = await findImage(paths.codexRun(dir, run2.run)).catch(() => void 0);
       if (file === void 0) continue;
       try {
         await addCandidate(dir, generation, {
@@ -31519,16 +31525,16 @@ async function recoverInterruptedRuns(dir) {
           provider: "codex",
           model: "image_gen",
           usage: null,
-          fullPrompt: run.fullPrompt,
-          number: run.number,
+          fullPrompt: run2.fullPrompt,
+          number: run2.number,
           ...record.reference ? { reference: record.reference } : {}
         });
       } catch {
         continue;
       }
-      run.done = true;
+      run2.done = true;
       recovered += 1;
-      await rm3(paths.codexRun(dir, run.run), { recursive: true, force: true });
+      await rm3(paths.codexRun(dir, run2.run), { recursive: true, force: true });
     }
     record.done += recovered;
     record.failed = record.count - record.done;
@@ -31545,7 +31551,7 @@ async function listJobs(dir) {
   } catch {
     return [];
   }
-  const records = await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readJson(join7(paths.jobs(dir), name)).catch(() => void 0)));
+  const records = await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readJson(join6(paths.jobs(dir), name)).catch(() => void 0)));
   return records.filter((record) => record !== void 0).map((record) => record.status === "running" && record.hostPid !== process.pid ? { ...record, status: "interrupted" } : record).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, MAX_JOBS_IN_STATE);
 }
 async function listCandidates(dir, slot) {
@@ -31555,7 +31561,7 @@ async function listCandidates(dir, slot) {
   } catch {
     return [];
   }
-  const metas = (await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readJson(join7(paths.candidates(dir, slot), name)).catch(() => void 0)))).filter((meta) => meta !== void 0).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const metas = (await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readJson(join6(paths.candidates(dir, slot), name)).catch(() => void 0)))).filter((meta) => meta !== void 0).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return metas.map((meta, index) => ({ ...meta, number: meta.number ?? index + 1 })).sort((a, b) => a.number - b.number);
 }
 function writeState(dir, build) {
@@ -31625,7 +31631,7 @@ async function writeStateNow(dir, build) {
 
 // src/generation.ts
 import { mkdir as mkdir4, rm as rm4, writeFile as writeFile3 } from "node:fs/promises";
-import { join as join8 } from "node:path";
+import { join as join7 } from "node:path";
 async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
   const numbers = await reserveNumbers(dir, generation.slot, batch.count);
   const record = {
@@ -31656,14 +31662,14 @@ async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
   const candidates = [];
   const errors = [];
   await Promise.all(Array.from({ length: batch.count }, async (_, index) => {
-    const run = record.runs[index];
-    const workDir = paths.codexRun(dir, run.run);
-    const fullPrompt = run.fullPrompt;
+    const run2 = record.runs[index];
+    const workDir = paths.codexRun(dir, run2.run);
+    const fullPrompt = run2.fullPrompt;
     const referenceFile = batch.reference ? `reference.${batch.reference.mime.split("/")[1].replace("jpeg", "jpg")}` : void 0;
     try {
       if (batch.reference && referenceFile) {
         await mkdir4(workDir, { recursive: true });
-        await writeFile3(join8(workDir, referenceFile), batch.reference.data);
+        await writeFile3(join7(workDir, referenceFile), batch.reference.data);
       }
       const result = await codexGenerate({
         command: batch.command,
@@ -31688,7 +31694,7 @@ async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
         ...batch.reference ? { reference: { name: batch.reference.name, sha256: batch.reference.sha256 } } : {}
       }));
       record.done += 1;
-      run.done = true;
+      run2.done = true;
       progress?.(`${record.done + record.failed}/${batch.count}`);
       await rm4(workDir, { recursive: true, force: true });
     } catch (error) {
@@ -31711,7 +31717,7 @@ import { randomBytes as randomBytes3 } from "node:crypto";
 import { accessSync as accessSync2, constants as constants3, statSync as statSync2 } from "node:fs";
 import { rm as rm5, writeFile as writeFile4 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename as basename3, delimiter as delimiter3, join as join9 } from "node:path";
+import { basename as basename3, delimiter as delimiter3, join as join8 } from "node:path";
 var DEFAULT_GITHUB_REPO = "dsh-games";
 var REPO_MARKER_FILE = ".dsh-game-studio.json";
 var GAMES_FEED_FILE = "games.json";
@@ -31735,7 +31741,7 @@ function findGh(configured) {
   const names = process.platform === "win32" ? ["gh.exe", "gh"] : ["gh"];
   for (const dir of (process.env.PATH ?? "").split(delimiter3).filter(Boolean)) {
     for (const name of names) {
-      const candidate = join9(dir, name);
+      const candidate = join8(dir, name);
       if (isExecutable3(candidate)) return candidate;
     }
   }
@@ -31763,8 +31769,8 @@ function requireGh(configured, platform = process.platform) {
     "NO_GH"
   );
 }
-function tailLines2(text, lines = 10) {
-  return text.replace(ANSI3, "").trim().split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).slice(-lines).join(" | ").slice(0, 800);
+function tailLines2(text2, lines = 10) {
+  return text2.replace(ANSI3, "").trim().split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).slice(-lines).join(" | ").slice(0, 800);
 }
 var GH_RETRY_DELAYS_MS = [1e3, 3e3];
 function isRetryableGhEndpoint(method, endpoint) {
@@ -31793,7 +31799,7 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
   }
   let tempFile;
   if (input !== void 0) {
-    tempFile = join9(tmpdir(), `dsh-gh-${process.pid}-${randomBytes3(6).toString("hex")}.json`);
+    tempFile = join8(tmpdir(), `dsh-gh-${process.pid}-${randomBytes3(6).toString("hex")}.json`);
     await writeFile4(tempFile, JSON.stringify(input), "utf8");
   }
   const args2 = ["api"];
@@ -32009,10 +32015,10 @@ async function loadRepoManifest(gh, owner, repo, branch = "main", signal) {
     if (!entry?.sha) throw repoNotOursError(owner, repo);
     const blob = await ghApi(gh, "GET", `repos/${owner}/${repo}/git/blobs/${entry.sha}`, void 0, signal);
     if (typeof blob.content !== "string") throw repoNotOursError(owner, repo);
-    const text = Buffer.from(blob.content.replace(/\s+/gu, ""), "base64").toString("utf8");
+    const text2 = Buffer.from(blob.content.replace(/\s+/gu, ""), "base64").toString("utf8");
     let parsed;
     try {
-      parsed = JSON.parse(text);
+      parsed = JSON.parse(text2);
     } catch {
       throw repoNotOursError(owner, repo);
     }
@@ -32216,8 +32222,8 @@ async function waitForPages(gh, owner, repo, sinceCommit, timeoutMs = DEFAULT_PA
     });
   }
 }
-function escapeHtml2(text) {
-  return text.replace(/[&<>"']/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function escapeHtml2(text2) {
+  return text2.replace(/[&<>"']/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 function guessDirectoryLang(manifest, fallback) {
   if (fallback === "zh" || fallback === "en") return fallback;
@@ -32288,11 +32294,11 @@ function renderGamesFeed(manifest, owner, fallbackLang) {
 
 // src/operations.ts
 import { copyFile as copyFile2, mkdir as mkdir6, readFile as readFile9, rm as rm6, stat as stat4 } from "node:fs/promises";
-import { join as join11 } from "node:path";
+import { join as join10 } from "node:path";
 
 // src/wall.ts
 import { lstat, mkdir as mkdir5, readdir as readdir5, readFile as readFile8 } from "node:fs/promises";
-import { join as join10, relative as relative2 } from "node:path";
+import { join as join9, relative as relative2 } from "node:path";
 
 // src/client/shelf.ts
 var SKIP = /* @__PURE__ */ new Set(["node_modules", "dist", "assets", "build", "out", "vendor", "target"]);
@@ -32364,9 +32370,9 @@ async function pickCover(list, project, manifest, signal) {
   if (studioEntries.some((entry) => entry.name === "playtest" && isDir(entry))) {
     const playtests = joinPath(studio, "playtest");
     const runs = (await listNames(list, playtests, signal)).filter((entry) => isDir(entry) && entry.name.startsWith("run-")).map((entry) => entry.name).sort().reverse();
-    for (const run of runs.slice(0, 3)) {
-      const shots = new Set((await listNames(list, joinPath(playtests, run), signal)).map((entry) => entry.name));
-      for (const shot of ["mid.jpg", "title.jpg", "end.jpg"]) if (shots.has(shot)) return joinPath(joinPath(playtests, run), shot);
+    for (const run2 of runs.slice(0, 3)) {
+      const shots = new Set((await listNames(list, joinPath(playtests, run2), signal)).map((entry) => entry.name));
+      for (const shot of ["mid.jpg", "title.jpg", "end.jpg"]) if (shots.has(shot)) return joinPath(joinPath(playtests, run2), shot);
     }
   }
   const slots = manifest?.slots ?? {};
@@ -32490,7 +32496,7 @@ async function exportWall(options) {
   for (const game of chosen) {
     if (signal.aborted) throw new StudioError("Export was cancelled", "CANCELLED");
     const rel = relative2(root, game.project) || ".";
-    const artifact = join10(game.project, "dist", "index.html");
+    const artifact = join9(game.project, "dist", "index.html");
     if (!await isPlainFile(artifact)) {
       skipped.push({ path: rel, reason: "not built yet" });
       continue;
@@ -32526,9 +32532,9 @@ async function exportWall(options) {
   if (bytes > MAX_WALL_BYTES) {
     throw new StudioError(`The wall would be ${(bytes / 1048576).toFixed(1)} MB; the limit is ${MAX_WALL_BYTES / 1048576} MB. Export fewer games.`, "TOO_LARGE");
   }
-  const dir = join10(root, "export");
+  const dir = join9(root, "export");
   await mkdir5(dir, { recursive: true });
-  const file = join10(dir, `${slugOf(options.name ?? "game-wall")}.html`);
+  const file = join9(dir, `${slugOf(options.name ?? "game-wall")}.html`);
   await writeFileAtomic(file, page);
   return { file, bytes, games: entries.length, skipped };
 }
@@ -32882,7 +32888,7 @@ async function exportProjectHtml(dir, fileName) {
   const build = await buildProject(dir, "Exported");
   await writeState(dir, build);
   const slug = (fileName ?? manifest.title).normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/gu, "").toLowerCase() || "game";
-  const target = join11(paths.exportDir(dir), `${slug}.html`);
+  const target = join10(paths.exportDir(dir), `${slug}.html`);
   await mkdir6(paths.exportDir(dir), { recursive: true });
   await copyFile2(build.artifact, target);
   return { file: target, bytes: (await stat4(target)).size, buildId: build.buildId };
@@ -33213,7 +33219,7 @@ async function publishProjectToPages(opts) {
 import { copyFile as copyFile3, mkdir as mkdir7, readdir as readdir6, readFile as readFile10, rm as rm7, writeFile as writeFile5 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { extname as extname4, join as join12 } from "node:path";
+import { extname as extname4, join as join11 } from "node:path";
 import { pathToFileURL } from "node:url";
 var RENDERS_CONTRACT = 'Sidebar thumbnails and playtest close-ups of characters drawn in code come from game.js: window.__renderSlots(size) returns { <slot>: "data:image/png;base64,\u2026" } for slots that still hold template art (transparent PNG, size\xD7size, one character centred), and once after load the game posts { source: "dsh-game-studio", type: "renders", renders: __renderSlots(256) } to window.parent. The voxel template builds both from MODELS; the collector template from drawCharacter(g, slot, size), the one function that draws each character for both the game and the close-ups, so a character drawn in code belongs there. A game without them shows the slot files (assets/\u2026) in the sidebar, which is right when you drew the characters into those files.';
 var GAME_STATE_CONTRACT = `The playtest autopilot reads window.__gameState(), which must return { phase: "title" | "playing" | "won" | "lost", score, hearts, fps, hero: { x, y }, pickups: [{ x, y }], enemies: [{ x, y }], world: { w, h } } (positions in one world space; add heroOnScreen: false while the hero is out of view). It starts the round with a tap (phone) or Enter (desktop) and steers with the arrow keys. Keep this function when you rewrite game.js. A game not played by steering one hero with the arrow keys (grid, cards, aiming, rhythm, building, management) should also define window.__autoplay(state): during a playtest it is called about 10 times a second with the current __gameState() and makes one sensible move through the game's own functions (a valid swap, the first playable card, a shot at the hoop), so the playtest can play the real loop; players never trigger it, so it needs no rule or menu switch. Without it the autopilot only holds arrow keys toward the nearest pickup. Every keyboard action (steering, jump, dash, skills, cards) must also work by touch on phones: give active skills or jump/dash on-screen touch buttons bound to pointerdown (with stopPropagation), and track virtual joystick / button pointers by pointerId so one thumb can steer while the other taps a skill.`;
@@ -33241,11 +33247,11 @@ async function loadPlaywrightCore() {
   } catch {
     const roots = [
       process.env.DSH_GAME_STUDIO_ROOT,
-      await readFile10(join12(homedir(), ".dsh-game-studio", "repo-root"), "utf8").then((s) => s.trim(), () => "")
+      await readFile10(join11(homedir(), ".dsh-game-studio", "repo-root"), "utf8").then((s) => s.trim(), () => "")
     ].filter((item) => Boolean(item));
     for (const root of roots) {
       try {
-        const req = createRequire(join12(root, "package.json"));
+        const req = createRequire(join11(root, "package.json"));
         return req("playwright-core");
       } catch {
       }
@@ -33285,7 +33291,7 @@ async function pruneRuns(dir) {
   const root = paths.playtests(dir);
   const runs = (await readdir6(root).catch(() => [])).filter((name) => name.startsWith("run-")).sort();
   for (const old of runs.slice(0, Math.max(0, runs.length - KEEP_RUNS))) {
-    await rm7(join12(root, old), { recursive: true, force: true });
+    await rm7(join11(root, old), { recursive: true, force: true });
   }
 }
 function steer(state, stuck) {
@@ -33333,9 +33339,9 @@ async function playtest(dir, options = {}) {
   const built = await readFile10(paths.artifact(dir), "utf8").catch(() => "");
   await mkdir7(paths.playtests(dir), { recursive: true });
   await pruneRuns(dir);
-  const runDir = join12(paths.playtests(dir), `run-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}`);
+  const runDir = join11(paths.playtests(dir), `run-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}`);
   await mkdir7(runDir, { recursive: true });
-  const gameFile = join12(runDir, "game.html");
+  const gameFile = join11(runDir, "game.html");
   await writeFile5(gameFile, html);
   const landscape = options.portrait === void 0 ? manifest.orientation === "landscape" : options.portrait === false;
   const viewport = platform === "wechat" ? landscape ? VIEWPORTS.wechatLandscape : VIEWPORTS.portrait : platform === "taptap" ? landscape ? VIEWPORTS.taptapLandscape : VIEWPORTS.taptapPortrait : landscape ? VIEWPORTS.landscape : VIEWPORTS.portrait;
@@ -33364,7 +33370,7 @@ async function playtest(dir, options = {}) {
     untouched: false,
     autoplay: "arrows"
   };
-  report.untouched = Object.values(manifest.slots).filter((spec) => spec.transparent).length === report.templateSlots.length && await readFile10(paths.code(dir), "utf8").catch(() => "") === await readFile10(join12(templateDir(manifest.template), "game.js"), "utf8").catch(() => null);
+  report.untouched = Object.values(manifest.slots).filter((spec) => spec.transparent).length === report.templateSlots.length && await readFile10(paths.code(dir), "utf8").catch(() => "") === await readFile10(join11(templateDir(manifest.template), "game.js"), "utf8").catch(() => null);
   if (options.signal?.aborted) throw new StudioError("Playtest was cancelled", "CANCELLED");
   const { browser, name } = await launchBrowser();
   report.browser = name;
@@ -33632,7 +33638,7 @@ async function playtest(dir, options = {}) {
     });
     const started = Date.now();
     const shot = async (shotName) => {
-      const file = join12(runDir, `${shotName}.jpg`);
+      const file = join11(runDir, `${shotName}.jpg`);
       await page.screenshot({ path: file, type: "jpeg", quality: 75 });
       report.shots.push({ name: shotName, file, mediaType: "image/jpeg" });
     };
@@ -33670,10 +33676,10 @@ async function playtest(dir, options = {}) {
       for (const [slot, url] of Object.entries(renders)) {
         if (typeof url !== "string" || !url.startsWith("data:image/png;base64,")) continue;
         const png = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-        await writeFile5(join12(paths.renders(dir), `${slot}.png`), png);
+        await writeFile5(join11(paths.renders(dir), `${slot}.png`), png);
         report.renders.push(slot);
         if (report.charactersOnly) {
-          const file = join12(runDir, `${slot}.png`);
+          const file = join11(runDir, `${slot}.png`);
           await writeFile5(file, png);
           report.shots.push({ name: slot, file, mediaType: "image/png" });
         }
@@ -33682,7 +33688,7 @@ async function playtest(dir, options = {}) {
     if (report.charactersOnly) {
       for (const [slot, spec] of Object.entries(manifest.slots)) {
         if (report.renders.includes(slot)) continue;
-        const data = await readFile10(join12(dir, spec.file)).catch(() => void 0);
+        const data = await readFile10(join11(dir, spec.file)).catch(() => void 0);
         const mime = FILE_TYPES[extname4(spec.file).toLowerCase()];
         if (data === void 0 || mime === void 0) continue;
         const png = await page.evaluate(`(async ([url, size]) => {
@@ -33694,7 +33700,7 @@ async function playtest(dir, options = {}) {
           return canvas.toDataURL('image/png')
         })(${JSON.stringify([`data:${mime};base64,${data.toString("base64")}`, size])})`).catch(() => null);
         if (typeof png !== "string" || !png.startsWith("data:image/png;base64,")) continue;
-        const file = join12(runDir, `${slot}.png`);
+        const file = join11(runDir, `${slot}.png`);
         await writeFile5(file, Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
         report.shots.push({ name: slot, file, mediaType: "image/png" });
         report.fileSlots.push(slot);
@@ -33723,7 +33729,7 @@ async function playtest(dir, options = {}) {
         }
         return canvas.toDataURL('image/png')
       })(${JSON.stringify(renders)})`);
-      const file = join12(runDir, "characters.png");
+      const file = join11(runDir, "characters.png");
       await writeFile5(file, Buffer.from(sheet.slice(sheet.indexOf(",") + 1), "base64"));
       report.shots.push({ name: "characters", file, mediaType: "image/png" });
     }
@@ -33970,15 +33976,15 @@ async function openaiGenerate(request) {
       throw new StudioError(networkHint(base, code, attempt > 1), "NETWORK");
     }
   }
-  const text = await response.text();
+  const text2 = await response.text();
   let json;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(text2);
   } catch {
     json = void 0;
   }
   if (!response.ok) {
-    const message = json?.error?.message ?? text.slice(0, 300);
+    const message = json?.error?.message ?? text2.slice(0, 300);
     throw new StudioError(`OpenAI image request failed (${response.status}): ${message}`, response.status === 401 ? "AUTH" : "PROVIDER");
   }
   const data = Array.isArray(json?.data) ? json.data : [];
@@ -33995,7 +34001,7 @@ async function openaiGenerate(request) {
 // src/reference.ts
 import { readFile as readFile11, realpath, stat as stat5 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
-import { basename as basename4, isAbsolute as isAbsolute3, join as join13, sep as sep2 } from "node:path";
+import { basename as basename4, isAbsolute as isAbsolute3, join as join12, sep as sep2 } from "node:path";
 var MAX_BYTES = 20 * 1024 * 1024;
 function sniff(data) {
   if (data[0] === 137 && data[1] === 80 && data[2] === 78 && data[3] === 71) return "image/png";
@@ -34004,7 +34010,7 @@ function sniff(data) {
   return void 0;
 }
 function attachmentRoots() {
-  return [join13(process.env.DSH_HOME || join13(homedir2(), ".dsh"), "attachments")];
+  return [join12(process.env.DSH_HOME || join12(homedir2(), ".dsh"), "attachments")];
 }
 async function inside(path, root) {
   try {
@@ -34041,13 +34047,10 @@ async function loadReference(cwd2, path) {
 
 // src/romdeck.ts
 import { readdir as readdir7, readFile as readFile12, stat as stat6 } from "node:fs/promises";
-import { dirname as dirname2, join as join14, relative as relative3 } from "node:path";
-import { deflateRawSync } from "node:zlib";
-var DEFAULT_ROMDECK_ENDPOINT = "https://romdeck.com";
-var ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024;
-var ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024;
-var ROMDECK_MAX_COVER_BYTES = 1536 * 1024;
-var ROMDECK_STUDIO_VERSION = "0.1.0-rc.11";
+import { dirname as dirname2, join as join13, relative as relative3 } from "node:path";
+
+// src/zip.ts
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 var CRC32_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -34121,13 +34124,48 @@ function createZipBuffer(entries) {
   eocd.writeUInt16LE(0, 20);
   return Buffer.concat([...localParts, centralBuf, eocd]);
 }
+function checkEntryName(name) {
+  if (/[\\:\x00-\x1f]/u.test(name) || name.split("/").some((part) => !part || /^\./u.test(part) || /[. ]$/u.test(part)) || Buffer.byteLength(name) > 1024) {
+    throw new StudioError("Unsafe package entry name.", "BAD_PACKAGE");
+  }
+}
+function readStudioZip(zip) {
+  const files = /* @__PURE__ */ Object.create(null);
+  const bad = () => new StudioError("Invalid Game Studio package. Prepare again.", "BAD_PACKAGE");
+  let pos = 0;
+  let total = 0;
+  while (pos + 30 <= zip.length && zip.readUInt32LE(pos) === 67324752) {
+    const method = zip.readUInt16LE(pos + 8);
+    const size = zip.readUInt32LE(pos + 22);
+    const start = pos + 30 + zip.readUInt16LE(pos + 26);
+    const end = start + zip.readUInt32LE(pos + 18);
+    const name = zip.toString("utf8", pos + 30, start);
+    checkEntryName(name);
+    total += size;
+    if (end > zip.length || total > 128 * 1024 * 1024 || files[name] || method !== 0 && method !== 8) throw bad();
+    const packed = zip.subarray(start, end);
+    const data = method === 8 ? inflateRawSync(packed, { maxOutputLength: Math.max(size, 1) }) : packed;
+    if (data.length !== size || crc32(data) !== zip.readUInt32LE(pos + 14)) throw bad();
+    files[name] = data;
+    pos = end;
+  }
+  if (!pos || pos + 4 > zip.length || zip.readUInt32LE(pos) !== 33639248) throw bad();
+  return files;
+}
+
+// src/romdeck.ts
+var DEFAULT_ROMDECK_ENDPOINT = "https://romdeck.com";
+var ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024;
+var ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024;
+var ROMDECK_MAX_COVER_BYTES = 1536 * 1024;
+var ROMDECK_STUDIO_VERSION = "0.1.0-rc.12";
 async function collectDistFiles(distDir) {
   const out = [];
   async function walk(cur) {
     const items = await readdir7(cur, { withFileTypes: true });
     for (const item of items) {
       if (item.name === ".DS_Store" || item.name === "__MACOSX") continue;
-      const full = join14(cur, item.name);
+      const full = join13(cur, item.name);
       if (item.isDirectory()) {
         await walk(full);
       } else if (item.isFile()) {
@@ -34347,7 +34385,7 @@ async function submitProjectToRomDeck(opts) {
     const code = typeof payload?.error === "string" ? payload.error : `http_${res.status}`;
     throw new StudioError(`RomDeck rejected submission (${res.status}): ${code}`, "ROMDECK_REJECTED");
   }
-  const receipt = {
+  const receipt2 = {
     id: Number(payload.id || 0),
     slug: String(payload.game_slug || payload.slug || cleanGameSlug || ""),
     lookupKey: String(payload.lookup_key || ""),
@@ -34362,13 +34400,13 @@ async function submitProjectToRomDeck(opts) {
     coverUploaded: Boolean(payload.cover_uploaded ?? Boolean(cover)),
     submittedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  await writeJson(paths.romdeck(dir), receipt);
+  await writeJson(paths.romdeck(dir), receipt2);
   return {
     project: dir,
     duplicate: Boolean(payload.duplicate),
     isUpdate: isCreatorUpdate,
     fileCount,
-    ...receipt
+    ...receipt2
   };
 }
 async function checkRomDeckSubmission(dir, options = {}) {
@@ -35246,7 +35284,7 @@ function stopSimulatorServer() {
 import { spawn as spawn4, spawnSync } from "node:child_process";
 import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir8, readFile as readFile14, rm as rm8, stat as stat7 } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename as basename5, extname as extname5, join as join15 } from "node:path";
+import { basename as basename5, extname as extname5, join as join14 } from "node:path";
 var WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024;
 var STUDIO_WX_MANIFEST = ".studio-wx-manifest.json";
 var SUBMISSION_DRAFT_FILE = "WECHAT_SUBMISSION_DRAFT.md";
@@ -35340,7 +35378,7 @@ async function measureUploadablePackage(outDir) {
     for (const entry of entries) {
       if (ignoreNames.has(entry.name)) continue;
       if (entry.name.toLowerCase().endsWith(".md")) continue;
-      const full = join15(curr, entry.name);
+      const full = join14(curr, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         await walk(full, rel);
@@ -35714,99 +35752,79 @@ function renderWeappAdapterSource() {
     } finally {
       inCreateWxImage = false;
     }
-    if (!img || img.__dshImgPatched) return img;
-    img.__dshImgPatched = true;
-    var extraLoad = [];
-    var extraErr = [];
-    var userOnload = null;
-    var userOnerror = null;
-    var nativeOnloadSet = false;
-    var settled = false;
-
-    function fireLoad(ev) {
-      settled = true;
-      try { img.complete = true; } catch (e) { /* ignore */ }
+    // Desktop WeChat may return a native Proxy. Keep its identity for drawImage/WebGL.
+    // Never replace host listeners or require an expando to use onload/onerror.
+    if (!img) return img;
+    try { if (!Object.isExtensible(img)) return img; } catch (e) { return img; }
+    function install(key, fn) {
+      if (typeof img[key] === 'function') return true;
       try {
-        if (!img.naturalWidth && img.width) img.naturalWidth = img.width;
-        if (!img.naturalHeight && img.height) img.naturalHeight = img.height;
-      } catch (e2) { /* ignore */ }
-      if (typeof userOnload === 'function') userOnload.call(img, ev);
-      var copy = extraLoad.slice();
-      for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
-    }
-    function fireErr(ev) {
-      settled = true;
-      if (typeof userOnerror === 'function') userOnerror.call(img, ev);
-      var copy = extraErr.slice();
-      for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
-    }
-
-    var descLoad = Object.getOwnPropertyDescriptor(img, 'onload') ||
-                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, 'onload');
-    var descErr  = Object.getOwnPropertyDescriptor(img, 'onerror') ||
-                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, 'onerror');
-
-    if (descLoad && typeof descLoad.set === 'function') {
-      descLoad.set.call(img, fireLoad);
-      if (descErr && typeof descErr.set === 'function') descErr.set.call(img, fireErr);
-      nativeOnloadSet = true;
-      try {
-        Object.defineProperty(img, 'onload', {
-          configurable: true,
-          get: function () { return userOnload; },
-          set: function (fn) { userOnload = fn; }
-        });
-        Object.defineProperty(img, 'onerror', {
-          configurable: true,
-          get: function () { return userOnerror; },
-          set: function (fn) { userOnerror = fn; }
-        });
+        Object.defineProperty(img, key, { value: fn, writable: true, configurable: true });
       } catch (e) {
-        nativeOnloadSet = false;
+        try { img[key] = fn; } catch (ignored) { return false; }
       }
+      return typeof img[key] === 'function';
     }
 
-    img.addEventListener = function (type, fn) {
-      if (typeof fn !== 'function') return;
-      if (type === 'load') {
-        if (nativeOnloadSet) {
-          extraLoad.push(fn);
-        } else {
-          var prev = img.onload;
-          img.onload = function (ev) {
-            settled = true;
-            try { img.complete = true; } catch (e) { /* ignore */ }
-            if (typeof prev === 'function') prev.call(img, ev);
-            fn.call(img, ev);
-          };
+    var listeners = { load: [], error: [] };
+    var bound = { load: false, error: false };
+    function bind(type) {
+      var key = 'on' + type;
+      var handler = img[key];
+      function dispatch(ev) {
+        if (type === 'load') {
+          try {
+            img.complete = true;
+            if (!img.naturalWidth && img.width) img.naturalWidth = img.width;
+            if (!img.naturalHeight && img.height) img.naturalHeight = img.height;
+          } catch (e) { /* read-only native dimensions */ }
         }
-      } else if (type === 'error') {
-        if (nativeOnloadSet) {
-          extraErr.push(fn);
-        } else {
-          var prevE = img.onerror;
-          img.onerror = function (ev) {
-            settled = true;
-            if (typeof prevE === 'function') prevE.call(img, ev);
-            fn.call(img, ev);
-          };
-        }
+        var copy = listeners[type].slice();
+        if (typeof handler === 'function') handler.call(img, ev);
+        for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
       }
-    };
-    img.removeEventListener = function (type, fn) {
-      var arr = type === 'load' ? extraLoad : (type === 'error' ? extraErr : null);
-      if (!arr) return;
-      var idx = arr.indexOf(fn);
-      if (idx >= 0) arr.splice(idx, 1);
-    };
-    if (typeof img.decode !== 'function') {
-      img.decode = function () {
-        if (settled || img.complete) return Promise.resolve();
-        return new Promise(function (resolve, reject) {
-          img.addEventListener('load', function () { resolve(); });
-          img.addEventListener('error', function (e) { reject(e || new Error('image decode failed')); });
+
+      // Bind only when a DOM listener is requested. Ordinary wx images use native callbacks.
+      img[key] = dispatch;
+      bound[type] = true;
+      try {
+        var desc = Object.getOwnPropertyDescriptor(img, key) ||
+                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, key);
+        var nativeSetter = desc && typeof desc.set === 'function';
+        Object.defineProperty(img, key, {
+          configurable: true,
+          get: function () { return nativeSetter ? handler : dispatch; },
+          set: function (fn) { if (fn !== dispatch) handler = fn; }
         });
-      };
+      } catch (e) { /* native callback is already installed */ }
+    }
+    function add(type, fn) {
+      if ((type !== 'load' && type !== 'error') || typeof fn !== 'function') return;
+      if (!bound[type]) bind(type);
+      if (listeners[type].indexOf(fn) < 0) listeners[type].push(fn);
+    }
+    function remove(type, fn) {
+      if (type !== 'load' && type !== 'error') return;
+      var index = listeners[type].indexOf(fn);
+      if (index >= 0) listeners[type].splice(index, 1);
+    }
+    if (typeof img.addEventListener !== 'function' && typeof img.removeEventListener !== 'function') {
+      if (!install('addEventListener', add) || !install('removeEventListener', remove)) return img;
+    }
+    if (typeof img.addEventListener === 'function' && typeof img.removeEventListener === 'function') {
+      install('decode', function () {
+        if (img.complete && (img.naturalWidth || img.width)) return Promise.resolve();
+        return new Promise(function (resolve, reject) {
+          function cleanup() {
+            img.removeEventListener('load', loaded);
+            img.removeEventListener('error', failed);
+          }
+          function loaded() { cleanup(); resolve(); }
+          function failed(e) { cleanup(); reject(e || new Error('image decode failed')); }
+          img.addEventListener('load', loaded);
+          img.addEventListener('error', failed);
+        });
+      });
     }
     return img;
   }
@@ -36224,16 +36242,19 @@ function renderSubmissionDraft(manifest, appid) {
 `;
 }
 async function exportWechatProject(dir, options = {}) {
-  const manifest = await loadManifest(dir);
-  const ledger = await loadLedger(dir);
   const build = await buildProject(dir, "Exported WeChat Mini Game");
   await writeState(dir, build);
-  const outDir = options.outDir ?? join15(dir, "wx-minigame");
-  const wxJsDir = join15(outDir, "js");
-  const wxImgDir = join15(outDir, "images");
+  const manifest = await loadManifest(dir);
+  const ledger = await loadLedger(dir);
+  return { ...await writeWechatPackage(dir, manifest, ledger, options), buildId: build.buildId };
+}
+async function writeWechatPackage(dir, manifest, ledger, options) {
+  const outDir = options.outDir ?? join14(dir, "wx-minigame");
+  const wxJsDir = join14(outDir, "js");
+  const wxImgDir = join14(outDir, "images");
   await mkdir8(wxJsDir, { recursive: true });
   await mkdir8(wxImgDir, { recursive: true });
-  const projectCfgPath = join15(outDir, "project.config.json");
+  const projectCfgPath = join14(outDir, "project.config.json");
   let existingCfg;
   if (await fileExists(projectCfgPath)) {
     existingCfg = await readJson(projectCfgPath).catch(() => void 0);
@@ -36241,7 +36262,7 @@ async function exportWechatProject(dir, options = {}) {
   const appid = validateAppId(
     options.appid ?? (typeof existingCfg?.appid === "string" && existingCfg.appid.trim() ? existingCfg.appid : "touristappid")
   );
-  const prevStudioManifestPath = join15(outDir, STUDIO_WX_MANIFEST);
+  const prevStudioManifestPath = join14(outDir, STUDIO_WX_MANIFEST);
   const prevStudio = await readJson(prevStudioManifestPath).catch(
     () => ({ schema: 1, managedImages: [], managedAudio: [] })
   );
@@ -36252,25 +36273,16 @@ async function exportWechatProject(dir, options = {}) {
   const nextManagedImages = /* @__PURE__ */ new Set();
   const warnings = [];
   for (const [slot, spec] of Object.entries(manifest.slots)) {
-    const entry = ledger.assets[slot];
-    const isCustom = entry !== void 0 && entry.source !== "template";
-    wxSlots[slot] = { tile: spec.tile === true, custom: isCustom };
-    const shouldExportImage = usesThree ? isCustom : true;
-    if (!shouldExportImage) continue;
-    const srcFile = join15(dir, spec.file);
-    let raw;
-    try {
-      raw = await readFile14(srcFile);
-    } catch {
-      throw new StudioError(`Asset for slot "${slot}" is missing: ${spec.file}`, "MISSING_ASSET");
-    }
+    const { bytes: raw, custom } = await readSlotArt(dir, manifest, slot, ledger.assets[slot]);
+    wxSlots[slot] = { tile: spec.tile === true, custom };
+    if (usesThree && !custom) continue;
     const ext = extname5(spec.file).toLowerCase();
     if (ext === ".svg" && options.rasterizeSvg !== false) {
       svgQueue.push({ slot, spec, svgData: raw });
     } else {
       mimeOf(spec.file);
       const fileName = `${slot}${ext}`;
-      await writeFileAtomic(join15(wxImgDir, fileName), raw);
+      await writeFileAtomic(join14(wxImgDir, fileName), raw);
       wxAssets[slot] = `images/${fileName}`;
       nextManagedImages.add(fileName);
     }
@@ -36284,12 +36296,12 @@ async function exportWechatProject(dir, options = {}) {
       const png = pngs.get(item.slot);
       if (png) {
         const fileName = `${item.slot}.png`;
-        await writeFileAtomic(join15(wxImgDir, fileName), png);
+        await writeFileAtomic(join14(wxImgDir, fileName), png);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       } else {
         const fileName = `${item.slot}.svg`;
-        await writeFileAtomic(join15(wxImgDir, fileName), item.svgData);
+        await writeFileAtomic(join14(wxImgDir, fileName), item.svgData);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       }
@@ -36300,38 +36312,38 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldImg of prevStudio.managedImages) {
     if (!nextManagedImages.has(oldImg)) {
-      await rm8(join15(wxImgDir, oldImg), { force: true }).catch(() => {
+      await rm8(join14(wxImgDir, oldImg), { force: true }).catch(() => {
       });
     }
   }
   let defaultShareImage = "images/share-cover.png";
-  if (await fileExists(join15(wxImgDir, "share-cover.png"))) {
+  if (await fileExists(join14(wxImgDir, "share-cover.png"))) {
     defaultShareImage = "images/share-cover.png";
-  } else if (await fileExists(join15(wxImgDir, "share-cover.jpg"))) {
+  } else if (await fileExists(join14(wxImgDir, "share-cover.jpg"))) {
     defaultShareImage = "images/share-cover.jpg";
   } else if (await fileExists(paths.cover(dir))) {
-    await copyFile4(paths.cover(dir), join15(wxImgDir, "share-cover.jpg"));
+    await copyFile4(paths.cover(dir), join14(wxImgDir, "share-cover.jpg"));
     defaultShareImage = "images/share-cover.jpg";
   }
-  const bgmCfgPath = join15(dir, "assets", "bgm-tracks.json");
+  const bgmCfgPath = join14(dir, "assets", "bgm-tracks.json");
   let bgmSpecs = [];
   if (await fileExists(bgmCfgPath)) {
     const parsed = await readJson(bgmCfgPath).catch(() => null);
     if (Array.isArray(parsed)) {
       bgmSpecs = parsed.filter((t) => Boolean(t && typeof t === "object" && typeof t.file === "string"));
     }
-  } else if (await fileExists(join15(dir, "assets", "bgm.mp3"))) {
+  } else if (await fileExists(join14(dir, "assets", "bgm.mp3"))) {
     bgmSpecs = [{ id: "default", name: `${manifest.title}\u539F\u58F0`, file: "bgm.mp3" }];
   }
-  const wxAudioDir = join15(outDir, "audio");
+  const wxAudioDir = join14(outDir, "audio");
   const wxBgmTracks = [];
   const nextManagedAudio = /* @__PURE__ */ new Set();
   for (const spec of bgmSpecs) {
     const baseName = basename5(spec.file);
-    const srcMp3 = join15(dir, "assets", baseName);
+    const srcMp3 = join14(dir, "assets", baseName);
     if (!await fileExists(srcMp3)) continue;
     await mkdir8(wxAudioDir, { recursive: true });
-    await copyFile4(srcMp3, join15(wxAudioDir, baseName));
+    await copyFile4(srcMp3, join14(wxAudioDir, baseName));
     nextManagedAudio.add(baseName);
     wxBgmTracks.push({
       id: String(spec.id ?? baseName),
@@ -36342,14 +36354,14 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldAudio of prevStudio.managedAudio) {
     if (!nextManagedAudio.has(oldAudio)) {
-      await rm8(join15(wxAudioDir, oldAudio), { force: true }).catch(() => {
+      await rm8(join14(wxAudioDir, oldAudio), { force: true }).catch(() => {
       });
     }
   }
   if (wxBgmTracks.length > 0) {
     wxAssets.bgm = wxBgmTracks[0].src;
   }
-  const threeOutPath = join15(wxJsDir, "three.js");
+  const threeOutPath = join14(wxJsDir, "three.js");
   if (usesThree) {
     const threeSrc = await readRuntimeScript("three");
     await writeFileAtomic(threeOutPath, `${WX_SANDBOX_PREAMBLE}${threeSrc}
@@ -36372,18 +36384,18 @@ __wxRoot.THREE = window.THREE;
     "__wxRoot.GAME = window.GAME;",
     ""
   ].join("\n");
-  await writeFileAtomic(join15(wxJsDir, "game-assets.js"), gameAssetsJs);
+  await writeFileAtomic(join14(wxJsDir, "game-assets.js"), gameAssetsJs);
   const coreGameSrc = await readFile14(paths.code(dir), "utf8");
   const wxCoreGameJs = `${WX_SANDBOX_PREAMBLE}${usesThree ? "var THREE = __wxRoot.THREE || window.THREE;\n" : ""}${coreGameSrc}
 `;
-  await writeFileAtomic(join15(wxJsDir, "core-game.js"), wxCoreGameJs);
-  await writeFileAtomic(join15(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
+  await writeFileAtomic(join14(wxJsDir, "core-game.js"), wxCoreGameJs);
+  await writeFileAtomic(join14(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
   const defaultShareTitle = `\u5FEB\u6765\u73A9\u300A${manifest.title}\u300B\uFF0C\u770B\u4F60\u80FD\u62FF\u591A\u5C11\u5206\uFF01`;
   await writeFileAtomic(
-    join15(outDir, "game.js"),
+    join14(outDir, "game.js"),
     renderEntryGameJs({ usesThree, defaultShareTitle, defaultShareImage })
   );
-  const wxConfigPath = join15(outDir, "wx-config.js");
+  const wxConfigPath = join14(outDir, "wx-config.js");
   if (options.overwriteConfig === true || !await fileExists(wxConfigPath)) {
     await writeFileAtomic(
       wxConfigPath,
@@ -36396,7 +36408,7 @@ __wxRoot.THREE = window.THREE;
     );
   }
   const orientation = manifest.orientation === "landscape" ? "landscape" : "portrait";
-  await writeJson(join15(outDir, "game.json"), {
+  await writeJson(join14(outDir, "game.json"), {
     deviceOrientation: orientation,
     showStatusBar: false
   });
@@ -36431,7 +36443,7 @@ __wxRoot.THREE = window.THREE;
     managedAudio: [...nextManagedAudio].sort()
   };
   await writeJson(prevStudioManifestPath, studioWxManifest);
-  const draftPath = join15(outDir, SUBMISSION_DRAFT_FILE);
+  const draftPath = join14(outDir, SUBMISSION_DRAFT_FILE);
   await writeFileAtomic(draftPath, renderSubmissionDraft(manifest, appid));
   warnings.push(...auditGameForWechat(manifest, coreGameSrc, appid));
   const { total: packageBytes, breakdown } = await measureUploadablePackage(outDir);
@@ -36448,7 +36460,6 @@ __wxRoot.THREE = window.THREE;
     appid,
     title: manifest.title,
     orientation,
-    buildId: build.buildId,
     packageBytes,
     limitBytes: WX_MAIN_PACKAGE_LIMIT_BYTES,
     budgetPercent,
@@ -36487,8 +36498,8 @@ function findWechatCli(configuredPath) {
 }
 var NO_WECHAT_CLI_HINT = "Install WeChat DevTools (`https://developers.weixin.qq.com/minigame/dev/devtools/download.html`) and turn on Settings \u2192 Security \u2192 Service Port, or open the exported `wx-minigame/` folder directly inside WeChat DevTools and click Upload.";
 async function uploadWechatProject(dir, options) {
-  const outDir = options.outDir ?? join15(dir, "wx-minigame");
-  const cfgPath = join15(outDir, "project.config.json");
+  const outDir = options.outDir ?? join14(dir, "wx-minigame");
+  const cfgPath = join14(outDir, "project.config.json");
   if (!await fileExists(cfgPath)) {
     throw new StudioError(
       `No exported WeChat Mini Game found at ${outDir}. Call game_studio_export_wechat first.`,
@@ -36623,9 +36634,1417 @@ ${runResult.stderr}`.trim();
   };
 }
 
+// src/distribution.ts
+import { mkdir as mkdir11, mkdtemp, readFile as readFile19, realpath as realpath2, rm as rm9, writeFile as writeFile8 } from "node:fs/promises";
+import { homedir as homedir4 } from "node:os";
+import { join as join20 } from "node:path";
+
+// src/distribution-cli.ts
+import { spawn as spawn5 } from "node:child_process";
+import { accessSync as accessSync3, constants as constants4, realpathSync, statSync as statSync3 } from "node:fs";
+import { lstat as lstat3, readFile as readFile16 } from "node:fs/promises";
+import { homedir as homedir3 } from "node:os";
+import { basename as basename6, delimiter as delimiter4, isAbsolute as isAbsolute4, join as join16, parse, relative as relative4, sep as sep3 } from "node:path";
+
+// src/distribution-douyin.ts
+import { lstat as lstat2, mkdir as mkdir9, readFile as readFile15, writeFile as writeFile6 } from "node:fs/promises";
+import { join as join15 } from "node:path";
+var SDK = "douyin-interact-bridge-sdk.js";
+function douyinFiles(html) {
+  return { "index.html": Buffer.from(html) };
+}
+async function adaptDouyin(stage, portrait) {
+  const dir = join15(stage, "game");
+  const template = join15(stage, "template");
+  const sdk = join15(template, SDK);
+  if (!(await lstat2(template).catch(() => null))?.isDirectory() || !(await lstat2(sdk).catch(() => null))?.isFile()) {
+    throw new StudioError("Douyin CLI template is missing its bridge SDK. Update the CLI.", "DOUYIN_SDK");
+  }
+  const source = await readFile15(sdk);
+  if (!source.length) throw new StudioError("Douyin CLI returned an empty bridge SDK.", "DOUYIN_SDK");
+  const html = await readFile15(join15(dir, "index.html"), "utf8");
+  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/gu), (match) => match[1]);
+  const code = scripts.pop();
+  const config = scripts.pop()?.match(/window\.GAME=(\{[\s\S]*\});$/u)?.[1];
+  if (!config || !code || !html.includes('<canvas id="game"')) {
+    throw new StudioError("Douyin requires an unmodified Game Studio HTML build. Rebuild this game.", "DOUYIN_SOURCE");
+  }
+  const orientation = portrait ? "portrait" : "landscape";
+  const title = html.match(/<title>([^<]*)<\/title>/u)?.[1] ?? "Game Studio";
+  const libraries = scripts.map((_, i) => `<script src="library-${i}.js"></script>`).join("\n");
+  const entry = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="openplay-orientation" content="${orientation}">
+<title>${title}</title><link rel="stylesheet" href="game.css">
+<script src="${SDK}"></script></head><body>
+<canvas id="game" tabindex="0"></canvas>
+${libraries}
+<script src="core.js"></script>
+<script type="module" src="main.js"></script></body></html>`;
+  await mkdir9(join15(dir, "scenes"));
+  const files = {
+    [SDK]: source,
+    "openplay.json": JSON.stringify({
+      detailEntry: "scenes/detail.js",
+      orientation,
+      feedOrientation: "portrait",
+      customDetailEntryButton: false
+    }),
+    "game.css": CSS,
+    "core.js": `window.startStudioGame = function(window, requestAnimationFrame, cancelAnimationFrame) {
+window.GAME=${config};
+${code}
+};
+`,
+    "runtime.js": RUNTIME,
+    "main.js": MAIN,
+    "scenes/feed.js": FEED,
+    "scenes/detail.js": DETAIL
+  };
+  scripts.forEach((script, i) => {
+    files[`library-${i}.js`] = script;
+  });
+  for (const [file, data] of Object.entries(files)) await writeFile6(join15(dir, file), data, { flag: "wx" });
+  await writeFile6(join15(dir, "index.html"), entry);
+}
+var CSS = `
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+body{transform-origin:0 0}
+#game{display:block;width:100vw;height:100vh;outline:none;-webkit-tap-highlight-color:transparent}
+body[data-scene="feed"] #game{touch-action:pan-y!important}
+body[data-scene="detail"] #game{touch-action:none!important}
+`;
+var FEED = `
+export function feed(send) {
+  let start = null, last = -Infinity;
+  return (kind, e) => {
+    if (kind === 'down') {
+      start = e.isPrimary ? e : null;
+      return;
+    }
+    if (!start || start.pointerId !== e.pointerId) return;
+    if (kind === 'cancel' || Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY) > 10) {
+      start = null;
+    } else if (kind === 'up') {
+      const tap = e.timeStamp - start.timeStamp < 500 && e.timeStamp - last >= 300;
+      start = null;
+      if (tap) {
+        last = e.timeStamp;
+        send('down', e);
+        send('up', e);
+      }
+    }
+  };
+}
+`;
+var DETAIL = `
+export function detail(send) {
+  const active = new Map();
+  function input(kind, e) {
+    if (kind === 'down') {
+      try { e.target.setPointerCapture(e.pointerId); } catch {}
+    } else if (!active.has(e.pointerId)) return;
+    if (kind === 'cancel' || kind === 'up') active.delete(e.pointerId);
+    else active.set(e.pointerId, e);
+    send(kind, e);
+  }
+  input.reset = () => {
+    for (const e of active.values()) send('cancel', e);
+    active.clear();
+  };
+  return input;
+}
+`;
+var RUNTIME = `
+export function clock(ready) {
+  let running = false, pending = 0, sequence = 0, notified = false;
+  const callbacks = new Map();
+  function schedule() {
+    if (running && !pending && callbacks.size) pending = requestAnimationFrame(frame);
+  }
+  function frame(now) {
+    pending = 0;
+    for (const id of Array.from(callbacks.keys())) {
+      if (!running) break;
+      const fn = callbacks.get(id);
+      callbacks.delete(id);
+      if (fn) fn(now);
+    }
+    if (running && !notified) { notified = true; ready(); }
+  }
+  function request(fn) {
+    callbacks.set(++sequence, fn);
+    schedule();
+    return sequence;
+  }
+  const cancel = id => callbacks.delete(id);
+  const gameWindow = new Proxy(window, {
+    get(object, key) {
+      if (key === 'requestAnimationFrame') return request;
+      if (key === 'cancelAnimationFrame') return cancel;
+      if (key === 'parent' || key === 'self') return gameWindow;
+      const value = object[key];
+      return typeof value === 'function' && !value.prototype ? value.bind(object) : value;
+    },
+  });
+  window.startStudioGame(gameWindow, request, cancel);
+  if (!sequence) request(() => {}); // Static games can paint synchronously.
+  return visible => {
+    running = visible;
+    if (!running && pending) {
+      cancelAnimationFrame(pending);
+      pending = 0;
+    }
+    schedule();
+  };
+}
+
+// Scale the canvas AND any DOM HUD together, retaining the game's logical
+// viewport. Map pointer coordinates back to that same space in main.js.
+export function fit(area, scene) {
+  const w = innerWidth, h = innerHeight, outer = scene !== 'detail';
+  const rect = area?.safeArea;
+  let left = Math.max(0, rect?.left ?? w * (outer ? .2 : .12));
+  let top = Math.max(0, rect?.top ?? h * .15);
+  let right = Math.min(w, rect?.right ?? (rect?.width ? left + rect.width : w - left));
+  let bottom = Math.min(h, rect?.bottom ?? (rect?.height ? top + rect.height : h * (outer ? .75 : .9)));
+  for (const a of area?.avoidAreas || []) {
+    if (a.left >= right || a.right <= left || a.top >= bottom || a.bottom <= top) continue;
+    const options = [[a.right,top,right,bottom],[left,top,a.left,bottom],[left,a.bottom,right,bottom],[left,top,right,a.top]];
+    const size = ([x,y,r,b]) => Math.min((r-x)/w,(b-y)/h);
+    const best = options.sort((a,b) => size(b)-size(a))[0];
+    if (size(best) > 0) [left,top,right,bottom] = best;
+  }
+  const scale = Math.max(.001, Math.min((right-left)/w, (bottom-top)/h));
+  const x = (left + right - w*scale)/2, y = (top + bottom - h*scale)/2;
+  document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  return { x, y, scale };
+}
+`;
+var MAIN = `
+import { feed } from './scenes/feed.js';
+import { clock, fit } from './runtime.js';
+
+const notify = dy.deferFeedReady();
+const canvas = document.getElementById('game');
+let area, scene = 'feed', handler, serial = 0, visible = false;
+let view = fit(area, scene);
+const bounds = canvas.getBoundingClientRect.bind(canvas);
+canvas.getBoundingClientRect = () => {
+  const box = bounds();
+  return new DOMRect((box.x-view.x)/view.scale, (box.y-view.y)/view.scale, box.width/view.scale, box.height/view.scale);
+};
+const forwarded = new WeakSet();
+function send(kind, e) {
+  const event = new PointerEvent('pointer' + kind, {
+    bubbles: true, cancelable: true, pointerId: e.pointerId, pointerType: e.pointerType,
+    isPrimary: e.isPrimary, buttons: kind === 'down' ? 1 : e.buttons,
+    clientX: (e.clientX-view.x)/view.scale, clientY: (e.clientY-view.y)/view.scale,
+  });
+  forwarded.add(event);
+  canvas.dispatchEvent(event);
+}
+for (const kind of ['down','move','up','cancel']) {
+  canvas.addEventListener('pointer' + kind, e => {
+    if (forwarded.has(e)) return;
+    e.stopImmediatePropagation();
+    if (visible && handler) handler(kind, e);
+  }, true);
+}
+const run = clock(notify);
+function update() {
+  const ticket = ++serial;
+  run(false);
+  handler?.reset?.();
+  handler = null;
+  visible = state.visible && !document.hidden;
+  scene = state.scene || 'feed';
+  view = fit(area, scene);
+  document.body.dataset.scene = '';
+  if (!visible) return;
+  if (scene === 'feed') {
+    document.body.dataset.scene = scene;
+    handler = feed(send);
+    run(true);
+  } else if (scene === 'detail') {
+    import('./scenes/detail.js').then(({ detail }) => {
+      if (ticket !== serial) return;
+      document.body.dataset.scene = scene;
+      handler = detail(send);
+      run(true);
+    }).catch(console.error);
+  }
+}
+let state = { visible: false };
+dy.watchSafeArea(next => { area = next; view = fit(area, scene); });
+dy.onLifecycleChange(next => { state = next; update(); });
+window.addEventListener('resize', () => { view = fit(area, scene); });
+document.addEventListener('visibilitychange', update);
+`;
+
+// src/distribution-targets.ts
+var DISTRIBUTION_TARGETS = [
+  {
+    id: "douyin",
+    name: "Douyin",
+    zh: "\u6296\u97F3\u5C0F\u7AD9",
+    kind: "game",
+    upload: "developer-cli",
+    url: "https://creator.douyin.com/doubridge",
+    cli: "douyin-interact-bridge-cli",
+    next: "Preview the H5 source. The CLI converts and checks it before creating a new draft and may request first-screen review.",
+    nextZh: "\u5148\u8BD5\u73A9 H5 \u6E90\u5305\u3002\u4E0A\u4F20\u65F6\u7531\u5B98\u65B9\u5DE5\u5177\u8F6C\u6362\u3001\u68C0\u67E5\u5E76\u521B\u5EFA\u65B0\u8349\u7A3F\uFF0C\u53EF\u80FD\u81EA\u52A8\u9001\u68C0\u9996\u5C4F\u3002"
+  },
+  {
+    id: "xiaohongshu",
+    name: "RedNote MiniTool",
+    zh: "\u5C0F\u7EA2\u4E66\u5C0F\u5DE5\u5177",
+    kind: "game",
+    upload: "developer-cli",
+    url: "https://creator.xiaohongshu.com/",
+    cli: "redminitool",
+    next: "Preflight and upload the offline ZIP to obtain a file ID. If CLI upload is unavailable, use Creator Center.",
+    nextZh: "\u9884\u68C0\u5E76\u4E0A\u4F20\u79BB\u7EBF\u5305\uFF0C\u83B7\u53D6\u6587\u4EF6 ID\u3002\u5982 CLI \u672A\u5F00\u653E\u4E0A\u4F20\u6743\u9650\uFF0C\u8BF7\u5728\u521B\u4F5C\u670D\u52A1\u5E73\u53F0\u624B\u52A8\u4E0A\u4F20\u3002"
+  },
+  {
+    id: "wxgame",
+    name: "WeChat Mini Game",
+    zh: "\u5FAE\u4FE1\u5C0F\u6E38\u620F",
+    kind: "game",
+    upload: "developer-cli",
+    url: "https://mp.weixin.qq.com/",
+    cli: "wechat-devtools-cli",
+    next: "Import the game folder in WeChat DevTools. Uploading a development build requires a real AppID and version.",
+    nextZh: "\u5C06 game \u76EE\u5F55\u5BFC\u5165\u5FAE\u4FE1\u5F00\u53D1\u8005\u5DE5\u5177\u3002\u4E0A\u4F20\u5F00\u53D1\u7248\u9700\u8981\u771F\u5B9E AppID \u548C\u7248\u672C\u53F7\u3002"
+  },
+  {
+    id: "btoy",
+    name: "Bilibili Toy",
+    zh: "B \u7AD9 Toy",
+    kind: "game",
+    upload: "developer-cli",
+    url: "https://www.bilibili.com/toy/publish",
+    cli: "toy",
+    next: "Create a link-only GAME preview. Submit for review separately in Toy.",
+    nextZh: "\u521B\u5EFA\u4EC5\u51ED\u94FE\u63A5\u8BBF\u95EE\u7684\u6E38\u620F\u9884\u89C8\u3002\u9001\u5BA1\u9700\u53E6\u884C\u5728 Toy \u5E73\u53F0\u64CD\u4F5C\u3002"
+  },
+  {
+    id: "taptap",
+    name: "TapTap H5",
+    zh: "TapTap \u5C0F\u6E38\u620F",
+    kind: "game",
+    upload: "developer-cli",
+    url: "https://developer.taptap.cn/",
+    cli: "taptap-cli",
+    next: "Check touch input and safe areas. A development upload requires the H5 App ID and Dev ID.",
+    nextZh: "\u5148\u68C0\u67E5\u89E6\u63A7\u548C\u5B89\u5168\u533A\u3002\u9884\u68C0\u5E76\u4E0A\u4F20 H5 \u5F00\u53D1\u7248\u9700\u8981\u6570\u5B57 App ID \u548C Dev ID\u3002"
+  },
+  {
+    id: "youtube",
+    name: "YouTube Playables Builder",
+    zh: "YouTube Playables Builder",
+    kind: "creator",
+    upload: "manual",
+    url: "https://www.youtube.com/playablesbuilder/",
+    next: "Use the prompt in Builder. Test the separate SDK ZIP in the Playables developer portal.",
+    nextZh: "\u5728 Builder \u4E2D\u7C98\u8D34\u521B\u610F\u3002\u72EC\u7ACB SDK \u7F51\u9875\u5305\u53EF\u5728 Playables \u5F00\u53D1\u8005\u540E\u53F0\u6D4B\u8BD5\u3002"
+  },
+  {
+    id: "playground",
+    name: "Google Playground",
+    zh: "Google Playground",
+    kind: "creator",
+    upload: "manual",
+    url: "https://playground.google/create",
+    next: "Paste the prompt into Playground and add selected images or a playtest screenshot.",
+    nextZh: "\u5728 Playground \u4E2D\u7C98\u8D34\u521B\u610F\uFF0C\u53EF\u6DFB\u52A0\u9009\u5B9A\u56FE\u7247\u6216\u8BD5\u73A9\u622A\u56FE\u3002"
+  },
+  {
+    id: "unity-spark",
+    name: "Unity Spark",
+    zh: "Unity Spark",
+    kind: "creator",
+    upload: "manual",
+    url: "https://spark.unity.com/",
+    next: "Import the selected images and models from Creator/Assets in Spark and paste the prompt.",
+    nextZh: "\u5728 Spark \u5BFC\u5165 Creator/Assets \u4E2D\u7684\u56FE\u7247\u548C\u6A21\u578B\uFF0C\u7C98\u8D34\u521B\u610F\u540E\u7EE7\u7EED\u7F16\u8F91\u3002"
+  },
+  {
+    id: "roblox",
+    name: "Roblox Build",
+    zh: "Roblox Build",
+    kind: "creator",
+    upload: "manual",
+    url: "https://www.roblox.com/",
+    next: "Use the prompt in Build and the assets in Studio. Saving an existing Place requires a separate Place build.",
+    nextZh: "\u5728 Build \u4E2D\u7C98\u8D34\u521B\u610F\uFF0C\u5728 Studio \u5BFC\u5165\u7D20\u6750\u3002\u4FDD\u5B58\u5DF2\u6709 Place \u9700\u5355\u72EC\u6307\u5B9A\u5DE5\u7A0B\u6587\u4EF6\u6253\u5305\u3002"
+  },
+  {
+    id: "meta-horizon",
+    name: "Meta Horizon",
+    zh: "Meta Horizon",
+    kind: "creator",
+    upload: "manual",
+    url: "https://developers.meta.com/horizon/",
+    next: "Use the prompt in Horizon. Deploy the windowed Quest PWA to its own HTTPS directory.",
+    nextZh: "\u5728 Horizon \u4E2D\u4F7F\u7528\u521B\u610F\uFF0C\u5C06 Quest \u7A97\u53E3\u7248 PWA \u90E8\u7F72\u5230\u72EC\u7ACB\u7684 HTTPS \u76EE\u5F55\u3002"
+  }
+];
+
+// src/distribution-cli.ts
+function inside2(root, path) {
+  const rel = relative4(root, path);
+  return rel !== ".." && !rel.startsWith(".." + sep3) && !isAbsolute4(rel);
+}
+function outsideWorkspace(path, projectDir) {
+  if (!isAbsolute4(path)) return false;
+  const cwd2 = process.cwd();
+  const roots = [projectDir, cwd2 !== homedir3() && cwd2 !== parse(cwd2).root ? cwd2 : void 0];
+  try {
+    const real = realpathSync(path);
+    return !roots.some((root) => root && (inside2(root, path) || inside2(realpathSync(root), real)));
+  } catch {
+    return false;
+  }
+}
+function distributionCli(target, wechatCliPath, projectDir) {
+  const channel = DISTRIBUTION_TARGETS.find((item) => item.id === target);
+  if (!channel || !("cli" in channel)) return void 0;
+  const safeExecutable = (path) => {
+    if (!outsideWorkspace(path, projectDir)) return false;
+    try {
+      accessSync3(path, process.platform === "win32" ? constants4.F_OK : constants4.X_OK);
+      return statSync3(path).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const configured = process.env[`GAME_STUDIO_${target.toUpperCase()}_CLI`] ?? (target === "wxgame" && wechatCliPath && !/^wechatide/iu.test(basename6(wechatCliPath)) ? wechatCliPath : void 0);
+  if (configured !== void 0) return safeExecutable(configured) ? configured : void 0;
+  const command = channel.cli;
+  const windows = process.platform === "win32";
+  const candidates = [];
+  for (const dir of (process.env.PATH ?? "").split(delimiter4).filter(isAbsolute4)) {
+    for (const suffix of windows ? [".exe", ".cmd", ".bat"] : [""]) candidates.push(join16(dir, command + suffix));
+  }
+  if (target === "wxgame") {
+    if (process.platform === "darwin") candidates.push("/Applications/wechatwebdevtools.app/Contents/MacOS/cli");
+    if (windows) for (const base of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"]]) {
+      if (base) candidates.push(join16(base, "Tencent", "\u5FAE\u4FE1web\u5F00\u53D1\u8005\u5DE5\u5177", "cli.bat"));
+    }
+  }
+  if (windows && target === "douyin" && process.env.LOCALAPPDATA) {
+    candidates.push(join16(process.env.LOCALAPPDATA, "Programs", command, command + ".exe"));
+  }
+  return candidates.find(safeExecutable);
+}
+var MAX_REPLY = 2 * 1024 * 1024;
+var UNKNOWN = "Check the platform history before retrying.";
+function parseReply(raw) {
+  try {
+    const value = JSON.parse(raw);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  } catch {
+  }
+  return {};
+}
+function failed(value) {
+  return value.ok === false || value.success === false || value.cancelled === true || value.canceled === true || Boolean(value.error) || /^(?:error|failed|cancelled|canceled)$/iu.test(value.status) || [value.errCode, value.errcode, value.exit_code].some((code) => code != null && code !== 0 && code !== "0");
+}
+function dryRun(reply) {
+  return [reply, reply.data].some((value) => value?.dry_run === true || value?.dryRun === true);
+}
+async function run({ target, cli, stage, signal, projectDir }, args2) {
+  const cancelled = () => new StudioError(`CLI cancelled. ${UNKNOWN}`, "CANCELLED");
+  if (signal?.aborted) throw cancelled();
+  if (!outsideWorkspace(cli, projectDir)) throw new StudioError("Configure an absolute official CLI path outside the game project.", "BAD_CLI");
+  const batch = process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(cli);
+  if (batch && (/["%\r\n!^&|<>]/u.test(cli) || args2.some((arg) => !/^[a-z0-9_.-]+$/iu.test(arg)))) {
+    throw new StudioError("Unsupported Windows CLI path or argument.", "BAD_CLI");
+  }
+  const cmd = batch ? join16(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe") : cli;
+  const argv = batch ? ["/d", "/s", "/c", `""${cli}" ${args2.join(" ")}"`] : args2;
+  const failedStart = () => new StudioError("Could not start the platform CLI. Check installation and permissions.", "CLI_START_FAILED");
+  const { status, reply, diagnostic } = await new Promise((resolve3, reject) => {
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) {
+      if (/^(?:PATH|GAME_STUDIO_ROBLOX_API_KEY|ROMDECK_CREATOR_TOKEN|OPENAI_API_KEY)$/iu.test(key)) delete env[key];
+    }
+    env.PATH = (process.env.PATH ?? "").split(delimiter4).filter((dir) => outsideWorkspace(dir, projectDir)).join(delimiter4);
+    const child = (() => {
+      try {
+        return spawn5(cmd, argv, {
+          cwd: stage,
+          stdio: ["ignore", "pipe", "pipe"],
+          windowsHide: true,
+          windowsVerbatimArguments: batch,
+          env
+        });
+      } catch {
+        throw failedStart();
+      }
+    })();
+    let failure;
+    let drain;
+    const closePipes = () => {
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
+    const stop = (error) => {
+      failure ??= error;
+      child.kill("SIGKILL");
+      closePipes();
+    };
+    const abort = () => stop(cancelled());
+    const timer = setTimeout(() => stop(new StudioError(`Platform CLI timed out. ${UNKNOWN}`, "CLI_TIMEOUT")), 72e4);
+    signal?.addEventListener("abort", abort, { once: true });
+    const capture = (stream) => {
+      const chunks = [];
+      let size = 0;
+      stream.on("data", (chunk) => {
+        size += chunk.length;
+        if (size <= MAX_REPLY) chunks.push(chunk);
+      });
+      stream.once("error", () => stop(new StudioError(`Could not read the CLI receipt. ${UNKNOWN}`, "CLI_FAILED")));
+      return () => size <= MAX_REPLY ? parseReply(Buffer.concat(chunks).toString("utf8")) : {};
+    };
+    const stdout = capture(child.stdout);
+    const stderr = capture(child.stderr);
+    child.once("error", () => {
+      failure ??= failedStart();
+    });
+    child.once("exit", () => {
+      drain = setTimeout(closePipes, 3e3);
+    });
+    child.once("close", (status2) => {
+      clearTimeout(timer);
+      clearTimeout(drain);
+      signal?.removeEventListener("abort", abort);
+      if (failure) reject(failure);
+      else resolve3({ status: status2, reply: stdout(), diagnostic: stderr() });
+    });
+  });
+  if (target === "xiaohongshu" && [reply, diagnostic].some((item) => item.error?.code === "CAPABILITY_DISABLED")) {
+    throw new StudioError("redminitool upload is disabled. Upload the ZIP manually in Creator Center.", "CAPABILITY_DISABLED");
+  }
+  if (status !== 0 || failed(diagnostic) || failed(reply) || reply.data && failed(reply.data)) {
+    throw new StudioError(`Platform CLI failed (exit ${status ?? "unknown"}). Check login and permissions. ${UNKNOWN}`, "CLI_FAILED");
+  }
+  return reply;
+}
+function noReceipt() {
+  return new StudioError(`No valid upload receipt. ${UNKNOWN}`, "NO_RECEIPT");
+}
+function receipt(target, reply) {
+  const data = reply.data ?? reply;
+  if (dryRun(reply) || failed(reply) || failed(data)) throw noReceipt();
+  if (target === "wxgame") {
+    const size = reply.size?.total ?? reply.size;
+    const result = {};
+    if (Number.isSafeInteger(size) && size > 0) result.size = size;
+    if (Array.isArray(reply.subPackageInfo) && reply.subPackageInfo.length) result.packages = reply.subPackageInfo.length;
+    if (Object.keys(result).length) return result;
+  } else if (target === "btoy") {
+    const url = data.preview_url;
+    if (typeof url === "string" && url.length < 2048 && /^https:\/\//u.test(url) && URL.canParse(url)) {
+      const parsed = new URL(url);
+      if (!parsed.username && !parsed.password && /(^|\.)bilibili\.com$/iu.test(parsed.hostname)) return { preview_url: parsed.href };
+    }
+  } else {
+    if (reply.ok !== true) throw noReceipt();
+    const keys = target === "douyin" ? ["task_id", "taskId"] : target === "xiaohongshu" ? ["fileId"] : ["versionId", "version_id", "packageId", "package_id"];
+    const ids = {};
+    for (const key of keys) {
+      const id = data[key];
+      if (Number.isSafeInteger(id) && id > 0 || typeof id === "string" && /^[a-zA-Z0-9_.:-]{1,256}$/u.test(id) && !/^0+$/u.test(id)) ids[key] = id;
+    }
+    if (Object.keys(ids).length) return ids;
+  }
+  throw noReceipt();
+}
+async function uploadWithCli(options) {
+  const { target, profile, stage, portrait } = options;
+  let args2;
+  switch (target) {
+    case "douyin": {
+      const template = await run(options, ["template", "template", "--engine", "canvas", "--detail-entry", "host", "--json"]);
+      if (template.ok !== true) throw new StudioError("Douyin template was not confirmed.", "PREFLIGHT_FAILED");
+      await adaptDouyin(stage, portrait);
+      const check = await run(options, ["check", "game", "--json"]);
+      if (check.ok !== true || check.api_compatibility?.status === "failed" || check.data?.api_compatibility?.status === "failed") {
+        throw new StudioError("Douyin compatibility check failed. Upload stopped.", "PREFLIGHT_FAILED");
+      }
+      args2 = ["upload", "game", "--new", "--json"];
+      break;
+    }
+    case "taptap":
+      if (!/^[1-9]\d*$/u.test(profile.devId ?? "") || !/^[1-9]\d*$/u.test(profile.appid ?? "")) {
+        throw new StudioError("Provide numeric TapTap developer and application IDs.", "BAD_PROFILE");
+      }
+      args2 = [
+        "upload-h5-package",
+        "taptap.zip",
+        "--dev-id",
+        profile.devId,
+        "--app-id",
+        profile.appid,
+        "--screen-orientation",
+        portrait ? "1" : "0"
+      ];
+      break;
+    case "xiaohongshu":
+      args2 = ["upload", "--file", "xiaohongshu.zip", "--type", "pkg"];
+      break;
+    case "btoy":
+      args2 = ["create", "btoy.zip", "--category", "GAME", "--visibility", "link-only", "--json"];
+      break;
+    case "wxgame": {
+      if (!/^wx[0-9a-f]{16}$/iu.test(profile.appid ?? "") || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/u.test(profile.version ?? "")) {
+        throw new StudioError("Provide a WeChat Mini Game AppID and a version such as 1.0.0.", "BAD_PROFILE");
+      }
+      const config = parseReply(await readFile16(join16(stage, "game/project.config.json"), "utf8"));
+      if (config.appid !== profile.appid) throw new StudioError("The package AppID differs from the prepared profile.", "BAD_PROFILE");
+      const file = "wechat-result.json";
+      const path = join16(stage, file);
+      const launchPath = (name) => process.platform === "win32" ? name : join16(stage, name);
+      const result = await run(options, [
+        "upload",
+        "--project",
+        launchPath("game"),
+        "--version",
+        profile.version,
+        "--desc",
+        "DSH-Game-Studio",
+        "--info-output",
+        launchPath(file)
+      ]);
+      if (dryRun(result)) throw noReceipt();
+      try {
+        const info = await lstat3(path);
+        if (info.isFile() && info.size <= MAX_REPLY) return receipt(target, parseReply(await readFile16(path, "utf8")));
+      } catch {
+      }
+      throw noReceipt();
+    }
+    default:
+      throw new StudioError("This target does not support CLI upload.", "BAD_TARGET");
+  }
+  if (target === "taptap" || target === "xiaohongshu") {
+    const checked = await run(options, [...args2, "--dry-run", "--json"]);
+    if (checked.ok !== true || !dryRun(checked) || checked.data?.archive_preflight?.violations?.length) {
+      throw new StudioError("Missing successful dry-run receipt. Upload stopped.", "PREFLIGHT_FAILED");
+    }
+    args2.push("--yes", "--json");
+  }
+  return receipt(target, await run(options, args2));
+}
+
+// src/distribution-package.ts
+import { lstat as lstat6, mkdir as mkdir10, readdir as readdir9, readFile as readFile18, writeFile as writeFile7 } from "node:fs/promises";
+import { dirname as dirname3, join as join19 } from "node:path";
+
+// src/distribution-creator.ts
+import { lstat as lstat4, readFile as readFile17 } from "node:fs/promises";
+import { extname as extname6, join as join17 } from "node:path";
+var destinations = {
+  youtube: {
+    mode: "playables-sdk",
+    guide: "https://developers.google.com/youtube/gaming/playables/developer_portal",
+    console: "https://www.youtube.com/playables_portal"
+  },
+  playground: {
+    mode: "prompt-images",
+    guide: "https://playground.google/helpcenter",
+    console: "https://playground.google/create"
+  },
+  "unity-spark": {
+    mode: "spark-import",
+    guide: "https://docs.unity.com/en-us/unity-spark/create/assets/add-files/supported-file-formats",
+    console: "https://docs.unity.com/en-us/unity-spark/publish/send-to-playground"
+  },
+  roblox: {
+    mode: "build-studio",
+    guide: "https://about.roblox.com/what-is-roblox-build-ai-prompted-game-development",
+    console: "https://create.roblox.com/dashboard/creations"
+  },
+  "meta-horizon": {
+    mode: "horizon-pwa",
+    guide: "https://developers.meta.com/vr/documentation/web/pwa-packaging/",
+    console: "https://developers.meta.com/blog/meta-connect-recap-horizon-create-and-horizon-studio/"
+  }
+};
+function display(value) {
+  if (typeof value !== "string" || /[\\/]|(?:api[_-]?key|password|token|secret)\s*[:=]/iu.test(value)) return "";
+  return value.trim().replace(/\s+/gu, " ").slice(0, 240);
+}
+function brief(manifest, platform) {
+  const { rules, slots } = manifest;
+  const title = display(manifest.title) || "Game";
+  const zh = /[\u3400-\u9fff]/u.test(title);
+  const landscape = manifest.orientation === "landscape";
+  const orientation = landscape ? zh ? "\u6A2A\u5C4F" : "Landscape" : zh ? "\u7AD6\u5C4F" : "Portrait";
+  const dimension = manifest.template === "voxel" || manifest.runtime?.includes("three") ? "3D" : "2D";
+  const lines = [`${title} \xB7 ${dimension} \xB7 ${orientation} \xB7 ${platform}`];
+  const collect = slots.hero && slots.enemy && slots.pickup && typeof rules.heroSpeed === "number";
+  const goal = display(rules.goal);
+  const controls = display(rules.controls);
+  if (goal) lines.push(goal);
+  else if (collect) {
+    const label = (slot, en, cn) => {
+      const name = display(slots[slot]?.label);
+      return name && name.toLowerCase() !== slot ? name : zh ? cn : en;
+    };
+    const hero = label("hero", "the hero", "\u4E3B\u89D2");
+    const pickup = label("pickup", "pickups", "\u5956\u52B1");
+    const enemy = label("enemy", "enemies", "\u654C\u4EBA");
+    lines.push(zh ? `\u64CD\u63A7${hero}\u6536\u96C6${pickup}\u5F97\u5206\uFF0C\u907F\u5F00${enemy}\uFF0C\u575A\u6301\u5230\u5012\u8BA1\u65F6\u7ED3\u675F\u3002` : `Guide ${hero} to collect ${pickup} for points, dodge ${enemy} and survive until time runs out.`);
+  }
+  if (controls) lines.push(controls);
+  else if (collect && !goal) lines.push(zh ? "\u62D6\u52A8\u3001\u65B9\u5411\u952E\u6216 WASD \u79FB\u52A8\u3002" : "Drag or use the arrow keys or WASD to move.");
+  const mechanics = display(rules.mechanics);
+  if (mechanics) lines.push(mechanics);
+  const params = [];
+  for (const key of [
+    "duration",
+    "hearts",
+    "heroSpeed",
+    "enemySpeed",
+    "enemySpeedGrowth",
+    "enemySpawnEvery",
+    "maxEnemies",
+    "maxPickups",
+    "heroSize",
+    "enemySize",
+    "pickupSize",
+    "worldSize",
+    "seed",
+    "lives",
+    "rounds",
+    "targetScore"
+  ]) {
+    if (Number.isFinite(rules[key])) params.push(`${key} = ${rules[key]}`);
+  }
+  const shield = rules.shield;
+  if (typeof shield?.enabled === "boolean") {
+    params.push(`shield = ${shield.enabled}`);
+    if (shield.enabled) {
+      for (const key of ["every", "seconds"]) {
+        if (Number.isFinite(shield[key])) params.push(`shield.${key} = ${shield[key]}`);
+      }
+    }
+  }
+  if (params.length) lines.push(params.join(" \xB7 "));
+  lines.push(zh ? `\u8BF7\u5728 ${platform} \u5236\u4F5C\u53EF\u73A9\u7684\u7248\u672C\uFF0C\u4FDD\u7559\u539F\u4F5C\u7684\u4E3B\u9898\u548C\u64CD\u4F5C\uFF0C\u9002\u914D\u89E6\u5C4F\uFF0C\u7ED9\u51FA\u5373\u65F6\u53CD\u9988\uFF0C\u7ED3\u7B97\u540E\u53EF\u91CD\u73A9\u3002` : `Make a playable version in ${platform}. Keep the theme and controls, support touch, show immediate feedback and let players restart.`);
+  return lines.join("\n");
+}
+function selfContained(data, binary) {
+  try {
+    let json = data, binaryLength = 0;
+    if (binary) {
+      if (data.toString("latin1", 0, 4) !== "glTF" || data.readUInt32LE(4) !== 2 || data.readUInt32LE(8) !== data.length || data.toString("latin1", 16, 20) !== "JSON") return false;
+      const end = 20 + data.readUInt32LE(12);
+      if (end > data.length || end % 4) return false;
+      if (end < data.length) {
+        binaryLength = data.readUInt32LE(end);
+        if (end + 8 + binaryLength !== data.length || binaryLength % 4 || data.readUInt32LE(end + 4) !== 5130562) return false;
+      }
+      json = data.subarray(20, end);
+    }
+    const model = JSON.parse(json.toString("utf8"), (key, value) => {
+      if (key === "uri" && (typeof value !== "string" || !/^data:(?:image|application)\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/u.test(value))) {
+        throw new Error("External model reference");
+      }
+      return value;
+    });
+    return model?.asset?.version === "2.0" && (model.buffers ?? []).every((buffer, i) => buffer.uri || i === 0 && buffer.byteLength > 0 && buffer.byteLength <= binaryLength);
+  } catch {
+    return false;
+  }
+}
+async function readAsset(dir, file, available) {
+  const parts = file.split("/");
+  if (parts[0] !== "assets" || parts.some((part) => !part || part.startsWith(".") || /[:\\\0]/u.test(part))) {
+    throw new StudioError("Creator files must be inside assets/.", "BAD_ASSET");
+  }
+  let path = dir;
+  for (const [i, part] of parts.entries()) {
+    path = join17(path, part);
+    const info = await lstat4(path).catch(() => null);
+    const leaf = i === parts.length - 1;
+    if (!info || !(leaf ? info.isFile() : info.isDirectory())) {
+      throw new StudioError("Missing creator asset or unsafe symbolic link.", "BAD_ASSET");
+    }
+    if (leaf && info.size > available) throw new StudioError("Creator assets exceed 64 MiB in total.", "TOO_LARGE");
+  }
+  return readFile17(path);
+}
+async function creatorFiles(dir, target, manifest, cover) {
+  const destination = DISTRIBUTION_TARGETS.find((item) => item.id === target);
+  if (!destination || !Object.hasOwn(destinations, target)) throw new StudioError("Unknown creator target.", "BAD_TARGET");
+  const hosted = target === "youtube" || target === "meta-horizon";
+  const files = {};
+  const assets = [];
+  let available = 64 * 1024 * 1024;
+  async function add(role, file, model) {
+    if (typeof file !== "string") throw new StudioError("Invalid creator asset path.", "BAD_ASSET");
+    const ext = extname6(file).toLowerCase().replace(".jpeg", ".jpg");
+    if (model && ![".glb", ".gltf"].includes(ext)) throw new StudioError("Use GLB or self-contained glTF for creatorModels.", "BAD_ASSET");
+    if (!model && ![".png", ".jpg"].includes(ext)) return;
+    const data = await readAsset(dir, file, available);
+    available -= data.length;
+    const valid = model ? selfContained(data, ext === ".glb") : ext === ".jpg" ? data.toString("hex", 0, 3) === "ffd8ff" : data.toString("hex", 0, 8) === "89504e470d0a1a0a";
+    if (!valid) throw new StudioError("Expected a PNG, JPEG or self-contained glTF 2.0 model.", "BAD_ASSET");
+    const key = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/u.test(role) ? role : "asset";
+    const name = `${String(assets.length + 1).padStart(2, "0")}-${key}${ext}`;
+    assets.push(name);
+    files[`Creator/Assets/${name}`] = data;
+  }
+  if (!hosted) {
+    for (const [role, spec] of Object.entries(manifest.slots)) await add(role, spec.file, false);
+    if (target !== "playground" && manifest.creatorModels !== void 0) {
+      const models = manifest.creatorModels;
+      if (!models || typeof models !== "object" || Array.isArray(models)) {
+        throw new StudioError("creatorModels must map role names to GLB or glTF files.", "BAD_ASSET");
+      }
+      for (const [role, file] of Object.entries(models)) await add(role, file, true);
+    }
+  }
+  const preview = cover?.toString("hex", 0, 3) === "ffd8ff" ? "Preview.jpg" : null;
+  if (preview && cover) files[`Creator/${preview}`] = cover;
+  const platform = target === "roblox" ? "Roblox Build (Luau)" : destination.name;
+  const prompt = [brief(manifest, platform), preview, ...assets].filter(Boolean).join("\n");
+  const handoff = {
+    target,
+    ...destinations[target],
+    portal: destination.url,
+    entry: hosted ? "../game/index.html" : "../index.html",
+    prompt: "Prompt.txt",
+    assets,
+    asset_dir: assets.length ? "Assets" : null,
+    preview
+  };
+  files["Creator/Prompt.txt"] = Buffer.from(`${prompt}
+`);
+  files["Creator/Handoff.json"] = Buffer.from(`${JSON.stringify(handoff, null, 2)}
+`);
+  return files;
+}
+
+// src/distribution-place.ts
+import { constants as constants5 } from "node:fs";
+import { lstat as lstat5, open } from "node:fs/promises";
+import { extname as extname7, join as join18 } from "node:path";
+import { setTimeout as sleep2 } from "node:timers/promises";
+var API = "https://apis.roblox.com/assets/v1";
+var MAX_PLACE = 64 * 1024 * 1024;
+var MAX_REPLY2 = 1024 * 1024;
+var BINARY_HEADER = Buffer.from("<roblox!\x89\xFF\r\n\n", "latin1");
+function invalidPlace() {
+  return new StudioError("Select a Roblox Studio .rbxl or .rbxlx file in the project root (up to 64 MiB).", "BAD_PLACE");
+}
+function validPlace(name, data) {
+  if (!Buffer.isBuffer(data) || data.length > MAX_PLACE) return false;
+  if (name === "Place.rbxl") return data.length > 32 && data.subarray(0, BINARY_HEADER.length).equals(BINARY_HEADER);
+  if (name !== "Place.rbxlx") return false;
+  try {
+    const xml = new TextDecoder("utf-8", { fatal: true }).decode(data).trim();
+    const root = xml.replace(/^<\?xml\s[^?]*\?>\s*/u, "");
+    return /^<roblox(?:\s[^>]*)?>/u.test(root) && root.endsWith("</roblox>") && !/\0|<!DOCTYPE|<!ENTITY/u.test(root);
+  } catch {
+    return false;
+  }
+}
+async function readPlace(dir, place) {
+  if (typeof place !== "string" || /[\\/:\x00-\x1f]/u.test(place)) throw invalidPlace();
+  const ext = extname7(place).toLowerCase();
+  if (ext !== ".rbxl" && ext !== ".rbxlx") throw invalidPlace();
+  const name = `Place${ext}`;
+  const path = join18(dir, place);
+  try {
+    const info = await lstat5(path);
+    if (!info.isFile() || info.size > MAX_PLACE) throw invalidPlace();
+    const file = await open(path, constants5.O_RDONLY | (constants5.O_NOFOLLOW ?? 0));
+    try {
+      const stat8 = await file.stat();
+      if (!stat8.isFile() || stat8.dev !== info.dev || stat8.ino !== info.ino || stat8.size !== info.size) throw invalidPlace();
+      const data = await file.readFile();
+      if (data.length !== info.size || !validPlace(name, data)) throw invalidPlace();
+      return { name, data };
+    } finally {
+      await file.close();
+    }
+  } catch {
+    throw invalidPlace();
+  }
+}
+function placeKey() {
+  const key = process.env.GAME_STUDIO_ROBLOX_API_KEY;
+  return key && /^[!-~]{1,8191}$/u.test(key) ? key : void 0;
+}
+function hasPlaceKey() {
+  return placeKey() !== void 0;
+}
+function unconfirmed() {
+  return new StudioError("Unconfirmed Roblox save. Check the Place version history before retrying.", "PLACE_UNCONFIRMED");
+}
+async function savePlace(appid, name, data, signal, request = fetch) {
+  if (typeof appid !== "string" || !/^[1-9]\d{0,18}$/u.test(appid) || BigInt(appid) > 9223372036854775807n) {
+    throw new StudioError("Enter a positive Roblox Place ID.", "BAD_PLACE_ID");
+  }
+  if (!validPlace(name, data)) throw invalidPlace();
+  const key = placeKey();
+  if (!key) throw new StudioError("Set GAME_STUDIO_ROBLOX_API_KEY for this Place first.", "NO_PLACE_KEY");
+  const deadline = AbortSignal.timeout(12e4);
+  const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  async function call(path, body) {
+    stop.throwIfAborted();
+    const reply = await request(`${API}/${path}`, {
+      method: body ? "PATCH" : "GET",
+      body,
+      headers: { "x-api-key": key },
+      redirect: "error",
+      signal: AbortSignal.any([stop, AbortSignal.timeout(4e4)])
+    });
+    if (!reply.ok || !reply.body) {
+      await reply.body?.cancel();
+      throw unconfirmed();
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of reply.body) {
+      size += chunk.length;
+      if (size > MAX_REPLY2) throw unconfirmed();
+      chunks.push(chunk);
+    }
+    const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!value || typeof value !== "object" || "error" in value || "errors" in value || value.ok === false || value.success === false) throw unconfirmed();
+    return value;
+  }
+  try {
+    const form = new FormData();
+    form.set("request", `{"assetId":${appid},"assetType":"Place","published":false}`);
+    const type = name === "Place.rbxl" ? "application/octet-stream" : "application/xml";
+    form.set("fileContent", new Blob([new Uint8Array(data)], { type }), name);
+    const { path } = await call(`assets/${appid}`, form);
+    if (typeof path !== "string" || !/^operations\/[A-Za-z0-9_-]{1,160}$/u.test(path)) throw unconfirmed();
+    for (let attempt = 0; attempt < 24; attempt++) {
+      if (attempt) await sleep2(2e3, void 0, { signal: stop });
+      const status = await call(path);
+      if (status.path !== path) throw unconfirmed();
+      if (status.done === false) continue;
+      const asset = status.response;
+      if (status.done !== true || asset?.path !== `assets/${appid}` || asset.isPublished !== false || "error" in asset || "errors" in asset || asset.published === true || typeof asset.revisionId !== "string" || !/^[1-9]\d{0,19}$/u.test(asset.revisionId) || BigInt(asset.revisionId) > 18446744073709551615n) throw unconfirmed();
+      return { placeId: appid, operationId: path.slice("operations/".length), revisionId: asset.revisionId, isPublished: false };
+    }
+  } catch {
+    if (signal?.aborted) throw new StudioError("Save cancelled. Check the Place version history before retrying.", "CANCELLED");
+  }
+  throw unconfirmed();
+}
+
+// src/distribution-web.ts
+var SDK2 = "https://www.youtube.com/game_api/v1";
+var PLAYABLES = `(function (sdk) {
+  if (!sdk?.game || !sdk.system || sdk.IN_PLAYABLES_ENV === false) return;
+  const system = sdk.system;
+  let enabled = system.isAudioEnabled();
+  let paused = false, stoppedAt = 0, elapsedPause = 0;
+  const muted = new Map(), outputs = new Map();
+  function silence(media) {
+    if (!muted.has(media)) muted.set(media, media.muted);
+    media.muted = true;
+  }
+  function syncSound() {
+    const audible = enabled && !paused;
+    for (const gain of outputs.values()) gain.gain.value = audible ? 1 : 0;
+    if (!audible) document.querySelectorAll('audio, video').forEach(silence);
+    else {
+      for (const [media, previous] of muted) media.muted = previous;
+      muted.clear();
+    }
+  }
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (!enabled || paused) silence(this);
+    return play.apply(this, args);
+  };
+  document.addEventListener('play', event => {
+    if ((!enabled || paused) && event.target instanceof HTMLMediaElement) silence(event.target);
+  }, true);
+  // A master gain, independent of in-game mute and AudioContext.resume().
+  // Unlike suspending the context, this never queues effects for later playback.
+  if (window.AudioNode) {
+    const { connect, disconnect } = AudioNode.prototype;
+    AudioNode.prototype.connect = function (to, ...ports) {
+      if (to !== this.context.destination || !to) return connect.call(this, to, ...ports);
+      if (!outputs.has(to)) {
+        const gain = this.context.createGain();
+        gain.gain.value = enabled && !paused ? 1 : 0;
+        connect.call(gain, to);
+        outputs.set(to, gain);
+        this.context.addEventListener('statechange', () => {
+          if (this.context.state === 'closed') outputs.delete(to);
+        });
+      }
+      connect.call(this, outputs.get(to), ...ports);
+      return to;
+    };
+    AudioNode.prototype.disconnect = function (...args) {
+      if (outputs.has(args[0])) args[0] = outputs.get(args[0]);
+      return disconnect.apply(this, args);
+    };
+  }
+  system.onAudioEnabledChange(value => { enabled = value; syncSound(); });
+  syncSound();
+
+  const request = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  let next = 0, ready = false;
+  const frames = new Map();
+  function schedule(id, frame) {
+    frame.handle = request(time => {
+      if (paused || !frames.delete(id)) return;
+      frame.run.call(window, time - elapsedPause);
+      if (!ready) {
+        ready = true;
+        sdk.game.firstFrameReady();
+        sdk.game.gameReady();
+      }
+    });
+  }
+  window.requestAnimationFrame = run => {
+    const id = ++next, frame = { run };
+    frames.set(id, frame);
+    if (!paused) schedule(id, frame);
+    return id;
+  };
+  window.cancelAnimationFrame = id => {
+    const frame = frames.get(id);
+    if (frame && frames.delete(id) && !paused) cancel(frame.handle);
+  };
+  system.onPause(() => {
+    if (paused) return;
+    paused = true;
+    stoppedAt = performance.now();
+    for (const frame of frames.values()) cancel(frame.handle);
+    syncSound();
+  });
+  system.onResume(() => {
+    if (!paused) return;
+    paused = false;
+    elapsedPause += performance.now() - stoppedAt;
+    for (const [id, frame] of frames) schedule(id, frame);
+    syncSound();
+  });
+  for (const type of ['keydown', 'pointerdown', 'mousedown', 'touchstart', 'click']) {
+    window.addEventListener(type, event => { if (paused) event.stopImmediatePropagation(); }, true);
+  }
+  window.addEventListener('load', () => {
+    if (!next) requestAnimationFrame(() => {});
+  });
+})(window.ytgame);`;
+function youtube(html) {
+  const page = html.replace("script-src 'unsafe-inline'", `script-src 'unsafe-inline' ${SDK2}`).replace("</head>", () => `<script src="${SDK2}"></script>
+<script>${PLAYABLES}</script></head>`);
+  if (Buffer.byteLength(page) >= 30 * 1024 * 1024) {
+    throw new StudioError("The YouTube Playables initial bundle must be smaller than 30 MiB.", "TOO_LARGE");
+  }
+  return { "index.html": Buffer.from(page) };
+}
+function gamepadIcon(size) {
+  const data = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) * 64 / size, v = (y + 0.5) * 64 / size;
+      const circle = (cx, cy, r) => (u - cx) ** 2 + (v - cy) ** 2 <= r * r;
+      const pad = circle(Math.max(23, Math.min(41, u)), 32, 13);
+      const dx = Math.abs(u - 23), dy = Math.abs(v - 32);
+      const cross = Math.max(dx, dy) <= 6 && Math.min(dx, dy) <= 2;
+      const rgb = !pad || cross ? 2042436 : circle(40, 29, 3) ? 14833484 : circle(46, 35, 3) ? 4171734 : 16037696;
+      data.writeUInt32BE(rgb * 256 + 255, (y * size + x) * 4);
+    }
+  }
+  return Buffer.from(encodePng({ width: size, height: size, data }));
+}
+function offlineWorker(files) {
+  const names = Object.keys(files).sort();
+  const version = sha256(JSON.stringify(names.map((name) => [name, sha256(files[name])])));
+  return Buffer.from(`const scope = self.registration.scope;
+const prefix = 'dsh-game-studio|' + encodeURIComponent(scope) + '|';
+const current = prefix + '${version}';
+const files = ${JSON.stringify(names)}.map(name => new URL(name, scope).href);
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(current).then(cache =>
+    cache.addAll(files.map(url => new Request(url, { cache: 'reload', redirect: 'error' })))
+  ));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== current);
+    await Promise.all(old.map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = request.url === scope ? new URL('index.html', scope).href : request.url;
+  if (!files.includes(url)) return;
+  event.respondWith(caches.open(current).then(async cache => (await cache.match(url)) || fetch(request)));
+});
+`);
+}
+function quest(html, game) {
+  const page = html.replace("default-src 'none';", "default-src 'none'; manifest-src 'self'; worker-src 'self';").replace("img-src data: blob:", "img-src 'self' data: blob:").replace("</head>", `<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<meta name="theme-color" content="#1f2a44">
+<script>
+if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' })
+    .catch(error => console.warn('Offline game cache unavailable', error));
+}
+</script></head>`);
+  const files = { "index.html": Buffer.from(page) };
+  const icons = [192, 512].map((size) => {
+    const src = `icon-${size}.png`;
+    files[src] = gamepadIcon(size);
+    return { src, sizes: `${size}x${size}`, type: "image/png" };
+  });
+  files["manifest.webmanifest"] = Buffer.from(JSON.stringify({
+    id: "./",
+    name: game.title,
+    short_name: Array.from(game.title).slice(0, 12).join(""),
+    start_url: "./index.html",
+    scope: "./",
+    display: "standalone",
+    orientation: game.orientation ?? "portrait",
+    theme_color: "#1f2a44",
+    background_color: "#1f2a44",
+    icons
+  }, null, 2));
+  files["sw.js"] = offlineWorker(files);
+  return files;
+}
+async function platformWebFiles(target, html, manifest, _cover) {
+  return target === "youtube" ? youtube(html) : quest(html, manifest);
+}
+
+// src/distribution-package.ts
+var MiB = 1024 * 1024;
+async function writePackageFiles(root, files) {
+  for (const [name, data] of Object.entries(files)) {
+    checkEntryName(name);
+    const path = join19(root, name);
+    await mkdir10(dirname3(path), { recursive: true });
+    await writeFile7(path, data, { flag: "wx" });
+  }
+}
+async function rejectSymlink(path) {
+  const info = await lstat6(path).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (info?.isSymbolicLink()) throw new StudioError("Symbolic links are not allowed in a distribution build.", "BAD_PATH");
+  return info;
+}
+async function checkSources(dir, manifest, wx) {
+  for (const file of ["game.js", "assets", "assets/ASSETS.json", ".studio", ".studio/cover.jpg"]) {
+    await rejectSymlink(join19(dir, file));
+  }
+  for (const [slot, spec] of Object.entries(manifest.slots)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/u.test(slot) || !spec.file.startsWith("assets/")) {
+      throw new StudioError("Distribution requires named slots with files under assets/.", "BAD_ASSET");
+    }
+    checkEntryName(spec.file);
+    let path = dir;
+    for (const part of spec.file.split("/")) {
+      path = join19(path, part);
+      await rejectSymlink(path);
+    }
+  }
+  if (wx) {
+    for (const entry of await readdir9(join19(dir, "assets"))) await rejectSymlink(join19(dir, "assets", entry));
+  }
+}
+function h5Files(html) {
+  const files = {};
+  let index = 0;
+  const title = html.match(/<title>([^<]*)<\/title>/u)?.[1] || "Game";
+  const entry = html.replace("script-src 'unsafe-inline'", "script-src 'self'").replace("<body>", () => `<body><div id="studio-loader" style="position:fixed;inset:0;display:grid;place-items:center;color:white;font:18px system-ui;background:#111827">${title}\u2026</div>`).replace(/<script>([\s\S]*?)<\/script>/gu, (_, code) => {
+    const name = `scripts/game-${++index}.js`;
+    files[name] = Buffer.from(code);
+    return `<script src="./${name}"></script>`;
+  }).replace("</body>", '<script src="./scripts/ready.js"></script></body>');
+  files["scripts/ready.js"] = Buffer.from('requestAnimationFrame(function(){document.getElementById("studio-loader").remove()})');
+  files["index.html"] = Buffer.from(entry);
+  return files;
+}
+async function wechatFiles(root, prefix = "") {
+  const files = {};
+  for (const entry of await readdir9(join19(root, prefix), { withFileTypes: true })) {
+    if (entry.name.startsWith(".") || entry.name.endsWith(".md")) continue;
+    const name = prefix + entry.name;
+    if (prefix === "audio/" && !/\.(mp3|ogg|wav|aac|m4a|flac)$/iu.test(name)) {
+      throw new StudioError("WeChat background tracks must be audio files.", "BAD_ASSET");
+    }
+    if (entry.isDirectory()) Object.assign(files, await wechatFiles(root, name + "/"));
+    else if (entry.isFile()) files[name] = await readFile18(join19(root, name));
+  }
+  return files;
+}
+function packageZip(target, files) {
+  const entries = Object.entries(files).map(([name, data]) => ({ name, data }));
+  if (!entries.length || entries.length > 65535) throw new StudioError("Invalid file count.", "BAD_PACKAGE");
+  const names = /* @__PURE__ */ new Set();
+  for (const { name } of entries) {
+    checkEntryName(name);
+    const key = name.normalize("NFC").toLowerCase();
+    if (names.has(key)) throw new StudioError("Duplicate package entry.", "BAD_PACKAGE");
+    names.add(key);
+  }
+  const expanded = entries.reduce((n, item) => n + item.data.length, 0);
+  if (target === "unity-spark" && (expanded > 25e7 || entries.length > 50)) {
+    throw new StudioError("Unity Spark packages must fit 250 MB and 50 files.", "TOO_LARGE");
+  }
+  if (target === "xiaohongshu" && (expanded > 30 * MiB || entries.length > 2e3)) {
+    throw new StudioError("RedNote allows up to 30 MiB unpacked and 2,000 entries.", "TOO_LARGE");
+  }
+  if (target === "btoy" && files["index.html"].length > 1e6) {
+    throw new StudioError("Bilibili Toy index.html exceeds 1 MB.", "TOO_LARGE");
+  }
+  const zip = createZipBuffer(entries);
+  const limit = target === "xiaohongshu" ? 10 * MiB : target === "btoy" ? 5e7 : target === "douyin" ? 50 * MiB - 1 : 128 * MiB;
+  if (zip.length > limit) throw new StudioError(`${target} ZIP exceeds ${limit} bytes.`, "TOO_LARGE");
+  return { zip, expanded, fileCount: entries.length };
+}
+async function webPackage(dir, outDir, target, manifest) {
+  const html = await renderHtml(dir, manifest, { standalone: true });
+  if (Buffer.byteLength(html) > MAX_ARTIFACT_BYTES) throw new StudioError("Game exceeds 24 MiB. Reduce the assets.", "TOO_LARGE");
+  const game = join19(outDir, "game");
+  if (target.kind === "creator") {
+    const info = await rejectSymlink(paths.cover(dir));
+    const cover = info?.isFile() && info.size <= 8 * MiB ? await readFile18(paths.cover(dir)) : void 0;
+    const kit = await creatorFiles(dir, target.id, manifest, cover);
+    const creatorDir = join19(outDir, "Creator");
+    if (target.id === "youtube" || target.id === "meta-horizon") {
+      const files3 = await platformWebFiles(target.id, html, manifest, cover);
+      await writePackageFiles(outDir, kit);
+      await writePackageFiles(game, files3);
+      return { files: files3, creatorDir, entry: join19(game, "index.html") };
+    }
+    const files2 = { "index.html": Buffer.from(html), ...kit };
+    await writePackageFiles(outDir, files2);
+    return { files: files2, creatorDir, entry: join19(outDir, "index.html") };
+  }
+  const files = target.id === "douyin" ? douyinFiles(html) : target.id === "taptap" ? { "game/index.html": Buffer.from(html) } : h5Files(html);
+  await writePackageFiles(target.id === "taptap" ? outDir : game, files);
+  return { files, entry: join19(game, "index.html") };
+}
+async function makePackage(dir, outDir, target, options) {
+  await rejectSymlink(paths.manifest(dir));
+  const manifest = await loadManifest(dir);
+  const common = { title: manifest.title, orientation: manifest.orientation ?? "portrait" };
+  if (options.place) {
+    const { name, data } = await readPlace(dir, options.place);
+    return { ...common, ...packageZip(target.id, { [name]: data }), place: options.place };
+  }
+  await checkSources(dir, manifest, target.id === "wxgame");
+  if (target.id === "wxgame") {
+    const game = join19(outDir, "game");
+    const wx = await writeWechatPackage(dir, manifest, await loadLedger(dir), {
+      outDir: game,
+      appid: options.appid,
+      signal: options.signal
+    });
+    const files2 = await wechatFiles(game);
+    return { ...common, ...packageZip(target.id, files2), entry: game, warnings: wx.warnings };
+  }
+  const { files, ...details } = await webPackage(dir, outDir, target, manifest);
+  return { ...common, ...packageZip(target.id, files), ...details };
+}
+
+// src/distribution.ts
+var distributionDescription = "List mini-game platforms, prepare a local ZIP or creator kit, or upload a reviewed build. Prepare never uploads. Show the target, profile, build, SHA-256 and action to the user. Only after explicit approval for that build call upload with confirm=true. No automatic retries, public release or conversion from HTML to a native Place.";
+var distributionParameters = {
+  op: { type: "string", enum: ["list", "prepare", "upload"], description: "Default list. Prepare builds locally. Upload requires a specific build and explicit consent." },
+  target: { type: "string", enum: DISTRIBUTION_TARGETS.map((item) => item.id), description: "Required for prepare and upload." },
+  appid: { type: "string", description: "Prepare only. WeChat AppID, TapTap app ID or existing Roblox Place ID." },
+  devId: { type: "string", description: "Prepare only. TapTap developer ID." },
+  version: { type: "string", description: "Prepare only. WeChat development version like 1.0.0." },
+  place: { type: "string", description: "Prepare only. Existing Roblox Studio .rbxl or .rbxlx filename in the project root. Saves unpublished revisions only." },
+  build: { type: "string", description: "Upload only. The exact build ID returned by prepare." },
+  confirm: { type: "boolean", description: "True only after the user approved this specific upload." }
+};
+function text(args2, key) {
+  if (args2[key] === void 0) return "";
+  if (typeof args2[key] !== "string") throw new StudioError(`${key} must be a string.`, "BAD_ARGUMENT");
+  return args2[key].trim();
+}
+function validId(id) {
+  return /^[1-9]\d{0,18}$/u.test(id) && BigInt(id) <= 9223372036854775807n;
+}
+function prepareProfile(target, args2, place) {
+  const appid = text(args2, "appid");
+  const devId = text(args2, "devId");
+  const version = text(args2, "version");
+  if (place && target !== "roblox" || version && target !== "wxgame" || devId && target !== "taptap" || appid && target !== "wxgame" && target !== "taptap" && !place) {
+    throw new StudioError("The selected platform does not use these settings.", "BAD_PROFILE");
+  }
+  if (target === "wxgame") {
+    if (appid && !/^wx[\da-fA-F]{16}$/u.test(appid) || version && !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/u.test(version)) {
+      throw new StudioError("Use a WeChat AppID and a version such as 1.0.0.", "BAD_PROFILE");
+    }
+  } else if (appid && !validId(appid) || devId && !validId(devId)) {
+    throw new StudioError("App, developer and Place IDs must be positive integers.", "BAD_PROFILE");
+  }
+  return { ...appid && { appid }, ...devId && { devId }, ...version && { version } };
+}
+function ticketDir(dir) {
+  return join20(homedir4(), ".dsh-game-studio", "distribution", sha256(dir));
+}
+async function prepare(dir, target, args2, options) {
+  const place = text(args2, "place");
+  const profile = prepareProfile(target.id, args2, place);
+  const build = `${target.id}-${shortId()}`;
+  const outDir = join20(paths.exportDir(dir), build);
+  const file = join20(outDir, `${target.id}.zip`);
+  await mkdir11(paths.exportDir(dir), { recursive: true });
+  await mkdir11(outDir);
+  try {
+    const { zip, ...details } = await withProjectLock(dir, () => makePackage(dir, outDir, target, { appid: profile.appid, place, signal: options.signal }));
+    options.signal?.throwIfAborted();
+    const configured = target.id === "wxgame" ? !!(profile.appid && profile.version) : target.id === "taptap" ? !!(profile.appid && profile.devId) : !place || !!profile.appid;
+    const info = {
+      ...details,
+      project: dir,
+      target: target.id,
+      state: "prepared",
+      build,
+      file,
+      outDir,
+      bytes: zip.length,
+      sha256: sha256(zip),
+      profile,
+      configured,
+      url: target.url,
+      upload: place ? "place-save-only" : target.upload,
+      next: place ? "Save an unpublished revision to the specified existing Place." : target.next,
+      nextZh: place ? "\u4EC5\u5411\u6307\u5B9A\u7684\u5DF2\u6709 Place \u4FDD\u5B58\u672A\u53D1\u5E03\u7248\u672C\u3002" : target.nextZh,
+      ..."cli" in target && { cli: target.cli, installed: !!distributionCli(target.id, options.wechatCliPath, dir) }
+    };
+    await writeFile8(file, zip, { flag: "wx" });
+    await writeJson(join20(outDir, "build.json"), info);
+    if (info.upload !== "manual") {
+      await mkdir11(ticketDir(dir), { recursive: true, mode: 448 });
+      await writeJson(join20(ticketDir(dir), build + ".json"), info);
+    }
+    return info;
+  } catch (error) {
+    await rm9(outDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+async function upload(dir, target, args2, options) {
+  if (args2.confirm !== true) throw new StudioError("Get approval for this build and pass confirm=true.", "CONFIRM_REQUIRED");
+  const build = text(args2, "build");
+  if (!build.startsWith(target.id + "-") || !/^[a-z0-9]+-[a-f0-9]{6}$/u.test(build.slice(target.id.length + 1))) {
+    throw new StudioError("Use the build ID prepared for this target.", "BAD_BUILD");
+  }
+  if (["appid", "devId", "version", "place"].some((k) => args2[k] !== void 0)) {
+    throw new StudioError("The upload uses the settings frozen at prepare time. To change them prepare a new build.", "BAD_PROFILE");
+  }
+  const place = target.id === "roblox";
+  if (target.upload === "manual" && !place) throw new StudioError(target.next, "MANUAL_IMPORT");
+  const root = ticketDir(dir);
+  const ticket = join20(root, build + ".json");
+  const info = await readJson(ticket).catch(() => {
+    if (place) throw new StudioError("Use the Roblox kit manually or prepare a selected Place locally.", "MANUAL_IMPORT");
+    throw new StudioError("Prepare this platform build locally first.", "BAD_BUILD");
+  });
+  if (info.build !== build || info.target !== target.id || info.project !== dir || info.upload !== (place ? "place-save-only" : "developer-cli")) {
+    throw new StudioError("Build does not match this project or target.", "BAD_BUILD");
+  }
+  const marker = join20(root, build + ".attempt");
+  const attempted = () => new StudioError("Upload already attempted. Check the platform before preparing another build.", "ALREADY_ATTEMPTED");
+  if (info.state !== "prepared" || await rejectSymlink(marker)) throw attempted();
+  if (!info.configured) throw new StudioError("Set platform IDs and version as applicable, then prepare a new build.", "BAD_PROFILE");
+  const outDir = join20(paths.exportDir(dir), build);
+  const file = join20(outDir, target.id + ".zip");
+  await rejectSymlink(outDir);
+  const meta = await rejectSymlink(file);
+  const changed = () => new StudioError("The ZIP has changed or is missing. Prepare again.", "PACKAGE_CHANGED");
+  if (!meta?.isFile() || meta.size !== info.bytes) throw changed();
+  const zip = await readFile19(file);
+  if (sha256(zip) !== info.sha256) throw changed();
+  const cli = distributionCli(target.id, options.wechatCliPath, dir);
+  if (place) {
+    if (!hasPlaceKey()) throw new StudioError("Set GAME_STUDIO_ROBLOX_API_KEY first.", "NO_PLACE_KEY");
+  } else if (!cli) {
+    throw new StudioError(`Install and sign in to ${target.cli}. ${info.next}`, "NO_CLI");
+  }
+  const summary = `${info.title} \xB7 ${build} \xB7 ${info.bytes} B \xB7 SHA-256 ${info.sha256} \xB7 ${JSON.stringify(info.profile)}` + ("place" in info ? ` \xB7 ${info.place}` : "");
+  await options.onApprove?.({
+    en: `Upload to ${target.name}? ${summary}. ${info.next}`,
+    zh: `\u786E\u8BA4\u4E0A\u4F20\u5230${target.zh}\uFF1F${summary}\u3002${info.nextZh}`
+  });
+  options.signal?.throwIfAborted();
+  try {
+    await writeFile8(marker, (/* @__PURE__ */ new Date()).toISOString(), { flag: "wx", mode: 384 });
+  } catch (error) {
+    if (error.code === "EEXIST") throw attempted();
+    throw error;
+  }
+  const stage = await mkdtemp(join20(root, "stage-"));
+  try {
+    let receipt2;
+    if (place) {
+      const entries = Object.entries(readStudioZip(zip));
+      if (entries.length !== 1) throw changed();
+      const [name, data] = entries[0];
+      receipt2 = await savePlace(info.profile.appid, name, data, options.signal);
+    } else {
+      if (target.id === "wxgame" || target.id === "douyin") await writePackageFiles(join20(stage, "game"), readStudioZip(zip));
+      else await writeFile8(join20(stage, target.id + ".zip"), zip, { flag: "wx" });
+      receipt2 = await uploadWithCli({
+        target: target.id,
+        cli,
+        stage,
+        projectDir: dir,
+        profile: info.profile,
+        portrait: info.orientation === "portrait",
+        signal: options.signal
+      });
+    }
+    const state = place ? "saved" : target.id === "btoy" ? "preview" : "uploaded";
+    const result = { project: dir, target: target.id, build, state, sha256: info.sha256, receipt: receipt2, url: target.url };
+    await writeJson(ticket, { ...info, ...result });
+    return result;
+  } finally {
+    await rm9(stage, { recursive: true, force: true });
+  }
+}
+async function distributeGame(cwd2, args2, options = {}) {
+  const op = args2.op === void 0 ? "list" : text(args2, "op");
+  if (op === "list") return {
+    targets: DISTRIBUTION_TARGETS.map((item) => ({
+      ...item,
+      ..."cli" in item && { installed: !!distributionCli(item.id, options.wechatCliPath) }
+    }))
+  };
+  if (op !== "prepare" && op !== "upload") throw new StudioError("Use list, prepare or upload.", "BAD_OPERATION");
+  const target = DISTRIBUTION_TARGETS.find((item) => item.id === args2.target);
+  if (!target) throw new StudioError("Choose a distribution target from list.", "BAD_TARGET");
+  const path = text(args2, "path");
+  if (!path) throw new StudioError("Specify the project path.", "BAD_PATH");
+  const dir = await realpath2(resolveInside(cwd2, path));
+  resolveInside(await realpath2(cwd2), dir);
+  await rejectSymlink(paths.exportDir(dir));
+  return op === "prepare" ? prepare(dir, target, args2, options) : upload(dir, target, args2, options);
+}
+
 // src/mcp-server.ts
 var MCP_SERVER_NAME = "dsh-game-studio";
-var MCP_SERVER_VERSION = "0.1.0-rc.11";
+var MCP_SERVER_VERSION = "0.1.0-rc.12";
 var MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 var MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024;
 var EDIT_SLOT_FILES = "You may draw a slot's picture yourself by overwriting its file in assets/ (e.g. write your own SVG or PNG); the studio notices on the next build and records it as your edit, so leave assets/ASSETS.json alone.";
@@ -36878,6 +38297,17 @@ var MCP_GAME_STUDIO_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
   },
   {
+    name: "game_studio_distribute",
+    title: "Distribute a Mini Game",
+    description: distributionDescription,
+    inputSchema: {
+      type: "object",
+      properties: { path: projectPathProperty, workspaceDir: workspaceDirProperty, ...distributionParameters },
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+  },
+  {
     name: "game_studio_export_wechat",
     title: "Export WeChat Mini Game Package",
     description: "Export the game as a `< 4.00 MB` WeChat Mini Game directory (`<project>/wx-minigame/`) from the single-source `game.js` and `game.json`. Generates `project.config.json`, `game.json`, universal `weapp-adapter.js` (WebGL2 + Canvas2D + pointer/touch + `localStorage` + WebAudio + `window.GAME.safeArea`), `wx-config.js` + `window.GAME.watchRewardedAd()` (zero-interstitial IAA helper with pre-100 UV free fallback), rasterizes `.svg` slots to `.png` for real iOS/Android compatibility, and writes `WECHAT_SUBMISSION_DRAFT.md` (5 qualification system descriptions + CADPA `8+` checklist).",
@@ -37021,10 +38451,10 @@ function resolveEffectiveWorkspaceDir(options) {
   if (typeof options.workspaceDir === "string" && options.workspaceDir.trim() !== "") {
     return resolve2(fallback, options.workspaceDir.trim());
   }
-  if (typeof options.candidatePath === "string" && options.candidatePath.trim() !== "" && isAbsolute4(options.candidatePath.trim())) {
+  if (typeof options.candidatePath === "string" && options.candidatePath.trim() !== "" && isAbsolute5(options.candidatePath.trim())) {
     const abs = resolve2(options.candidatePath.trim());
     if (isPluginCacheDir(fallback)) {
-      return dirname3(abs);
+      return dirname4(abs);
     }
   }
   const envWorkspace = process.env.DSH_GAME_STUDIO_WORKSPACE || process.env.CODEX_WORKSPACE_DIR;
@@ -37153,11 +38583,12 @@ var GameStudioMcpServer = class {
   }
   async executeTool(name, args2 = {}) {
     const controller2 = new AbortController();
+    const listing = name === "game_studio_distribute" && (args2.op === void 0 || args2.op === "list");
     const cwd2 = resolveEffectiveWorkspaceDir({
       workspaceDir: args2.workspaceDir,
       candidatePath: args2.path,
       fallbackCwd: this.defaultCwd,
-      requireWorkspaceWhenCached: name !== "game_studio_preview" && name !== "game_studio_simulator_game_html"
+      requireWorkspaceWhenCached: !listing && name !== "game_studio_preview" && name !== "game_studio_simulator_game_html"
     });
     switch (name) {
       case "game_studio_create": {
@@ -37229,7 +38660,7 @@ var GameStudioMcpServer = class {
           return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
         });
         for (const shot of sortedShots) {
-          const data = await readFile15(shot.file).catch(() => null);
+          const data = await readFile20(shot.file).catch(() => null);
           if (!data || data.byteLength > budget) continue;
           budget -= data.byteLength;
           imageBlocks.push({
@@ -37251,7 +38682,7 @@ var GameStudioMcpServer = class {
             bestScore: report.bestScore,
             errors: report.errors,
             notes: report.notes,
-            runDir: relative4(dir, report.runDir),
+            runDir: relative5(dir, report.runDir),
             shots: report.shots.map((s) => ({ name: s.name, file: s.file, mediaType: s.mediaType }))
           },
           imageBlocks,
@@ -37262,7 +38693,7 @@ var GameStudioMcpServer = class {
         const preset = typeof args2.preset === "string" && SIMULATOR_PRESET_IDS.includes(args2.preset) ? args2.preset : "taptap-ios";
         const scan = await listGames(cwd2, controller2.signal).catch(() => ({ games: [], partial: false }));
         for (const item of scan.games) {
-          const relPath = relative4(cwd2, item.project) || basename6(item.project);
+          const relPath = relative5(cwd2, item.project) || basename7(item.project);
           registerSimulatorProject(item.project, item.title || relPath, relPath);
         }
         let targetId = null;
@@ -37271,14 +38702,14 @@ var GameStudioMcpServer = class {
         if (typeof args2.path === "string" && args2.path.trim() !== "") {
           const dir = resolveInside(cwd2, args2.path.trim());
           const manifest = await loadManifest(dir).catch(() => null);
-          const rel = relative4(cwd2, dir) || basename6(dir);
-          const reg = registerSimulatorProject(dir, manifest?.title || basename6(dir), rel);
+          const rel = relative5(cwd2, dir) || basename7(dir);
+          const reg = registerSimulatorProject(dir, manifest?.title || basename7(dir), rel);
           targetId = reg.id;
           targetTitle = reg.title;
           targetDir = dir;
         } else if (scan.games.length > 0) {
           const first = scan.games[0];
-          const relPath = relative4(cwd2, first.project) || basename6(first.project);
+          const relPath = relative5(cwd2, first.project) || basename7(first.project);
           const reg = registerSimulatorProject(first.project, first.title || relPath, relPath);
           targetId = reg.id;
           targetTitle = reg.title;
@@ -37398,7 +38829,7 @@ var GameStudioMcpServer = class {
         return formatToolResult({
           cwd: cwd2,
           games: scan.games.map((game) => ({
-            path: relative4(cwd2, game.project) || ".",
+            path: relative5(cwd2, game.project) || ".",
             title: game.title,
             dimension: game.dimension ?? "unknown",
             built: game.built,
@@ -37429,13 +38860,18 @@ var GameStudioMcpServer = class {
           lang: args2.lang === "zh" || args2.lang === "en" ? args2.lang : void 0,
           signal: controller2.signal
         });
-        return formatToolResult({ ...result, file: relative4(cwd2, result.file), absoluteFile: result.file });
+        return formatToolResult({ ...result, file: relative5(cwd2, result.file), absoluteFile: result.file });
       }
       case "game_studio_export": {
         const dir = resolveInside(cwd2, String(args2.path ?? ""));
         const exported = await exportProjectHtml(dir, typeof args2.name === "string" ? args2.name : void 0);
         return formatToolResult({ project: dir, ...exported });
       }
+      case "game_studio_distribute":
+        return formatToolResult(await distributeGame(cwd2, args2, {
+          wechatCliPath: this.options.wechatCliPath,
+          signal: controller2.signal
+        }));
       case "game_studio_export_wechat": {
         const dir = resolveInside(cwd2, String(args2.path ?? ""));
         const exported = await exportWechatProject(dir, {
@@ -37607,7 +39043,7 @@ ${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}
               name: MCP_SERVER_NAME,
               version: MCP_SERVER_VERSION
             },
-            instructions: "DSH Game Studio MCP server: create 2D Canvas and 3D Three.js WebGL games, run headless Chrome playtests (with Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator in Antigravity's side pane (`game_studio_preview`), generate transparent AI sprites via OpenAI or Codex CLI, export single-file HTML or < 4 MB WeChat Mini Game packages (`wx-minigame/`), upload WeChat experience builds, and publish permanent links to GitHub Pages. Always pass `workspaceDir` when calling tools from a plugin host."
+            instructions: "DSH Game Studio MCP server: create 2D Canvas and 3D Three.js WebGL games, run headless Chrome playtests (with Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator in Antigravity's side pane (`game_studio_preview`), generate transparent AI sprites via OpenAI or Codex CLI, export single-file HTML or < 4 MB WeChat Mini Game packages (`wx-minigame/`), upload WeChat experience builds, prepare platform ZIPs and creator kits with game_studio_distribute, and publish permanent links to GitHub Pages. Always pass `workspaceDir` when calling tools from a plugin host."
           });
         }
         case "ping":
@@ -37762,7 +39198,7 @@ async function runStdioMcpServer(options = {}) {
 }
 function sameFile(a, b) {
   try {
-    return realpathSync(a) === realpathSync(b);
+    return realpathSync2(a) === realpathSync2(b);
   } catch {
     return resolve2(a) === resolve2(b);
   }

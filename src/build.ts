@@ -4,8 +4,7 @@
  * file is what the sidebar previews and what the user exports and shares.
  */
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { loadLedger, loadManifest, paths, RUNTIMES, type GameManifest, type RuntimeId } from './project.ts'
+import { loadLedger, loadManifest, paths, readSlotArt, RUNTIMES, type GameManifest, type RuntimeId } from './project.ts'
 import { mimeOf, sha256, StudioError, writeFileAtomic } from './util.ts'
 import { recordVersion } from './versions.ts'
 
@@ -17,7 +16,7 @@ export interface BuildResult {
   builtAt: string
 }
 
-const MAX_ARTIFACT_BYTES = 24 * 1024 * 1024
+export const MAX_ARTIFACT_BYTES = 24 * 1024 * 1024
 
 const CSP = [
   "default-src 'none'",
@@ -76,32 +75,22 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"]/gu, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 }
 
-export async function renderHtml(dir: string, manifest: GameManifest): Promise<string> {
+export async function renderHtml(dir: string, manifest: GameManifest, options: { standalone?: boolean } = {}): Promise<string> {
   const assets: Record<string, string> = {}
+  const slots: Record<string, { tile: boolean; custom: boolean }> = {}
+  const ledger = await loadLedger(dir).catch(() => undefined)
   for (const [slot, spec] of Object.entries(manifest.slots)) {
-    const path = join(dir, spec.file)
-    let bytes: Buffer
-    try { bytes = await readFile(path) }
-    catch { throw new StudioError(`Asset for slot "${slot}" is missing: ${spec.file}`, 'MISSING_ASSET') }
+    const { bytes, custom } = await readSlotArt(dir, manifest, slot, ledger?.assets[slot])
+    slots[slot] = { tile: spec.tile === true, custom }
     assets[slot] = `data:${mimeOf(spec.file)};base64,${bytes.toString('base64')}`
   }
   let code: string
   try { code = await readFile(paths.code(dir), 'utf8') }
   catch { throw new StudioError(`game.js is missing in ${dir}`, 'MISSING_CODE') }
-  // `custom`: the slot holds the user's own art (generated, imported or edited), not the template's.
-  // A template that draws its default look in code switches to the file only then.
-  let ledger: Awaited<ReturnType<typeof loadLedger>> | undefined
-  try { ledger = await loadLedger(dir) } catch { ledger = undefined }
-  const game = {
-    title: manifest.title,
-    rules: manifest.rules,
-    slots: Object.fromEntries(Object.entries(manifest.slots).map(([slot, spec]) => [slot, {
-      tile: spec.tile === true,
-      custom: ledger?.assets[slot] !== undefined && ledger.assets[slot]!.source !== 'template',
-    }])),
-    assets,
-  }
+  const game = { title: manifest.title, rules: manifest.rules, slots, assets }
   const runtimes = await runtimeScripts(manifest)
+  // Distribution builds run outside the Game Wall.
+  const hostBridge = options.standalone ? '' : `window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});`
   return [
     '<!doctype html>',
     '<html lang="en"><head><meta charset="utf-8">',
@@ -110,7 +99,7 @@ export async function renderHtml(dir: string, manifest: GameManifest): Promise<s
     `<title>${escapeHtml(manifest.title)}</title>`,
     `<style>${STYLE}</style></head><body><canvas id="game" tabindex="0"></canvas>`,
     ...runtimes.map(script => `<script>${inlineSafe(script)}</script>`),
-    `<script>window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});window.GAME=${inlineSafe(JSON.stringify(game))};</script>`,
+    `<script>${hostBridge}window.GAME=${inlineSafe(JSON.stringify(game))};</script>`,
     `<script>${inlineSafe(code)}</script>`,
     '</body></html>',
     '',

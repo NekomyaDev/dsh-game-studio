@@ -1,6 +1,6 @@
 ---
 name: game-studio
-description: Build playable 2D Canvas and 3D Three.js WebGL games with @zseven-w/dsh-game-studio, verify with headless Chrome playtests (Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator across DSH, Antigravity, Codex Desktop, and Claude Desktop (`game_studio_preview`), generate transparent AI art, export < 4 MB WeChat Mini Game packages (`wx-minigame/`) with CLI upload, and publish to GitHub Pages.
+description: Build playable 2D Canvas and 3D Three.js WebGL games with @zseven-w/dsh-game-studio, verify with headless Chrome playtests (Web, WeChat Mini Game, and TapTap H5 capsule/safe-area simulation), open the interactive Game Simulator across DSH, Antigravity, Codex Desktop, and Claude Desktop (`game_studio_preview`), generate transparent AI art, export < 4 MB WeChat Mini Game packages (`wx-minigame/`) with CLI upload, prepare platform ZIPs and creator kits (`game_studio_distribute`), and publish to GitHub Pages.
 ---
 
 # DSH Game Studio (`@zseven-w/dsh-game-studio`)
@@ -43,3 +43,10 @@ Use this skill whenever creating, iterating on, playtesting, skinning, exporting
    - Call `game_studio_share` to open a local LAN HTTP URL (or `public: true` via `cloudflared`) for immediate phone/browser testing.
    - Call `game_studio_submit_romdeck` (`creatorName`, `contact`, `rightsConfirmed: true`) to upload single-file HTML (`dist/index.html`, <= 8 MB) or multi-file static ZIP bundles (`dist/` containing `.glb`/`.gltf`/audio/textures, <= 25 MB; auto-detected by `bundleMode: "auto"`) plus optional `.studio/cover.jpg` straight to **RomDeck (`https://romdeck.com`)** with zero login. To push an authenticated update for an already-listed game, pass `gameSlug`, `creatorToken` (or `ROMDECK_CREATOR_TOKEN`), and `releaseNotes`. Pass `checkStatus: true` to poll review status.
    - Call `game_studio_publish` (requires signed-in `gh` CLI) when the user asks for a permanent GitHub Pages URL, or `game_studio_export_wall` for an offline multi-game arcade page.
+
+## Platform distribution (`game_studio_distribute`)
+
+- Use `op: "list"` for targets and local CLI detection. Use `op: "prepare"` with `path` and `target` for local files only. Run a fresh playtest first if the creator needs an up-to-date preview. Give the user the ZIP and any separate `creatorDir`.
+- The mini game targets are `douyin` (H5 source, converted on upload to a new draft, possible automatic first-screen review), `xiaohongshu` (offline ZIP, Creator Center fallback), `wxgame` (new project, `appid` and `version` for developer upload), `btoy` (link-only preview), and `taptap` (H5 developer build, `appid` and `devId`). Use the original WeChat tools for an existing customized `wx-minigame/` folder.
+- Use `youtube`, `playground`, `unity-spark`, `roblox` and `meta-horizon` for manual handoff. Show `Creator/Prompt.txt` and `Creator/Handoff.json`. For YouTube and Quest the deployable ZIP excludes Creator. Spark and Roblox may include self-contained GLB/glTF files explicitly mapped in `game.json` under `creatorModels`. The separate Roblox Place flow requires an existing user-selected `place` filename and `appid`. It can only save an unpublished revision. Never send credentials as arguments.
+- Before any upload, show the target, exact action, profile, build ID, SHA-256 and size. Obtain the user's explicit approval for that specific build, including the Place file and ID when applicable. Only then use `op: "upload"` with `path`, `target`, `build` and `confirm: true`. A request to export alone authorizes local preparation. Report the returned state precisely. For missing or ambiguous receipts check the portal with the user before any new attempt.

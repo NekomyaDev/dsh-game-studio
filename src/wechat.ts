@@ -14,7 +14,7 @@ import { basename, extname, join } from 'node:path'
 import { writeState } from './assets.ts'
 import { buildProject, readRuntimeScript } from './build.ts'
 import { launchBrowser } from './playtest.ts'
-import { loadLedger, loadManifest, paths, type GameManifest, type SlotSpec } from './project.ts'
+import { loadLedger, loadManifest, paths, readSlotArt, type AssetLedger, type GameManifest, type SlotSpec } from './project.ts'
 import { mimeOf, readJson, StudioError, writeFileAtomic, writeJson } from './util.ts'
 
 export const WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024 // 4.00 MB WeChat hard main-package limit
@@ -582,99 +582,79 @@ export function renderWeappAdapterSource(): string {
     } finally {
       inCreateWxImage = false;
     }
-    if (!img || img.__dshImgPatched) return img;
-    img.__dshImgPatched = true;
-    var extraLoad = [];
-    var extraErr = [];
-    var userOnload = null;
-    var userOnerror = null;
-    var nativeOnloadSet = false;
-    var settled = false;
-
-    function fireLoad(ev) {
-      settled = true;
-      try { img.complete = true; } catch (e) { /* ignore */ }
+    // Desktop WeChat may return a native Proxy. Keep its identity for drawImage/WebGL.
+    // Never replace host listeners or require an expando to use onload/onerror.
+    if (!img) return img;
+    try { if (!Object.isExtensible(img)) return img; } catch (e) { return img; }
+    function install(key, fn) {
+      if (typeof img[key] === 'function') return true;
       try {
-        if (!img.naturalWidth && img.width) img.naturalWidth = img.width;
-        if (!img.naturalHeight && img.height) img.naturalHeight = img.height;
-      } catch (e2) { /* ignore */ }
-      if (typeof userOnload === 'function') userOnload.call(img, ev);
-      var copy = extraLoad.slice();
-      for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
-    }
-    function fireErr(ev) {
-      settled = true;
-      if (typeof userOnerror === 'function') userOnerror.call(img, ev);
-      var copy = extraErr.slice();
-      for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
-    }
-
-    var descLoad = Object.getOwnPropertyDescriptor(img, 'onload') ||
-                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, 'onload');
-    var descErr  = Object.getOwnPropertyDescriptor(img, 'onerror') ||
-                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, 'onerror');
-
-    if (descLoad && typeof descLoad.set === 'function') {
-      descLoad.set.call(img, fireLoad);
-      if (descErr && typeof descErr.set === 'function') descErr.set.call(img, fireErr);
-      nativeOnloadSet = true;
-      try {
-        Object.defineProperty(img, 'onload', {
-          configurable: true,
-          get: function () { return userOnload; },
-          set: function (fn) { userOnload = fn; }
-        });
-        Object.defineProperty(img, 'onerror', {
-          configurable: true,
-          get: function () { return userOnerror; },
-          set: function (fn) { userOnerror = fn; }
-        });
+        Object.defineProperty(img, key, { value: fn, writable: true, configurable: true });
       } catch (e) {
-        nativeOnloadSet = false;
+        try { img[key] = fn; } catch (ignored) { return false; }
       }
+      return typeof img[key] === 'function';
     }
 
-    img.addEventListener = function (type, fn) {
-      if (typeof fn !== 'function') return;
-      if (type === 'load') {
-        if (nativeOnloadSet) {
-          extraLoad.push(fn);
-        } else {
-          var prev = img.onload;
-          img.onload = function (ev) {
-            settled = true;
-            try { img.complete = true; } catch (e) { /* ignore */ }
-            if (typeof prev === 'function') prev.call(img, ev);
-            fn.call(img, ev);
-          };
+    var listeners = { load: [], error: [] };
+    var bound = { load: false, error: false };
+    function bind(type) {
+      var key = 'on' + type;
+      var handler = img[key];
+      function dispatch(ev) {
+        if (type === 'load') {
+          try {
+            img.complete = true;
+            if (!img.naturalWidth && img.width) img.naturalWidth = img.width;
+            if (!img.naturalHeight && img.height) img.naturalHeight = img.height;
+          } catch (e) { /* read-only native dimensions */ }
         }
-      } else if (type === 'error') {
-        if (nativeOnloadSet) {
-          extraErr.push(fn);
-        } else {
-          var prevE = img.onerror;
-          img.onerror = function (ev) {
-            settled = true;
-            if (typeof prevE === 'function') prevE.call(img, ev);
-            fn.call(img, ev);
-          };
-        }
+        var copy = listeners[type].slice();
+        if (typeof handler === 'function') handler.call(img, ev);
+        for (var i = 0; i < copy.length; i++) copy[i].call(img, ev);
       }
-    };
-    img.removeEventListener = function (type, fn) {
-      var arr = type === 'load' ? extraLoad : (type === 'error' ? extraErr : null);
-      if (!arr) return;
-      var idx = arr.indexOf(fn);
-      if (idx >= 0) arr.splice(idx, 1);
-    };
-    if (typeof img.decode !== 'function') {
-      img.decode = function () {
-        if (settled || img.complete) return Promise.resolve();
-        return new Promise(function (resolve, reject) {
-          img.addEventListener('load', function () { resolve(); });
-          img.addEventListener('error', function (e) { reject(e || new Error('image decode failed')); });
+
+      // Bind only when a DOM listener is requested. Ordinary wx images use native callbacks.
+      img[key] = dispatch;
+      bound[type] = true;
+      try {
+        var desc = Object.getOwnPropertyDescriptor(img, key) ||
+                   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(img) || {}, key);
+        var nativeSetter = desc && typeof desc.set === 'function';
+        Object.defineProperty(img, key, {
+          configurable: true,
+          get: function () { return nativeSetter ? handler : dispatch; },
+          set: function (fn) { if (fn !== dispatch) handler = fn; }
         });
-      };
+      } catch (e) { /* native callback is already installed */ }
+    }
+    function add(type, fn) {
+      if ((type !== 'load' && type !== 'error') || typeof fn !== 'function') return;
+      if (!bound[type]) bind(type);
+      if (listeners[type].indexOf(fn) < 0) listeners[type].push(fn);
+    }
+    function remove(type, fn) {
+      if (type !== 'load' && type !== 'error') return;
+      var index = listeners[type].indexOf(fn);
+      if (index >= 0) listeners[type].splice(index, 1);
+    }
+    if (typeof img.addEventListener !== 'function' && typeof img.removeEventListener !== 'function') {
+      if (!install('addEventListener', add) || !install('removeEventListener', remove)) return img;
+    }
+    if (typeof img.addEventListener === 'function' && typeof img.removeEventListener === 'function') {
+      install('decode', function () {
+        if (img.complete && (img.naturalWidth || img.width)) return Promise.resolve();
+        return new Promise(function (resolve, reject) {
+          function cleanup() {
+            img.removeEventListener('load', loaded);
+            img.removeEventListener('error', failed);
+          }
+          function loaded() { cleanup(); resolve(); }
+          function failed(e) { cleanup(); reject(e || new Error('image decode failed')); }
+          img.addEventListener('load', loaded);
+          img.addEventListener('error', failed);
+        });
+      });
     }
     return img;
   }
@@ -1096,11 +1076,16 @@ function renderSubmissionDraft(manifest: GameManifest, appid: string): string {
 }
 
 export async function exportWechatProject(dir: string, options: ExportWechatOptions = {}): Promise<WechatExportResult> {
-  const manifest = await loadManifest(dir)
-  const ledger = await loadLedger(dir)
   const build = await buildProject(dir, 'Exported WeChat Mini Game')
   await writeState(dir, build)
+  const manifest = await loadManifest(dir)
+  const ledger = await loadLedger(dir)
+  return { ...await writeWechatPackage(dir, manifest, ledger, options), buildId: build.buildId }
+}
 
+/** Write a mini-game without changing the Web preview, build history or asset ledger. */
+export async function writeWechatPackage(dir: string, manifest: GameManifest, ledger: AssetLedger,
+  options: ExportWechatOptions): Promise<Omit<WechatExportResult, 'buildId'>> {
   const outDir = options.outDir ?? join(dir, 'wx-minigame')
   const wxJsDir = join(outDir, 'js')
   const wxImgDir = join(outDir, 'images')
@@ -1131,19 +1116,12 @@ export async function exportWechatProject(dir: string, options: ExportWechatOpti
   const warnings: string[] = []
 
   for (const [slot, spec] of Object.entries(manifest.slots)) {
-    const entry = ledger.assets[slot]
-    const isCustom = entry !== undefined && entry.source !== 'template'
-    wxSlots[slot] = { tile: spec.tile === true, custom: isCustom }
+    const { bytes: raw, custom } = await readSlotArt(dir, manifest, slot, ledger.assets[slot])
+    wxSlots[slot] = { tile: spec.tile === true, custom }
 
     // 3D Three.js templates draw non-custom slots procedurally in code; omitting unused template SVGs keeps package lean.
     // 2D Canvas games draw slot images directly, so every slot is exported.
-    const shouldExportImage = usesThree ? isCustom : true
-    if (!shouldExportImage) continue
-
-    const srcFile = join(dir, spec.file)
-    let raw: Buffer
-    try { raw = await readFile(srcFile) }
-    catch { throw new StudioError(`Asset for slot "${slot}" is missing: ${spec.file}`, 'MISSING_ASSET') }
+    if (usesThree && !custom) continue
 
     const ext = extname(spec.file).toLowerCase()
     if (ext === '.svg' && options.rasterizeSvg !== false) {
@@ -1352,7 +1330,6 @@ export async function exportWechatProject(dir: string, options: ExportWechatOpti
     appid,
     title: manifest.title,
     orientation,
-    buildId: build.buildId,
     packageBytes,
     limitBytes: WX_MAIN_PACKAGE_LIMIT_BYTES,
     budgetPercent,

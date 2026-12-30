@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dsh-game-studio",
-  "version": "0.1.0-rc.11",
-  "description": "Build playable 2D Canvas and 3D Three.js games, verify with headless Chrome playtests, generate transparent AI sprites, export < 4 MB WeChat Mini Games with CLI upload, and publish permanent links to GitHub Pages.",
+  "version": "0.1.0-rc.12",
+  "description": "Build playable 2D Canvas and 3D Three.js games, verify with headless Chrome playtests, generate transparent AI sprites, export < 4 MB WeChat Mini Games with CLI upload, prepare mini games and creator kits for ten platforms, and publish permanent links to GitHub Pages.",
   "author": {
     "name": "ZSeven-W",
     "url": "https://github.com/ZSeven-W"
@@ -26,8 +26,8 @@
       "onboardingSkill": "./skills/game-studio/SKILL.md",
       "interface": {
         "displayName": "DSH Game Studio",
-        "shortDescription": "Build 2D/3D games, playtest in Chrome, swap AI sprites, and export WeChat Mini Games",
-        "longDescription": "Create playable 2D Canvas and 3D Three.js WebGL games from clean starter templates, run automated headless Chrome playtests (including WeChat Mini Game top-right capsule safe-area simulation), generate alpha-checked AI sprites via OpenAI or Codex CLI, export < 4 MB WeChat Mini Game packages with submission drafts, and publish permanent playable links to GitHub Pages.",
+        "shortDescription": "Build 2D/3D games, playtest in Chrome, swap AI sprites, and package for ten platforms",
+        "longDescription": "Create playable 2D Canvas and 3D Three.js WebGL games from clean starter templates, run automated headless Chrome playtests (including WeChat Mini Game top-right capsule safe-area simulation), generate alpha-checked AI sprites via OpenAI or Codex CLI, export < 4 MB WeChat Mini Game packages with submission drafts, prepare mini games and creator kits for ten platforms, and publish permanent playable links to GitHub Pages.",
         "developerName": "ZSeven-W",
         "category": "Creative & Media",
         "capabilities": [
@@ -35,6 +35,7 @@
           "Headless Chrome playtest & WeChat capsule check",
           "Generate & crop transparent AI game sprites",
           "Export < 4 MB WeChat Mini Game & CLI upload",
+          "Prepare five mini game packages and five creator kits",
           "Publish playable links to GitHub Pages"
         ],
         "websiteURL": "https://github.com/ZSeven-W/dsh-game-studio",

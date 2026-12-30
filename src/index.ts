@@ -28,6 +28,7 @@ import { cloudflaredInstallCommand, NO_TUNNEL_AGENT_HINT, requireCloudflared } f
 import { listVersions } from './versions.ts'
 import { exportWall, listGames, type WallLang } from './wall.ts'
 import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatProject } from './wechat.ts'
+import { distributeGame, distributionDescription, distributionParameters } from './distribution.ts'
 import { createProject, loadManifest, ORIENTATIONS, TEMPLATES, unnamedSlots, type SlotRequest } from './project.ts'
 import { CODEX_EFFORTS, resolveCodex, type CodexEffort } from './providers/codex.ts'
 import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
@@ -508,6 +509,24 @@ export function apply(ctx: any, config: Config = {}): void {
   }))
 
   ctx.tools.register(defineTool({
+    name: 'game_studio_distribute',
+    description: distributionDescription,
+    parameters: { path: { type: 'string', description: 'Project folder for prepare and upload.' }, ...distributionParameters },
+    timeoutMs: 900_000,
+    output: {
+      schema: json,
+      render: (_args: any, value: any) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    async execute(args: any, exec: any) {
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      return distributeGame(cwd, args, {
+        signal: exec.signal, wechatCliPath: config.wechatCliPath,
+        onApprove: notice => askToShare(approval, exec, 'game_studio_distribute', notice),
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
     name: 'game_studio_export_wechat',
     description: 'Export the game as a ready-to-open WeChat Mini Game package (`<project>/wx-minigame/`) from the exact same `game.js` and `game.json` '
       + 'source, enforcing WeChat\'s 4.00 MB main-package limit. Generates `project.config.json`, `game.json`, universal `weapp-adapter.js` '
@@ -863,8 +882,8 @@ export function apply(ctx: any, config: Config = {}): void {
   ctx.inject(['commands'], (child: any) => {
     child.commands.register({
       name: 'game-studio',
-      description: 'Game Studio sidebar actions (apply, revert, build, export, restore, share, unshare, status, wall, publish, unpublish)',
-      input: { hint: '<apply|revert|build|export|restore|share|unshare|status|wall|publish|unpublish> {"project": "...", ...}' },
+      description: 'Game Studio sidebar actions (apply, revert, build, export, distribute, restore, share, unshare, status, wall, publish, unpublish)',
+      input: { hint: '<apply|revert|build|export|distribute|restore|share|unshare|status|wall|publish|unpublish> {"project": "...", ...}' },
       async handler({ agent, rawInput }: any) {
         try {
           // The Harness passes everything after `/game-studio`, leading whitespace included.
@@ -902,6 +921,10 @@ export function apply(ctx: any, config: Config = {}): void {
           else if (action === 'revert') result = await revertSlot(dir, String(payload.slot))
           else if (action === 'build') { const build = await buildProject(dir, 'Rebuilt from the sidebar'); await writeState(dir, build); result = build }
           else if (action === 'export') result = await exportGame(dir)
+          else if (action === 'distribute') {
+            if (payload.op !== 'prepare') throw new StudioError('The sidebar can only prepare a local package.', 'BAD_OPERATION')
+            result = await distributeGame(cwd, { ...payload, path: payload.project }, { wechatCliPath: config.wechatCliPath })
+          }
           else if (action === 'export-wechat') result = await exportWechatProject(dir, { ...(typeof payload.appid === 'string' ? { appid: payload.appid } : {}) })
           else if (action === 'restore') result = await restoreVersion(dir, Math.trunc(Number(payload.version)))
           // The user pressed the button themselves, so no further approval is asked.

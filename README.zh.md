@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>一句话描述一个小游戏 —— 在 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> 对话侧栏里直接玩，或在 Codex / Claude Code / Antigravity 中创作，换上 AI 美术，一键导出单文件 HTML、发布 GitHub Pages 或打包上架微信小游戏（&lt; 4 MB）。</strong><br />
-  <sub>16 个 agent 工具 &bull; 支持 DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D 与 3D 体素模板 &bull; OpenAI 或 Codex 生图 &bull; TapTap H5 / 微信 / Web 真机模拟器与自动试玩 &bull; 微信小游戏一键导出与 CLI 上传 &bull; GitHub Pages</sub>
+  <sub>17 个 DSH 工具 / 19 个 MCP 工具 &bull; 支持 DSH + Codex Desktop + Claude Desktop/Code + Antigravity &bull; 2D 与 3D 体素模板 &bull; OpenAI 或 Codex 生图 &bull; TapTap H5 / 微信 / Web 真机模拟器与自动试玩 &bull; 5 个小游戏渠道与 5 个创作入口 &bull; GitHub Pages</sub>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.11</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude / Antigravity MCP Apps 测试</sub><br />
+  <sub>包名：<code>@zseven-w/dsh-game-studio</code> &middot; 当前插件版本：<code>0.1.0-rc.12</code> &middot; 已在 DSH <code>0.2.1-rc.5</code> 及 Codex / Claude / Antigravity MCP Apps 测试</sub><br />
   🎮 <a href="https://finiking.github.io/dsh-games/wall/"><strong>在线试玩游戏墙（10 款实测 2D/3D 小游戏）</strong></a> &middot; 📖 <a href="./INSTALL.md"><strong>多端安装指南（DSH / Codex / Claude / AGY）</strong></a>
 </p>
 
@@ -88,6 +88,7 @@
 | `game_studio_versions` | 列出已保存的版本，最新的在前。 |
 | `game_studio_restore_version` | 把整个游戏恢复到较早的版本。 |
 | `game_studio_export` | 导出一个自包含、可离线游玩的 HTML 文件。 |
+| `game_studio_distribute` | 在侧栏点 **平台分发**，或让 Agent 给抖音小站、小红书小工具、微信小游戏、B 站 Toy、TapTap H5 打包。也可为 YouTube、Google Playground、Unity Spark、Roblox 和 Meta Horizon 生成创作包。[操作与验收指南](docs/distribution.md) |
 | `game_studio_export_wechat` | 一键导出 `< 4.00 MB` 微信小游戏目录（`wx-minigame/`），自动转存 SVG 槽位为 PNG，生成 `weapp-adapter.js`、`wx-config.js`（满 100 UV 前自动首发限免）及 `WECHAT_SUBMISSION_DRAFT.md` 提审与五大系统说明草案。 |
 | `game_studio_upload_wechat` | 通过本机微信开发者工具 CLI（`wechatide` 或 `cli`）一键上传微信小游戏体验版。 |
 | `game_studio_share` | 在本地网络开启（或关闭）一个临时只读链接让手机试玩；传 `public: true` 则通过 `cloudflared` 生成任何网络都能打开的临时公网链接。 |
@@ -95,7 +96,7 @@
 | `game_studio_export_wall` | 导出游戏墙：一个离线 HTML 页面，每个已构建的游戏一个格子，点格子就能玩。 |
 | `game_studio_publish` | 通过本机已登录的 `gh` CLI 把已构建的游戏（或传 `wall: true` 把整面游戏墙）发布到 GitHub Pages，传 `remove: true` 则从仓库删除。操作前先经你批准，且只写入带有 `.dsh-game-studio.json` 标记的仓库。 |
 
-侧栏上的按钮（应用、撤回、构建、导出、恢复、分享、发布）通过 `/game-studio` 命令调用同样的操作。
+侧栏上的按钮（应用、撤回、构建、导出、平台分发、恢复、分享、发布）通过 `/game-studio` 命令调用同样的操作。
 
 ## 生图服务与费用
 
@@ -108,8 +109,8 @@
 
 ## 安全与隐私
 
-- 游戏在沙箱 iframe 里运行，内容安全策略禁止联网；导出的文件不发出任何网络请求。
-- 离开你电脑的只有提示词，以及你提供的参考图，发往你选择的生图服务。
+- 侧栏预览与普通单文件 HTML 禁止联网。YouTube 网页包运行时加载官方 SDK，Quest PWA 首次安装时缓存站内文件。
+- 生图会将提示词和指定参考图发给所选服务。平台打包在本地完成，确认上传后会将对应构建交给目标平台。
 - 分享链接只读，只提供这个游戏的构建产物，到你设定的时间（默认 30 分钟）自动关闭。局域网链接只在本地网络上监听；公网链接在本地只监听 `127.0.0.1`，经你确认后通过 Cloudflare 隧道（`trycloudflare.com`）转发。
 - 发布到 GitHub Pages（`game_studio_publish`）通过本机已登录的 `gh` CLI 完成（插件不接触你的 GitHub token），经你批准后只把构建产物 HTML 上传到**公开仓库**（任何人都能查看文件），且绝不写入没有 `.dsh-game-studio.json` 标记的现有仓库。
 - 订阅的在线游戏在提供者自己的网站上以沙箱 iframe（`sandbox="allow-scripts"`）运行，无法访问 DSH 或你的工作区，且在导出或发布本地游戏墙时绝不复制或转发第三方在线游戏。
@@ -127,7 +128,7 @@
 ### DeepSeek Harness（DSH —— 含右侧实时预览侧栏）
 
 ```sh
-dsh plugin --profile web add @zseven-w/dsh-game-studio@latest
+dsh plugin --profile web add @zseven-w/dsh-game-studio@next
 dsh web
 ```
 

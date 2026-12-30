@@ -40,6 +40,8 @@ export interface GameManifest {
   slots: Record<string, SlotSpec>
   rules: Record<string, unknown>
   runtime?: RuntimeId[]
+  /** Explicit source models for Spark / Roblox creator kits. Not part of the HTML runtime. */
+  creatorModels?: Record<string, string>
   /** How the game is meant to be held; playtests and the sidebar preview follow it. Default portrait. */
   orientation?: Orientation
 }
@@ -239,6 +241,31 @@ export async function loadLedger(dir: string): Promise<AssetLedger> {
     if (error instanceof StudioError && error.code === 'NOT_FOUND') return { schema: 1, assets: {} }
     throw error
   }
+}
+
+/** Exports can be the first operation after a manual edit. Classify the same
+ * bytes we embed, without reconciling or writing to the source project. */
+export async function readSlotArt(dir: string, manifest: GameManifest, slot: string, record?: AssetRecord) {
+  const { file } = manifest.slots[slot]!
+  let bytes: Buffer
+  try { bytes = await readFile(join(dir, file)) }
+  catch { throw new StudioError(`Asset for slot "${slot}" is missing: ${file}`, 'MISSING_ASSET') }
+  if (record) {
+    if (record.source !== 'template' || record.file !== file) return { bytes, custom: true }
+    if (record.sha256) return { bytes, custom: record.sha256 !== sha256(bytes) }
+  }
+  // Older projects may lack a ledger or content hashes. Only a matching
+  // bundled slot and identical bytes justify omitting a procedural 3D image.
+  if (TEMPLATES.includes(manifest.template)) {
+    const root = templateDir(manifest.template)
+    const original = await readJson<GameManifest>(join(root, 'game.json')).catch(() => undefined)
+    const source = original?.slots[slot]?.file
+    if (source === file) {
+      const originalBytes = await readFile(join(root, source)).catch(() => undefined)
+      if (originalBytes?.equals(bytes)) return { bytes, custom: false }
+    }
+  }
+  return { bytes, custom: true }
 }
 
 export function requireSlot(manifest: GameManifest, slot: string): SlotSpec {

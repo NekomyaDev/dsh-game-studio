@@ -34,6 +34,7 @@ export const EXPECTED_MCP_TOOLS = [
   'game_studio_list',
   'game_studio_export_wall',
   'game_studio_export',
+  'game_studio_distribute',
   'game_studio_export_wechat',
   'game_studio_upload_wechat',
   'game_studio_versions',
@@ -139,7 +140,7 @@ function runCodexSync(args, { cwd = ROOT } = {}) {
 
 /**
  * Exercise Codex's real `app-server` plugin loader to verify `dsh_game_studio`
- * loads from `dsh-game-studio@zseven-game-studio` and exposes all 15 tools cleanly.
+ * loads from `dsh-game-studio@zseven-game-studio` and exposes all 19 MCP tools cleanly.
  */
 export async function verifyCodexPluginHost({ env = process.env, timeout = 30_000 } = {}) {
   const binary = resolveCodexBinary()
@@ -304,13 +305,15 @@ export async function installClaudeCode({ home = homedir() } = {}) {
 
   settings.permissions = settings.permissions ?? {}
   const allow = Array.isArray(settings.permissions.allow) ? settings.permissions.allow : []
-  for (const tool of EXPECTED_MCP_TOOLS) {
+  // Distribution can upload a specific build. Keep the host's normal permission prompt.
+  const allowedTools = EXPECTED_MCP_TOOLS.filter(tool => tool !== 'game_studio_distribute')
+  for (const tool of allowedTools) {
     const rule = `mcp__plugin_${CLAUDE_MARKETPLACE}_dsh-game-studio__${tool}`
     if (!allow.includes(rule)) allow.push(rule)
   }
   settings.permissions.allow = allow
   writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`)
-  actions.push(`claude: enabled ${CLAUDE_PLUGIN_KEY} + ${EXPECTED_MCP_TOOLS.length} permission rules`)
+  actions.push(`claude: enabled ${CLAUDE_PLUGIN_KEY} + ${allowedTools.length} permission rules`)
 
   if (home === homedir()) {
     try {

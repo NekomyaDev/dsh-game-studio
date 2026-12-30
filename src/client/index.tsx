@@ -16,6 +16,7 @@ import {
   type Listing, type ShelfFilter, type ShelfGame, type ShelfSort,
 } from './shelf.ts'
 import { injectSimulatorShim, SIMULATOR_PRESETS, type SimulatorPreset, type SimulatorPresetId } from '../simulator-presets.ts'
+import { DISTRIBUTION_TARGETS } from '../distribution-targets.ts'
 
 export { liveShare, publishState }
 
@@ -358,6 +359,107 @@ function Thumb({ readBytes, sessionId, path, version, children, title, src }: {
   </div>
 }
 
+interface PreparedPackage {
+  target: string
+  build: string
+  file: string
+  bytes: number
+  sha256: string
+  configured: boolean
+  installed?: boolean
+  creatorDir?: string
+  prompt?: string
+  upload: string
+}
+
+function PackageCopy({ value, label, t }: { value: string; label: Key; t: T }) {
+  const [copy, setCopy] = useState<Key>(label)
+  async function copyValue() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopy('dist.copied')
+    } catch { setCopy('dist.copyFailed') }
+  }
+  return <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+    <button type="button" style={s.button} onClick={() => { void copyValue() }} onBlur={() => setCopy(label)}>{t(copy)}</button>
+    {label === 'dist.copyPrompt' ? <details style={{ flex: '1 1 140px', overflowWrap: 'anywhere' }}>
+      <summary style={{ cursor: 'pointer' }}>{t('dist.prompt')}</summary>
+      <div style={{ whiteSpace: 'pre-wrap', userSelect: 'text' }}>{value}</div>
+    </details> : <code style={{ flex: '1 1 140px', fontSize: 11, overflowWrap: 'anywhere', userSelect: 'text' }}>{value}</code>}
+  </div>
+}
+
+function DistributionPanel({ t, lang, busy, open, run }: {
+  t: T; lang: 'zh' | 'en'; busy: boolean; open: boolean
+  run: (action: string, payload: Record<string, unknown>) => Promise<PreparedPackage | undefined>
+}) {
+  const [platform, setPlatform] = useState<string>(DISTRIBUTION_TARGETS[0].id)
+  const [receipt, setReceipt] = useState<PreparedPackage>()
+  const [packing, setPacking] = useState(false)
+  const target = DISTRIBUTION_TARGETS.find(item => item.id === platform)!
+  const isTap = platform === 'taptap'
+  const field = (name: string, label: string, numeric = false) => (
+    <input name={name} type="text" inputMode={numeric ? 'numeric' : 'text'} pattern={numeric ? '[0-9]+' : undefined}
+      style={{ ...s.button, cursor: 'text', minWidth: 0, flex: '1 1 115px' }} disabled={busy} autoComplete="off"
+      placeholder={t('dist.optional', { name: label })} aria-label={t('dist.optional', { name: label })} />
+  )
+  async function prepare(form: HTMLFormElement) {
+    const values = new FormData(form)
+    const params: Record<string, string> = {}
+    for (const name of ['appid', 'version', 'devId']) {
+      const value = values.get(name)
+      if (typeof value === 'string' && value.trim()) params[name] = value.trim()
+    }
+    setPacking(true)
+    setReceipt(undefined)
+    try { setReceipt(await run('distribute', { ...params, op: 'prepare', target: platform })) }
+    finally { setPacking(false) }
+  }
+  return <div style={{ ...s.hint, color: tok.text, display: open ? 'grid' : 'none', gap: 7, overflowY: 'auto', maxHeight: '40%', flex: '0 0 auto', lineHeight: 1.45 }}>
+    <form onSubmit={event => { event.preventDefault(); void prepare(event.currentTarget) }}
+      onChange={() => setReceipt(undefined)} style={{ display: 'grid', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <select aria-label={t('dist.target')} value={platform} onChange={event => setPlatform(event.target.value)}
+          style={{ ...s.button, flex: '1 1 145px', minWidth: 0 }} disabled={busy}>
+          {(['game', 'creator'] as const).map(kind => (
+            <optgroup key={kind} label={t(kind === 'game' ? 'dist.game' : 'dist.creator')}>
+              {DISTRIBUTION_TARGETS.filter(item => item.kind === kind).map(item => (
+                <option key={item.id} value={item.id}>{lang === 'zh' ? item.zh : item.name}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <button type="submit" style={{ ...s.button, background: tok.active }} disabled={busy}>
+          {t(packing ? 'dist.preparing' : 'dist.prepare')}
+        </button>
+      </div>
+      {(isTap || platform === 'wxgame') && <div key={platform} style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {field('appid', 'AppID', isTap)}
+        {isTap ? field('devId', 'Dev ID', true) : field('version', t('dist.version'))}
+      </div>}
+    </form>
+    <div style={s.small}>{t('dist.localOnly')}</div>
+    {receipt && <div role="status" style={{ display: 'grid', gap: 5 }}>
+      <strong style={{ overflowWrap: 'anywhere', userSelect: 'text' }}>
+        {t('tab.build', { id: receipt.build, size: `${Math.ceil(receipt.bytes / 1024)} KB` })}
+      </strong>
+      <PackageCopy key={receipt.file} value={receipt.file} label="dist.copyZip" t={t} />
+      {receipt.creatorDir && <PackageCopy key={receipt.creatorDir} value={receipt.creatorDir} label="dist.copyAssets" t={t} />}
+      {receipt.prompt && <PackageCopy key={receipt.build} value={receipt.prompt} label="dist.copyPrompt" t={t} />}
+      {receipt.sha256 && <details style={{ ...s.small, overflowWrap: 'anywhere' }}>
+        <summary style={{ cursor: 'pointer' }}>SHA-256</summary>
+        <code style={{ userSelect: 'text' }}>{receipt.sha256}</code>
+      </details>}
+    </div>}
+    <div><a href={target.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{lang === 'zh' ? target.zh : target.name} ↗</a>
+      {' · '}{lang === 'zh' ? target.nextZh : target.next}</div>
+    {receipt?.upload === 'developer-cli' && 'cli' in target && <div>
+      {receipt.configured === false ? t('dist.missingProfile')
+        : receipt.installed === false ? t('dist.missingCli', { name: target.cli }) : t('dist.review')}
+    </div>}
+  </div>
+}
+
 function StudioTab(props: any): ReactNode {
   const { useTabInfo, t, readBytes, runCommand } = props as { useTabInfo: () => any; t: T } & TabInjected
   const { tab } = useTabInfo()
@@ -373,7 +475,7 @@ function StudioTab(props: any): ReactNode {
   const [busy, setBusy] = useState(false)
   const [openingPublic, setOpeningPublic] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [confirmAction, setConfirmAction] = useState<'publish' | 'unpublish' | null>(null)
+  const [confirmAction, setConfirmAction] = useState<'publish' | 'unpublish' | 'distribute' | null>(null)
   const [notice, setNotice] = useState<{ kind: 'error' | 'info'; text: string }>()
   const [game, setGame] = useState<{ phase: string; score: number }>()
   const [simPreset, setSimPreset] = useState<SimulatorPresetId>('web')
@@ -466,6 +568,23 @@ function StudioTab(props: any): ReactNode {
     try {
       const result = await runCommand(sessionId, `${action} ${JSON.stringify({ project, ...payload })}`)
       if (!result.ok) { setNotice({ kind: 'error', text: commandErrorCopy(result.text, t) }); return }
+      if (action === 'distribute') {
+        let data: PreparedPackage | undefined
+        try { data = JSON.parse(result.text) } catch { /* show an incomplete receipt below */ }
+        if (!data || data.target !== payload.target || !data.file || !data.build || !Number.isFinite(data.bytes)) {
+          setNotice({ kind: 'error', text: t('dist.invalid') })
+          return
+        }
+        if (data.creatorDir && /^[a-z0-9-]+$/u.test(data.build)) {
+          // Read the exact text from the newly created kit. The path stays usable if the host cannot preview it.
+          try {
+            const file = await readBytes(sessionId, join(project, `export/${data.build}/Creator/Prompt.txt`), new AbortController().signal)
+            data.prompt = new TextDecoder().decode(file.data)
+          } catch { /* Prompt.txt remains available in the creator folder. */ }
+        }
+        setTick(value => value + 1)
+        return data
+      }
       if (action === 'export') {
         const file = (JSON.parse(result.text) as { file?: string }).file ?? ''
         setNotice({ kind: 'info', text: t('tab.exported', { file }) })
@@ -476,7 +595,7 @@ function StudioTab(props: any): ReactNode {
       setPublishing(false)
       setBusy(false)
     }
-  }, [runCommand, sessionId, project, reload, t])
+  }, [runCommand, readBytes, sessionId, project, reload, t])
 
   const title = state?.title ?? baseName(project)
   const activeShare = liveShare(state?.share, heartbeat)
@@ -490,6 +609,9 @@ function StudioTab(props: any): ReactNode {
       <button type="button" style={s.button} onClick={reload} disabled={busy}>{t('tab.reload')}</button>
       <button type="button" style={s.button} onClick={() => { void run('build', {}) }} disabled={busy}>{t('tab.rebuild')}</button>
       <button type="button" style={s.button} onClick={() => { void run('export', {}) }} disabled={busy}>{t('tab.export')}</button>
+      <button type="button" aria-expanded={confirmAction === 'distribute'} disabled={busy}
+        style={{ ...s.button, ...(confirmAction === 'distribute' ? { background: tok.active } : {}) }}
+        onClick={() => setConfirmAction(value => value === 'distribute' ? null : 'distribute')}>{t('dist.title')}</button>
       <button type="button" style={s.button} onClick={() => { void run('share', { minutes: '30' }) }} disabled={busy}>{t('tab.share')}</button>
       <button type="button" style={s.button} onClick={() => { void run('share', { minutes: '30', scope: 'public' }) }} disabled={busy}>
         {openingPublic ? t('tab.shareOpening') : t('tab.sharePublic')}
@@ -498,6 +620,7 @@ function StudioTab(props: any): ReactNode {
         {publishing ? t('tab.publishing') : pubInfo.buttonLabel}
       </button>
     </div>
+    <DistributionPanel key={tab.contentId} open={confirmAction === 'distribute'} busy={busy} t={t} lang={lang} run={run} />
     {confirmAction === 'publish' && <div style={{ ...s.hint, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <span style={{ color: tok.text }}>{t('tab.publishConfirmHint')}</span>
       <button type="button" style={s.button} disabled={busy} onClick={() => { setConfirmAction(null); void run('publish', { lang }) }}>{t('tab.publishConfirmYes')}</button>

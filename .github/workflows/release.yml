@@ -61,4 +61,6 @@ jobs:
             echo "$name@$pkg is already on the registry — nothing to publish."
             exit 0
           fi
-          npm publish --access public --tag latest
+          channel=latest
+          if [[ "$pkg" == *-* ]]; then channel=next; fi
+          npm publish --access public --tag "$channel"
