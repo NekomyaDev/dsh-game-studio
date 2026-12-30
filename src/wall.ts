@@ -230,6 +230,16 @@ function renderWallShell(
 ): string {
   const copy = COPY[lang]
   const csp = opts.mode === 'online' ? ONLINE_WALL_CSP : OFFLINE_WALL_CSP
+  // Only offline games use srcdoc and the shared runtime. Online games have
+  // opaque origins and send their own Escape message to the parent.
+  const frameSource = opts.mode === 'online'
+    ? "frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');frame.src=g.url;"
+    : `frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
+frame.srcdoc=(g.html||'').replace(/<!--dsh-runtime:([a-z0-9]+)-->/g,function(all,id){return data.runtimes[id]||all;});`
+  // Give the parent focus before detaching a frame. Removing it during
+  // Escape dispatch can lose the key-up acknowledgement in Chromium.
+  const localEscape = opts.mode === 'online' ? ''
+    : "try{frame.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape')escapePlayer();});}catch(e){}"
   const dataTag = opts.mode === 'offline' ? `<script type="application/json" id="data">${opts.json}</script>\n` : ''
   const bootScript = opts.mode === 'offline'
     ? `init(JSON.parse($('data').textContent),C.made);`
@@ -424,18 +434,14 @@ if(!shown&&data.games.length)ap(wall,el('div','empty',C.emptyFilter));
 $('count').textContent=fill(C.count,shown);
 }
 function play(i){
-var g=data.games[i];if(!g)return;
+var g=data.games[i];if(!g${opts.mode === 'online' ? '||!g.url' : ''})return;
 if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 ci=i;close();
 frame=el('iframe');frame.setAttribute('allow','fullscreen; gamepad; autoplay');frame.title=g.title;
-if(g.url){frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');frame.src=g.url;}
-else{
-frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
-frame.srcdoc=(g.html||'').replace(/<!--dsh-runtime:([a-z0-9]+)-->/g,function(all,id){return data.runtimes[id]||all;});
-}
+${frameSource}
 frame.onload=function(){
 player.classList.add('open');frame.focus();
-try{frame.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape')close();});}catch(e){}
+${localEscape}
 try{frame.contentWindow.focus();}catch(e){}
 };
 ap(player,frame);document.title=g.title;$('playing').textContent=g.title;
@@ -443,6 +449,11 @@ ap(player,frame);document.title=g.title;$('playing').textContent=g.title;
 function close(){
 if(frame){frame.remove();frame=null;}
 player.classList.remove('open','fs');document.title=C.title;
+}
+function escapePlayer(){
+var current=frame;if(!current)return;
+$('back').focus();
+requestAnimationFrame(function(){if(frame===current)close();});
 }
 function init(next,tpl){
 data=next;
@@ -456,8 +467,8 @@ si.oninput=function(){q=(si.value||'').trim().toLowerCase();rWall();};
 $('back').onclick=close;
 $('reload-btn').onclick=function(){if(ci>=0)play(ci);};
 $('fs-btn').onclick=function(){if(player.requestFullscreen){if(!document.fullscreenElement)player.requestFullscreen().catch(function(){player.classList.toggle('fs');});else document.exitFullscreen();}else player.classList.toggle('fs');};
-document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-window.addEventListener('message',function(e){if(frame&&e.source===frame.contentWindow&&e.data&&e.data.type==='dsh-wall-escape')close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')escapePlayer();});
+window.addEventListener('message',function(e){if(frame&&e.source===frame.contentWindow&&e.data&&e.data.type==='dsh-wall-escape')escapePlayer();});
 ${bootScript}
 })();
 </script>

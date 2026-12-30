@@ -88,7 +88,7 @@
 | `game_studio_versions` | 列出已保存的版本，最新的在前。 |
 | `game_studio_restore_version` | 把整个游戏恢复到较早的版本。 |
 | `game_studio_export` | 导出一个自包含、可离线游玩的 HTML 文件。 |
-| `game_studio_distribute` | 在侧栏点 **平台分发**，或让 Agent 给抖音小站、小红书小工具、微信小游戏、B 站 Toy、TapTap H5 打包。也可为 YouTube、Google Playground、Unity Spark、Roblox 和 Meta Horizon 生成创作包。[操作与验收指南](docs/distribution.md) |
+| `game_studio_distribute` | 在侧栏点 **平台分发**，可对比历史包、复检微信包或查看游盒回执。支持抖音小站、小红书小工具、微信小游戏、B 站 Toy、TapTap H5 打包，也可为 YouTube、Google Playground、Unity Spark、Roblox 和 Meta Horizon 生成创作包。[操作与验收指南](docs/distribution.md) |
 | `game_studio_export_wechat` | 一键导出 `< 4.00 MB` 微信小游戏目录（`wx-minigame/`），自动转存 SVG 槽位为 PNG，生成 `weapp-adapter.js`、`wx-config.js`（满 100 UV 前自动首发限免）及 `WECHAT_SUBMISSION_DRAFT.md` 提审与五大系统说明草案。 |
 | `game_studio_upload_wechat` | 通过本机微信开发者工具 CLI（`wechatide` 或 `cli`）一键上传微信小游戏体验版。 |
 | `game_studio_share` | 在本地网络开启（或关闭）一个临时只读链接让手机试玩；传 `public: true` 则通过 `cloudflared` 生成任何网络都能打开的临时公网链接。 |

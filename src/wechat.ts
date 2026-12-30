@@ -10,45 +10,24 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import { writeState } from './assets.ts'
 import { buildProject, readRuntimeScript } from './build.ts'
 import { launchBrowser } from './playtest.ts'
 import { loadLedger, loadManifest, paths, readSlotArt, type AssetLedger, type GameManifest, type SlotSpec } from './project.ts'
 import { mimeOf, readJson, StudioError, writeFileAtomic, writeJson } from './util.ts'
+import {
+  assertWechatPackage, guardWechatPaths, guardWechatSlots, ignoredWechatEntry, safeWechatFilename,
+  STUDIO_WX_MANIFEST, WX_MAIN_PACKAGE_LIMIT_BYTES,
+  wechatAssetSource, wechatCoreSource, WX_SANDBOX_PREAMBLE, type WechatCheck,
+} from './wechat-check.ts'
 
-export const WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024 // 4.00 MB WeChat hard main-package limit
+export { WX_MAIN_PACKAGE_LIMIT_BYTES }
 
 export const WX_CAPSULE_PORTRAIT = { top: 51, bottom: 83, left: 291, right: 378, width: 87, height: 32 } as const
 export const WX_CAPSULE_LANDSCAPE = { top: 12, bottom: 44, left: 745, right: 832, width: 87, height: 32 } as const
 
-const STUDIO_WX_MANIFEST = '.studio-wx-manifest.json'
 const SUBMISSION_DRAFT_FILE = 'WECHAT_SUBMISSION_DRAFT.md'
-
-/**
- * Unshadows globals inside WeChat iOS/Android `WASubContext` CommonJS wrappers,
- * where module factory parameters `(window, document, ...)` may shadow `GameGlobal`.
- */
-const WX_SANDBOX_PREAMBLE = [
-  '/* Auto-generated WeChat WASubContext sandbox bridge — edit root game.js instead */',
-  'var __wxRoot = (typeof GameGlobal !== "undefined") ? GameGlobal : ((typeof globalThis !== "undefined") ? globalThis : this);',
-  'var window = __wxRoot.window || __wxRoot;',
-  'var self = __wxRoot.self || window;',
-  'var document = __wxRoot.document;',
-  'var navigator = __wxRoot.navigator;',
-  'var performance = __wxRoot.performance;',
-  'var localStorage = __wxRoot.__wxStorage;',
-  'try { if (!localStorage) localStorage = __wxRoot.localStorage; } catch (_e) {}',
-  'var Image = __wxRoot.Image;',
-  'var AudioContext = __wxRoot.AudioContext || window.AudioContext;',
-  'var webkitAudioContext = __wxRoot.webkitAudioContext || window.webkitAudioContext || AudioContext;',
-  'var HTMLCanvasElement = __wxRoot.HTMLCanvasElement;',
-  'var FinalizationRegistry = __wxRoot.FinalizationRegistry;',
-  'var CustomEvent = __wxRoot.CustomEvent;',
-  'var requestAnimationFrame = function (cb) { return (__wxRoot.requestAnimationFrame || window.requestAnimationFrame).call(window, cb); };',
-  'var cancelAnimationFrame = function (id) { return (__wxRoot.cancelAnimationFrame || window.cancelAnimationFrame).call(window, id); };',
-  '',
-].join('\n')
 
 export interface ExportWechatOptions {
   /** WeChat Mini Game AppID (e.g. `wx1234567890abcdef`). Preserves existing AppID on rebuild; defaults to `touristappid`. */
@@ -80,6 +59,7 @@ export interface WechatExportResult {
   title: string
   orientation: 'portrait' | 'landscape'
   buildId: string
+  wechatCheck: WechatCheck
   packageBytes: number
   limitBytes: number
   budgetPercent: number
@@ -198,13 +178,11 @@ async function rasterizeSvgsToPng(
 
 async function measureUploadablePackage(outDir: string): Promise<{ total: number; breakdown: WechatPackageBreakdown }> {
   const breakdown: WechatPackageBreakdown = { codeBytes: 0, imageBytes: 0, audioBytes: 0, otherBytes: 0 }
-  const ignoreNames = new Set(['.DS_Store', STUDIO_WX_MANIFEST])
 
   async function walk(curr: string, relPrefix: string): Promise<void> {
     const entries = await readdir(curr, { withFileTypes: true })
     for (const entry of entries) {
-      if (ignoreNames.has(entry.name)) continue
-      if (entry.name.toLowerCase().endsWith('.md')) continue // Excluded via project.config.json packOptions.ignore
+      if (ignoredWechatEntry(entry.name)) continue
       const full = join(curr, entry.name)
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name
       if (entry.isDirectory()) {
@@ -1076,17 +1054,27 @@ function renderSubmissionDraft(manifest: GameManifest, appid: string): string {
 }
 
 export async function exportWechatProject(dir: string, options: ExportWechatOptions = {}): Promise<WechatExportResult> {
+  await guardWechatPaths(dir, ['game.json', 'game.js', 'assets/ASSETS.json', 'assets/bgm-tracks.json', '.studio/cover.jpg'])
+  await guardWechatSlots(dir, await loadManifest(dir))
   const build = await buildProject(dir, 'Exported WeChat Mini Game')
   await writeState(dir, build)
   const manifest = await loadManifest(dir)
   const ledger = await loadLedger(dir)
-  return { ...await writeWechatPackage(dir, manifest, ledger, options), buildId: build.buildId }
+  const wx = await writeWechatPackage(dir, manifest, ledger, options)
+  const wechatCheck = await assertWechatPackage(dir, wx.outDir)
+  return { ...wx, buildId: build.buildId, wechatCheck }
 }
 
 /** Write a mini-game without changing the Web preview, build history or asset ledger. */
 export async function writeWechatPackage(dir: string, manifest: GameManifest, ledger: AssetLedger,
-  options: ExportWechatOptions): Promise<Omit<WechatExportResult, 'buildId'>> {
+  options: ExportWechatOptions): Promise<Omit<WechatExportResult, 'buildId' | 'wechatCheck'>> {
   const outDir = options.outDir ?? join(dir, 'wx-minigame')
+  if (resolve(outDir) === resolve(dir)) {
+    throw new StudioError('The WeChat output directory must differ from the source project.', 'WX_CHECK_FAILED')
+  }
+  await guardWechatSlots(dir, manifest)
+  await guardWechatPaths(outDir, ['js', 'images/share-cover.png', 'images/share-cover.jpg', 'audio',
+    'project.config.json', 'wx-config.js', STUDIO_WX_MANIFEST])
   const wxJsDir = join(outDir, 'js')
   const wxImgDir = join(outDir, 'images')
   await mkdir(wxJsDir, { recursive: true })
@@ -1161,7 +1149,7 @@ export async function writeWechatPackage(dir: string, manifest: GameManifest, le
 
   // Clean up previously studio-managed slot images that are no longer part of this game; keep user files (e.g. share-cover.png).
   for (const oldImg of prevStudio.managedImages) {
-    if (!nextManagedImages.has(oldImg)) {
+    if (safeWechatFilename(oldImg) && !nextManagedImages.has(oldImg)) {
       await rm(join(wxImgDir, oldImg), { force: true }).catch(() => {})
     }
   }
@@ -1194,6 +1182,9 @@ export async function writeWechatPackage(dir: string, manifest: GameManifest, le
   const nextManagedAudio = new Set<string>()
   for (const spec of bgmSpecs) {
     const baseName = basename(spec.file)
+    if (!safeWechatFilename(baseName)) throw new StudioError('Invalid WeChat audio file name.', 'BAD_ASSET')
+    await guardWechatPaths(dir, ['assets/' + baseName])
+    await guardWechatPaths(outDir, ['audio/' + baseName])
     const srcMp3 = join(dir, 'assets', baseName)
     if (!(await fileExists(srcMp3))) continue
     await mkdir(wxAudioDir, { recursive: true })
@@ -1207,7 +1198,7 @@ export async function writeWechatPackage(dir: string, manifest: GameManifest, le
     })
   }
   for (const oldAudio of prevStudio.managedAudio) {
-    if (!nextManagedAudio.has(oldAudio)) {
+    if (safeWechatFilename(oldAudio) && !nextManagedAudio.has(oldAudio)) {
       await rm(join(wxAudioDir, oldAudio), { force: true }).catch(() => {})
     }
   }
@@ -1232,18 +1223,11 @@ export async function writeWechatPackage(dir: string, manifest: GameManifest, le
     slots: wxSlots,
     assets: wxAssets,
   }
-  const gameAssetsJs = [
-    WX_SANDBOX_PREAMBLE,
-    `window.GAME = Object.assign(window.GAME || {}, ${JSON.stringify(gamePayload, null, 2)});`,
-    '__wxRoot.GAME = window.GAME;',
-    '',
-  ].join('\n')
-  await writeFileAtomic(join(wxJsDir, 'game-assets.js'), gameAssetsJs)
+  await writeFileAtomic(join(wxJsDir, 'game-assets.js'), wechatAssetSource(gamePayload))
 
   // Write js/core-game.js from single-source game.js
   const coreGameSrc = await readFile(paths.code(dir), 'utf8')
-  const wxCoreGameJs = `${WX_SANDBOX_PREAMBLE}${usesThree ? 'var THREE = __wxRoot.THREE || window.THREE;\n' : ''}${coreGameSrc}\n`
-  await writeFileAtomic(join(wxJsDir, 'core-game.js'), wxCoreGameJs)
+  await writeFileAtomic(join(wxJsDir, 'core-game.js'), wechatCoreSource(usesThree, coreGameSrc))
 
   // Write universal weapp-adapter.js and entry game.js
   await writeFileAtomic(join(outDir, 'weapp-adapter.js'), renderWeappAdapterSource())
@@ -1394,12 +1378,12 @@ export async function uploadWechatProject(dir: string, options: UploadWechatOpti
     throw new StudioError(`version must be a clean semver string such as "1.0.0" (got "${options.version}")`, 'WX_BAD_VERSION')
   }
 
+  await guardWechatPaths(dir, ['game.json'])
+  await guardWechatPaths(outDir, ['project.config.json'])
   const manifest = await loadManifest(dir)
   const cfg = await readJson<Record<string, any>>(cfgPath)
-  if (options.appid !== undefined && options.appid.trim() !== '') {
-    cfg.appid = validateAppId(options.appid)
-    await writeJson(cfgPath, cfg)
-  }
+  const override = options.appid?.trim()
+  if (override) cfg.appid = validateAppId(override)
   const appid = String(cfg.appid ?? '').trim()
   if (!appid || appid === 'touristappid') {
     throw new StudioError(
@@ -1414,7 +1398,10 @@ export async function uploadWechatProject(dir: string, options: UploadWechatOpti
     warnings.push('Release description looks like git commit jargon; WeChat reviewers read this field, so prefer player-facing Chinese.')
   }
 
-  const { total: packageBytes } = await measureUploadablePackage(outDir)
+  // Include the exact bytes that will be written, without changing a package that fails preflight.
+  const nextConfig = override ? JSON.stringify(cfg, undefined, 2) + '\n' : undefined
+  let { total: packageBytes } = await measureUploadablePackage(outDir)
+  if (nextConfig) packageBytes += Buffer.byteLength(nextConfig) - (await stat(cfgPath)).size
   if (packageBytes > WX_MAIN_PACKAGE_LIMIT_BYTES) {
     throw new StudioError(
       `WeChat package is ${(packageBytes / 1048576).toFixed(2)} MB, exceeding the 4.00 MB limit.`,
@@ -1422,6 +1409,8 @@ export async function uploadWechatProject(dir: string, options: UploadWechatOpti
     )
   }
 
+  await assertWechatPackage(dir, outDir)
+  if (nextConfig) await writeFileAtomic(cfgPath, nextConfig)
   const cliInfo = findWechatCli(options.cliPath)
   if (!cliInfo) {
     throw new StudioError(`WeChat DevTools CLI not found on this computer. ${NO_WECHAT_CLI_HINT}`, 'NO_WECHAT_CLI')

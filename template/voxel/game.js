@@ -455,33 +455,184 @@
     } catch (e) { /* audio is optional */ }
   }
 
-  /* 7. HUD — DOM layered over the canvas. */
-  function el(tag, css, parent) {
-    var node = document.createElement(tag);
-    node.style.cssText = css;
-    (parent || document.body).appendChild(node);
-    return node;
+  /* 7. HUD — WeChat has one visible WebGL canvas. Composite small 2D textures
+   * over the island; a moving joystick only changes the positions of two meshes. */
+  function createWechatHud() {
+    var layer = new THREE.Scene(), ortho = new THREE.OrthographicCamera(0, 1, 1, 0, 0, 2);
+    ortho.position.z = 1;
+    var quad = new THREE.PlaneGeometry(1, 1);
+    var left, right, top, bottom, scale;
+    var chinese = /[\u3400-\u9fff]/.test(TITLE);
+    var ink = 'rgba(15,23,50,0.86)', gold = '#ffda91';
+
+    function tile(w, h) {
+      var surface = document.createElement('canvas');
+      surface.width = w * 2;
+      surface.height = h * 2;
+      var map = new THREE.CanvasTexture(surface);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.generateMipmaps = false;
+      map.minFilter = THREE.LinearFilter;
+      var mesh = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({
+        map: map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false
+      }));
+      mesh.renderOrder = layer.children.length;
+      layer.add(mesh);
+      return {
+        mesh: mesh,
+        place: function (x, y) {
+          mesh.scale.set(w * scale, h * scale, 1);
+          mesh.position.set(x + w * scale / 2, ortho.top - y - h * scale / 2, 0);
+        },
+        paint: function (key, draw) {
+          if (key === this.last) return;
+          var g = surface.getContext('2d');
+          g.save();
+          g.scale(2, 2);
+          g.clearRect(0, 0, w, h);
+          draw(g);
+          g.restore();
+          map.needsUpdate = true;
+          this.last = key;
+        }
+      };
+    }
+    var base = tile(96, 96), knob = tile(40, 40);
+    var stats = tile(146, 76), clock = tile(126, 40), panel = tile(342, 168);
+
+    function box(g, x, y, w, h, r, fill) {
+      g.beginPath();
+      g.roundRect(x + 1, y + 1, w - 2, h - 2, r);
+      g.fillStyle = fill;
+      g.fill();
+      g.strokeStyle = 'rgba(255,240,202,0.28)';
+      g.stroke();
+    }
+    function text(g, value, x, y, size, width, color, regular) {
+      var weight = regular ? '' : 'bold ';
+      g.font = weight + size + 'px sans-serif';
+      var measured = g.measureText(value).width;
+      if (measured > width) g.font = weight + Math.floor(size * width / measured) + 'px sans-serif';
+      g.fillStyle = color;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(value, x, y, width);
+    }
+    function drawStats(g) {
+      box(g, 0, 0, 146, 40, 19, ink);
+      var lives = Math.max(0, hearts);
+      var health = R.hearts <= 4 ? '♥'.repeat(lives) + '♡'.repeat(Math.max(0, R.hearts - lives)) : '♥ ' + lives;
+      text(g, health, 42, 21, 18, 68, '#ff8a9a');
+      text(g, '✦', 92, 21, 19, 20, gold);
+      text(g, String(score), 119, 21, 17, 36, '#ffffff');
+      if (shield > 0) {
+        box(g, 0, 46, 110, 30, 14, '#124875');
+        text(g, (chinese ? '护盾 ' : 'Shield ') + Math.ceil(shield) + 's', 55, 61, 14, 94, '#b7f4ff');
+      }
+    }
+    function drawClock(g) {
+      var active = phase === 'playing' && !paused, x = active ? 0 : 50;
+      var seconds = Math.ceil(timeLeft);
+      box(g, x, 0, 76, 40, 19, ink);
+      text(g, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'), x + 38, 21, 17, 60, '#ffffff');
+      if (active) {
+        box(g, 86, 0, 40, 40, 19, ink);
+        g.fillStyle = '#fff2d6';
+        g.fillRect(100, 13, 4, 14);
+        g.fillRect(108, 13, 4, 14);
+      }
+    }
+    function drawCard(g) {
+      var title = TITLE, body = chinese ? '拖动屏幕，收集灯笼，躲开刺球' : 'Drag to collect lanterns and dodge the thorns';
+      var hint = chinese ? '点击开始' : 'Tap to start';
+      if (paused) {
+        title = chinese ? '已暂停' : 'Paused';
+        body = chinese ? '拖动屏幕控制方向' : 'Drag anywhere to move';
+        hint = chinese ? '继续游戏' : 'Resume';
+      } else if (phase !== 'title') {
+        title = phase === 'won' ? (chinese ? '平安过夜' : 'Night falls safely') : (chinese ? '被抓住了' : 'Caught!');
+        body = (chinese ? '灯笼 ' : 'Lanterns ') + score + (chinese ? '    最佳 ' : '    Best ') + best;
+        hint = chinese ? '再玩一次' : 'Play again';
+      }
+      box(g, 0, 0, 342, 168, 22, 'rgba(15,22,49,0.93)');
+      text(g, title, 171, 39, 31, 304, '#ffe2a8');
+      text(g, body, 171, 80, 15, 310, '#f3f6ff', true);
+      box(g, 89, 105, 164, 44, 21, gold);
+      text(g, hint, 171, 128, 17, 146, '#242039');
+    }
+
+    function layout(w, h) {
+      var area = window.__wxSafeArea || GAME.safeArea || {};
+      var capsule = area.capsule || {};
+      left = Math.max(0, area.left || 0) + 12;
+      right = Math.min(w, area.right || w) - 12;
+      top = Math.max((area.top || 0) + 8, area.topHudY || 0, (capsule.bottom || 0) + 8);
+      bottom = Math.min(h, area.bottom || h) - 12;
+      scale = Math.max(0.1, Math.min(1, (right - left) / 342, (bottom - top) / 224));
+      ortho.right = w;
+      ortho.top = h;
+      ortho.updateProjectionMatrix();
+      stats.place(left, top);
+      clock.place(right - 126 * scale, top);
+      // Leave the hero visible above the title card on a portrait screen.
+      var cardY = h > w ? h * 0.59 : (top + bottom - 120 * scale) / 2;
+      panel.place((left + right - 342 * scale) / 2, clamp(cardY, top + 48 * scale, bottom - 168 * scale));
+    }
+    function hitPause(x, y) {
+      return x >= right - 44 * scale && x <= right + 4 && y >= top - 3 && y <= top + 43 * scale;
+    }
+    function draw() {
+      stats.paint(hearts + ':' + score + ':' + Math.ceil(shield), drawStats);
+      clock.paint(phase + ':' + paused + ':' + Math.ceil(timeLeft), drawClock);
+      panel.mesh.visible = phase !== 'playing' || paused;
+      if (panel.mesh.visible) panel.paint(phase + ':' + paused + ':' + score + ':' + best, drawCard);
+      base.mesh.visible = knob.mesh.visible = !!drag && !panel.mesh.visible;
+      if (base.mesh.visible) {
+        base.paint(1, function (g) { box(g, 0, 0, 96, 96, 47, 'rgba(15,23,50,0.42)'); });
+        knob.paint(1, function (g) { box(g, 0, 0, 40, 40, 19, 'rgba(255,240,208,0.87)'); });
+        var x = clamp(drag.x, left + 48 * scale, right - 48 * scale);
+        var y = clamp(drag.y, top + 90 * scale, bottom - 48 * scale);
+        var factor = Math.min(1, 34 * scale / (Math.hypot(drag.dx, drag.dy) || 1));
+        base.place(x - 48 * scale, y - 48 * scale);
+        knob.place(x + drag.dx * factor - 20 * scale, y + drag.dy * factor - 20 * scale);
+      }
+      var previous = renderer.autoClear;
+      renderer.autoClear = false;
+      try { renderer.render(layer, ortho); } finally { renderer.autoClear = previous; }
+    }
+    return { resize: layout, hitPause: hitPause, draw: draw };
   }
-  var FONT = 'font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;';
-  var hud = el('div', 'position:fixed;inset:0;pointer-events:none;user-select:none;color:#fff;' + FONT
-    + 'font-size:clamp(14px,2.4vmin,22px);text-shadow:0 2px 6px rgba(0,0,0,.45)');
-  var pillCss = 'position:absolute;top:2.2vmin;padding:.45em .9em;border-radius:999px;background:rgba(14,18,40,.42);'
-    + 'border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);display:flex;gap:.6em;align-items:center;font-weight:700';
-  var leftPill = el('div', pillCss + ';left:2.2vmin', hud);
-  var heartsEl = el('span', 'color:#ff8a9a;letter-spacing:.08em', leftPill);
-  var scoreEl = el('span', '', leftPill);
-  var timerEl = el('div', pillCss + ';right:2.2vmin;font-variant-numeric:tabular-nums', hud);
-  var shieldEl = el('div', 'position:absolute;left:2.2vmin;top:calc(2.2vmin + 2.6em);padding:.3em .8em;border-radius:999px;'
-    + 'background:rgba(120,220,255,.25);border:1px solid rgba(160,235,255,.5);font-size:.8em;font-weight:700;display:none', hud);
-  var joyBase = el('div', 'position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;'
-    + 'border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);display:none;pointer-events:none', hud);
-  var joyKnob = el('div', 'position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;'
-    + 'border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.35)', joyBase);
-  var card = el('div', 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(86vw,560px);'
-    + 'padding:1.4em 1.2em;border-radius:22px;background:rgba(14,16,38,.5);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px)', hud);
-  var cardTitle = el('div', 'font-size:2.3em;font-weight:800;letter-spacing:.02em;color:#ffe2a8;line-height:1.15', card);
-  var cardBody = el('div', 'margin-top:.55em;opacity:.95;line-height:1.5', card);
-  var cardHint = el('div', 'margin-top:1em;font-weight:700;color:#fff3cf', card);
+
+  var wxHud = GAME.isWeChatMiniGame ? createWechatHud() : null;
+  // Keep the browser HUD in the DOM, independent of the WebGL drawing buffer.
+  if (!wxHud) {
+    function el(tag, css, parent) {
+      var node = document.createElement(tag);
+      node.style.cssText = css;
+      (parent || document.body).appendChild(node);
+      return node;
+    }
+    var FONT = 'font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;';
+    var hud = el('div', 'position:fixed;inset:0;pointer-events:none;user-select:none;color:#fff;' + FONT
+      + 'font-size:clamp(14px,2.4vmin,22px);text-shadow:0 2px 6px rgba(0,0,0,.45)');
+    var pillCss = 'position:absolute;top:2.2vmin;padding:.45em .9em;border-radius:999px;background:rgba(14,18,40,.42);'
+      + 'border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);display:flex;gap:.6em;align-items:center;font-weight:700';
+    var leftPill = el('div', pillCss + ';left:2.2vmin', hud);
+    var heartsEl = el('span', 'color:#ff8a9a;letter-spacing:.08em', leftPill);
+    var scoreEl = el('span', '', leftPill);
+    var timerEl = el('div', pillCss + ';right:2.2vmin;font-variant-numeric:tabular-nums', hud);
+    var shieldEl = el('div', 'position:absolute;left:2.2vmin;top:calc(2.2vmin + 2.6em);padding:.3em .8em;border-radius:999px;'
+      + 'background:rgba(120,220,255,.25);border:1px solid rgba(160,235,255,.5);font-size:.8em;font-weight:700;display:none', hud);
+    var joyBase = el('div', 'position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;'
+      + 'border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);display:none;pointer-events:none', hud);
+    var joyKnob = el('div', 'position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;'
+      + 'border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.35)', joyBase);
+    var card = el('div', 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(86vw,560px);'
+      + 'padding:1.4em 1.2em;border-radius:22px;background:rgba(14,16,38,.5);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px)', hud);
+    var cardTitle = el('div', 'font-size:2.3em;font-weight:800;letter-spacing:.02em;color:#ffe2a8;line-height:1.15', card);
+    var cardBody = el('div', 'margin-top:.55em;opacity:.95;line-height:1.5', card);
+    var cardHint = el('div', 'margin-top:1em;font-weight:700;color:#fff3cf', card);
+  }
   function showCard(title, body, hint) {
     card.style.display = 'block';
     cardTitle.textContent = title;
@@ -528,11 +679,13 @@
   function setPhase(next) {
     phase = next;
     endedAt = performance.now();
-    if (next !== 'playing' && drag) { drag = null; joyBase.style.display = 'none'; }
-    if (next === 'title') showCard(TITLE, 'Collect the lanterns, dodge the thorn creatures!', 'Press any key / tap to start');
-    else if (next === 'playing') card.style.display = 'none';
-    else if (next === 'won') showCard('Night falls safely', 'You collected ' + score + ' lantern' + (score === 1 ? '' : 's') + '. Best: ' + best, 'Press any key / tap to play again');
-    else if (next === 'lost') showCard('Caught!', 'Lanterns: ' + score + '. Best: ' + best, 'Press any key / tap to try again');
+    if (next !== 'playing' && drag) { drag = null; if (!wxHud) joyBase.style.display = 'none'; }
+    if (!wxHud) {
+      if (next === 'title') showCard(TITLE, 'Collect the lanterns, dodge the thorn creatures!', 'Press any key / tap to start');
+      else if (next === 'playing') card.style.display = 'none';
+      else if (next === 'won') showCard('Night falls safely', 'You collected ' + score + ' lantern' + (score === 1 ? '' : 's') + '. Best: ' + best, 'Press any key / tap to play again');
+      else if (next === 'lost') showCard('Caught!', 'Lanterns: ' + score + '. Best: ' + best, 'Press any key / tap to try again');
+    }
     post({ type: 'state', phase: phase, score: score });
   }
   function start() {
@@ -562,22 +715,29 @@
     if (phase !== 'playing' && canRestart()) start();
   });
   window.addEventListener('keyup', function (event) { if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false; });
-  window.addEventListener('blur', function () { keys = {}; });
+  window.addEventListener('blur', function () {
+    keys = {};
+    if (wxHud && phase === 'playing') { paused = true; showPause(); }
+  });
   function showPause() {
+    if (wxHud) { drag = null; return; }
     if (paused) showCard('Paused', 'Tap or press P to continue', '');
     else card.style.display = 'none';
   }
   var drag = null;
   canvas.addEventListener('pointerdown', function (event) {
     canvas.focus();
-    if (phase !== 'playing') { if (canRestart()) start(); return; }
+    if (phase !== 'playing') { if ((wxHud && phase === 'title') || canRestart()) start(); return; }
     if (paused) { paused = false; showPause(); return; }
+    if (wxHud && wxHud.hitPause(event.clientX, event.clientY)) { paused = true; showPause(); return; }
     if (!drag) {
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
-      joyBase.style.display = 'block';
-      joyBase.style.left = event.clientX + 'px';
-      joyBase.style.top = event.clientY + 'px';
-      joyKnob.style.transform = 'translate(0px,0px)';
+      if (!wxHud) {
+        joyBase.style.display = 'block';
+        joyBase.style.left = event.clientX + 'px';
+        joyBase.style.top = event.clientY + 'px';
+        joyKnob.style.transform = 'translate(0px,0px)';
+      }
       try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* not captured */ }
     }
   });
@@ -585,6 +745,7 @@
     if (!drag || event.pointerId !== drag.id) return;
     drag.dx = event.clientX - drag.x;
     drag.dy = event.clientY - drag.y;
+    if (wxHud) return;
     var r = 42, d = Math.hypot(drag.dx, drag.dy);
     var kx = d > r ? drag.dx / d * r : drag.dx;
     var ky = d > r ? drag.dy / d * r : drag.dy;
@@ -593,7 +754,7 @@
   function endDrag(event) {
     if (drag && event.pointerId === drag.id) {
       drag = null;
-      joyBase.style.display = 'none';
+      if (!wxHud) joyBase.style.display = 'none';
     }
   }
   canvas.addEventListener('pointerup', endDrag);
@@ -751,6 +912,7 @@
     renderer.setSize(width, heightPx, false);
     camera.aspect = width / heightPx;
     camera.updateProjectionMatrix();
+    if (wxHud) { drag = null; wxHud.resize(width, heightPx); }
   }
   window.addEventListener('resize', resize);
   resize();
@@ -764,13 +926,16 @@
     try {
       update(dt, now);
       placeCamera(dt);
-      heartsEl.textContent = '♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, R.hearts - hearts));
-      scoreEl.textContent = '✦ ' + score;
-      var seconds = Math.ceil(timeLeft);
-      timerEl.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-      shieldEl.style.display = shield > 0 ? 'block' : 'none';
-      shieldEl.textContent = 'Shield ' + Math.ceil(shield) + 's';
+      if (!wxHud) {
+        heartsEl.textContent = '♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, R.hearts - hearts));
+        scoreEl.textContent = '✦ ' + score;
+        var seconds = Math.ceil(timeLeft);
+        timerEl.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        shieldEl.style.display = shield > 0 ? 'block' : 'none';
+        shieldEl.textContent = 'Shield ' + Math.ceil(shield) + 's';
+      }
       renderer.render(scene, camera);
+      if (wxHud) wxHud.draw();
     } catch (error) {
       reportError(error && error.message || error);
       throw error;
@@ -791,6 +956,7 @@
    * user's own art are skipped: their file already shows how they look. */
   var renderer3 = null;
   function renderSlots(size) {
+    if (wxHud) return {}; // WeChat supports only the main WebGL context.
     size = size || 256;
     if (!renderer3) {
       var c = document.createElement('canvas');

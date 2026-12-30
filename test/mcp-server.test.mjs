@@ -113,6 +113,14 @@ test('standalone MCP server works even when copied into a simulated ~/.codex/plu
       assert.equal(state, 'prepared')
       assert.equal((await stat(file)).size, bytes)
       assert.ok(bytes > 100_000)
+      const history = await client.request('tools/call', {
+        name: 'game_studio_distribute',
+        arguments: { workspaceDir: workspace, path: 'pocket-fox', op: 'history', target: 'taptap' },
+      })
+      const [record] = history.result.structuredContent.builds
+      assert.equal(record.build, prepared.result.structuredContent.build)
+      assert.equal(record.state, 'prepared')
+      assert.equal(record.integrity, 'verified')
 
       const wxExport = await client.request('tools/call', {
         name: 'game_studio_export_wechat',
@@ -124,6 +132,12 @@ test('standalone MCP server works even when copied into a simulated ~/.codex/plu
       })
       assert.ok(!wxExport.result.isError, JSON.stringify(wxExport.result))
       assert.equal(wxExport.result.structuredContent.appid, 'wxabcdef1234567890')
+      const check = await client.request('tools/call', {
+        name: 'game_studio_distribute',
+        arguments: { workspaceDir: workspace, path: 'pocket-fox', op: 'check', target: 'wxgame' },
+      })
+      assert.equal(check.result.structuredContent.status, 'pass')
+      assert.deepEqual(check.result.structuredContent, wxExport.result.structuredContent.wechatCheck)
       assert.ok((await stat(join(workspace, 'pocket-fox', 'wx-minigame', 'weapp-adapter.js'))).size > 1_000)
 
       const listed = await client.request('tools/call', {

@@ -88,7 +88,7 @@ Measured in a real DSH with DeepSeek-V4.1-Flash, each game made from one sentenc
 | `game_studio_versions` | List saved versions, newest first. |
 | `game_studio_restore_version` | Restore an earlier version of the whole game. |
 | `game_studio_export` | Export one self-contained, offline HTML file. |
-| `game_studio_distribute` | Choose **Distribute** in the sidebar or prepare a ZIP for Douyin, RedNote, WeChat, Bilibili Toy or TapTap H5. Create manual handoff kits for YouTube, Google Playground, Unity Spark, Roblox or Meta Horizon. [Distribution guide in Chinese](docs/distribution.md) |
+| `game_studio_distribute` | Choose **Distribute** to compare local packages, recheck a WeChat build or view a RomDeck receipt. Prepare ZIPs for Douyin, RedNote, WeChat, Bilibili Toy or TapTap H5, or handoff kits for YouTube, Google Playground, Unity Spark, Roblox or Meta Horizon. [Distribution guide in Chinese](docs/distribution.md) |
 | `game_studio_export_wechat` | Export a `< 4.00 MB` WeChat Mini Game directory (`wx-minigame/`) with `weapp-adapter.js`, `wx-config.js` (`watchRewardedAd`), SVG-to-PNG slot rasterization, and `WECHAT_SUBMISSION_DRAFT.md`. |
 | `game_studio_upload_wechat` | Upload the exported `wx-minigame/` package as a WeChat 体验版 build via local WeChat DevTools CLI (`wechatide` or `cli`). |
 | `game_studio_share` | Open (or close) a temporary read-only link on the local network, or pass `public: true` for a temporary public link via `cloudflared` so anyone with the link can play. |

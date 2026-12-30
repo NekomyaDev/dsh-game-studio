@@ -28,7 +28,7 @@ import { cloudflaredInstallCommand, NO_TUNNEL_AGENT_HINT, requireCloudflared } f
 import { listVersions } from './versions.ts'
 import { exportWall, listGames, type WallLang } from './wall.ts'
 import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatProject } from './wechat.ts'
-import { distributeGame, distributionDescription, distributionParameters } from './distribution.ts'
+import { distributeGame, distributionDescription, distributionParameters, distributionProject } from './distribution.ts'
 import { createProject, loadManifest, ORIENTATIONS, TEMPLATES, unnamedSlots, type SlotRequest } from './project.ts'
 import { CODEX_EFFORTS, resolveCodex, type CodexEffort } from './providers/codex.ts'
 import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
@@ -511,7 +511,7 @@ export function apply(ctx: any, config: Config = {}): void {
   ctx.tools.register(defineTool({
     name: 'game_studio_distribute',
     description: distributionDescription,
-    parameters: { path: { type: 'string', description: 'Project folder for prepare and upload.' }, ...distributionParameters },
+    parameters: { path: { type: 'string', description: 'Project folder for all operations except list.' }, ...distributionParameters },
     timeoutMs: 900_000,
     output: {
       schema: json,
@@ -827,13 +827,14 @@ export function apply(ctx: any, config: Config = {}): void {
       dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override.' },
       bundleMode: { type: 'string', enum: ['auto', 'html', 'zip'], description: 'Bundle mode: auto (default), html, or zip.' },
       gameSlug: { type: 'string', description: 'Existing RomDeck game slug for authenticated creator updates.' },
+      replacePending: { type: 'boolean', description: 'true only after the creator explicitly approved replacing the existing pending update.' },
       releaseNotes: { type: 'string', description: 'Optional changelog for creator updates (<= 280 chars).' },
       creatorToken: { type: 'string', description: 'Optional Bearer Creator Token (falls back to ROMDECK_CREATOR_TOKEN).' },
       sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL.' },
       note: { type: 'string', description: 'Optional note for RomDeck reviewers.' },
       rightsConfirmed: { type: 'boolean', description: 'Must be true for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
       checkStatus: { type: 'boolean', description: 'Check status of the last submission saved in .studio/romdeck.json instead of uploading.' },
-      endpoint: { type: 'string', description: 'Optional custom RomDeck API base URL (defaults to https://romdeck.com).' },
+      endpoint: { type: 'string', description: 'Optional trusted HTTPS origin (or local test server). Specify it explicitly for each custom submission or status check. Defaults to https://romdeck.com.' },
     },
     timeoutMs: 120_000,
     output: {
@@ -865,6 +866,7 @@ export function apply(ctx: any, config: Config = {}): void {
           ? { bundleMode: args.bundleMode }
           : {}),
         ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
+        replacePending: args.replacePending === true,
         ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
         ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
         ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
@@ -882,8 +884,8 @@ export function apply(ctx: any, config: Config = {}): void {
   ctx.inject(['commands'], (child: any) => {
     child.commands.register({
       name: 'game-studio',
-      description: 'Game Studio sidebar actions (apply, revert, build, export, distribute, restore, share, unshare, status, wall, publish, unpublish)',
-      input: { hint: '<apply|revert|build|export|distribute|restore|share|unshare|status|wall|publish|unpublish> {"project": "...", ...}' },
+      description: 'Game Studio sidebar actions (apply, revert, build, export, distribute, release-history, release-check, release-romdeck-refresh, restore, share, unshare, status, wall, publish, unpublish)',
+      input: { hint: '<apply|revert|build|export|distribute|release-history|release-check|release-romdeck-refresh|restore|share|unshare|status|wall|publish|unpublish> {"project": "...", ...}' },
       async handler({ agent, rawInput }: any) {
         try {
           // The Harness passes everything after `/game-studio`, leading whitespace included.
@@ -921,6 +923,19 @@ export function apply(ctx: any, config: Config = {}): void {
           else if (action === 'revert') result = await revertSlot(dir, String(payload.slot))
           else if (action === 'build') { const build = await buildProject(dir, 'Rebuilt from the sidebar'); await writeState(dir, build); result = build }
           else if (action === 'export') result = await exportGame(dir)
+          else if (action === 'release-check') {
+            if (typeof payload.build !== 'string' || !payload.build) throw new StudioError('Select a WeChat build.', 'BAD_BUILD')
+            result = await distributeGame(cwd, { op: 'check', path: payload.project, target: 'wxgame', build: payload.build })
+          }
+          else if (action === 'release-history' || action === 'release-romdeck-refresh') {
+            const refresh = action === 'release-romdeck-refresh'
+            if (refresh) {
+              // Only this explicit action contacts RomDeck. No endpoint or key from sidebar input.
+              const project = await distributionProject(cwd, String(payload.project ?? ''))
+              await checkRomDeckSubmission(project, { signal: AbortSignal.timeout(15_000) })
+            }
+            result = await distributeGame(cwd, { op: 'history', target: refresh ? 'romdeck' : payload.target, path: payload.project })
+          }
           else if (action === 'distribute') {
             if (payload.op !== 'prepare') throw new StudioError('The sidebar can only prepare a local package.', 'BAD_OPERATION')
             result = await distributeGame(cwd, { ...payload, path: payload.project }, { wechatCliPath: config.wechatCliPath })

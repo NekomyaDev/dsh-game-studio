@@ -9,6 +9,7 @@ import { platformWebFiles } from './distribution-web.ts'
 import { loadLedger, loadManifest, paths, type GameManifest } from './project.ts'
 import { StudioError } from './util.ts'
 import { writeWechatPackage } from './wechat.ts'
+import { assertWechatPackage } from './wechat-check.ts'
 import { checkEntryName, createZipBuffer } from './zip.ts'
 
 type Files = Record<string, Buffer>
@@ -155,7 +156,8 @@ export async function makePackage(dir: string, outDir: string, target: Distribut
       outDir: game, appid: options.appid, signal: options.signal,
     })
     const files = await wechatFiles(game)
-    return { ...common, ...packageZip(target.id, files), entry: game, warnings: wx.warnings }
+    const wechatCheck = await assertWechatPackage(dir, game)
+    return { ...common, ...packageZip(target.id, files), entry: game, warnings: wx.warnings, wechatCheck }
   }
   const { files, ...details } = await webPackage(dir, outDir, target, manifest)
   return { ...common, ...packageZip(target.id, files), ...details }

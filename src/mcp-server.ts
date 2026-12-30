@@ -492,13 +492,14 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
         dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override (auto-detected from `game.json`).' },
         bundleMode: { type: 'string', enum: ['auto', 'html', 'zip'], description: 'Bundle packaging mode. Default `"auto"` uploads ZIP when `dist/` contains multiple files (e.g. `.glb`/audio) or exceeds 8 MB.' },
         gameSlug: { type: 'string', description: 'Existing RomDeck game slug when pushing an authenticated creator update (paired with `creatorToken` or `ROMDECK_CREATOR_TOKEN`).' },
+        replacePending: { type: 'boolean', description: 'true only after the creator explicitly approved replacing the existing pending update.' },
         releaseNotes: { type: 'string', description: 'Short changelog for creator release updates (<= 280 chars).' },
         creatorToken: { type: 'string', description: 'Optional Bearer Creator Token for updating an existing listed game (falls back to `ROMDECK_CREATOR_TOKEN` env var).' },
         sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL (auto-detected from `.studio/published.json` if present).' },
         note: { type: 'string', description: 'Optional note for RomDeck reviewers (<= 300 chars).' },
         rightsConfirmed: { type: 'boolean', description: 'Must be `true` for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
         checkStatus: { type: 'boolean', description: 'Set `true` to check the review status of the last submission saved in `.studio/romdeck.json` instead of uploading.' },
-        endpoint: { type: 'string', description: 'Optional custom RomDeck API origin (defaults to `https://romdeck.com`).' },
+        endpoint: { type: 'string', description: 'Optional trusted HTTPS origin (or local test server). Specify it explicitly for each custom submission or status check. Defaults to https://romdeck.com.' },
         workspaceDir: workspaceDirProperty,
       },
       required: ['path'],
@@ -1092,6 +1093,7 @@ export class GameStudioMcpServer {
         const endpoint = typeof args.endpoint === 'string' && args.endpoint.trim() ? args.endpoint.trim() : undefined
         if (args.checkStatus === true) {
           const status = await checkRomDeckSubmission(dir, {
+            ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
             ...(endpoint ? { endpoint } : {}),
             signal: controller.signal,
           })
@@ -1112,6 +1114,7 @@ export class GameStudioMcpServer {
             ? { bundleMode: args.bundleMode }
             : {}),
           ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
+          replacePending: args.replacePending === true,
           ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
           ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
           ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
@@ -1229,50 +1232,7 @@ export class GameStudioMcpServer {
           return reply(out)
         }
 
-        case 'game_studio_submit_romdeck': {
-        const dir = resolveInside(cwd, String(args.path ?? ''))
-        const endpoint = typeof args.endpoint === 'string' && args.endpoint.trim() ? args.endpoint.trim() : undefined
-        if (args.checkStatus === true) {
-          const status = await checkRomDeckSubmission(dir, {
-            ...(endpoint ? { endpoint } : {}),
-            signal: controller.signal,
-          })
-          return formatToolResult(status)
-        }
-        const submitted = await submitProjectToRomDeck({
-          dir,
-          creatorName: String(args.creatorName ?? ''),
-          contact: String(args.contact ?? ''),
-          ...(typeof args.title === 'string' && args.title.trim() ? { title: args.title.trim() } : {}),
-          ...(typeof args.tagline === 'string' && args.tagline.trim() ? { tagline: args.tagline.trim() } : {}),
-          ...(typeof args.controls === 'string' && args.controls.trim() ? { controls: args.controls.trim() } : {}),
-          ...(args.orientation === 'portrait' || args.orientation === 'landscape' || args.orientation === 'flex'
-            ? { orientation: args.orientation }
-            : {}),
-          ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
-          ...(args.bundleMode === 'auto' || args.bundleMode === 'html' || args.bundleMode === 'zip'
-            ? { bundleMode: args.bundleMode }
-            : {}),
-          ...(typeof args.gameSlug === 'string' && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {}),
-          ...(typeof args.releaseNotes === 'string' && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {}),
-          ...(typeof args.creatorToken === 'string' && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {}),
-          ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
-          ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
-          rightsConfirmed: args.rightsConfirmed === true,
-          ...(endpoint ? { endpoint } : {}),
-          studioVersion: MCP_SERVER_VERSION,
-          signal: controller.signal,
-        })
-        return formatToolResult(
-          submitted,
-          [],
-          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):\n`
-          + `${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}\n` : ''}`
-          + `- Status page: ${submitted.statusUrl}`,
-        )
-      }
-
-      default:
+        default:
           return jsonRpcError(id, -32601, `Method not found: ${msg.method}`)
       }
     } catch (err) {

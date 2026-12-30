@@ -5,6 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { GameStudioMcpServer } from '../lib/mcp-server.js'
+import { sha256 } from '../src/util.ts'
+
+async function bundleInfo(req, chunks) {
+  const body = new Response(Buffer.concat(chunks), { headers: { 'content-type': req.headers['content-type'] } })
+  const form = await body.formData()
+  const bytes = Buffer.from(await (form.get('zip') ?? form.get('html')).arrayBuffer())
+  return { bundle_bytes: bytes.length, content_hash: sha256(bytes) }
+}
 
 test('game_studio_submit_romdeck uploads multipart bundle + cover, saves .studio/romdeck.json, and checks status', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'dgs-romdeck-'))
@@ -26,8 +34,7 @@ test('game_studio_submit_romdeck uploads multipart bundle + cover, saves .studio
         slug: 'pocket-fox',
         lookup_key: '0123456789abcdef01234567',
         status: 'pending',
-        bundle_bytes: 12345,
-        content_hash: 'deadbeef',
+        ...await bundleInfo(req, chunks),
         cover_uploaded: true,
         preview_url: 'https://play.finiyang.com/preview/0123456789abcdef01234567/',
         status_url: 'https://romdeck.com/submit/?id=42&key=0123456789abcdef01234567',
@@ -133,6 +140,7 @@ test('game_studio_submit_romdeck uploads multipart bundle + cover, saves .studio
       workspaceDir: workspace,
       path: 'pocket-fox',
       checkStatus: true,
+      endpoint,
     })
     assert.ok(!polled.isError, JSON.stringify(polled))
     assert.equal(statusChecks, 1)
@@ -166,8 +174,7 @@ test('game_studio_submit_romdeck auto-packs multi-file dist (.glb) as ZIP and su
         lookup_key: 'abcdef0123456789abcdef01',
         status: 'pending',
         bundle_kind: 'zip',
-        bundle_bytes: 2048,
-        content_hash: 'cafebabe',
+        ...await bundleInfo(req, chunks),
         preview_url: null,
         status_url: 'https://romdeck.com/submit/?id=77&key=abcdef0123456789abcdef01',
         api_status_url: 'https://romdeck.com/api/submissions?id=77&key=abcdef0123456789abcdef01',
@@ -185,8 +192,7 @@ test('game_studio_submit_romdeck auto-packs multi-file dist (.glb) as ZIP and su
         lookup_key: 'fedcba9876543210fedcba98',
         status: 'pending',
         bundle_kind: 'zip',
-        bundle_bytes: 2048,
-        content_hash: 'cafebabe2',
+        ...await bundleInfo(req, chunks),
         preview_url: null,
         status_url: 'https://romdeck.com/submit/?id=78&key=fedcba9876543210fedcba98',
         api_status_url: 'https://romdeck.com/api/submissions?id=78&key=fedcba9876543210fedcba98',

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { link, mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -183,7 +183,7 @@ console.log(JSON.stringify({ preview_url:'https://www.bilibili.com/toy/demo/', t
 })
 
 test('verified WeChat ZIP is staged without edits or credentials. Ambiguous attempts fail closed', posix, async t => {
-  const { root, cli, prepare, upload } = await setup(t, 'voxel')
+  const { root, cli, prepare, upload, run } = await setup(t, 'voxel')
   const appid = 'wx0123456789abcdef'
   const version = '1.2.3'
   await writeFile(cli, `#!${process.execPath}
@@ -195,13 +195,70 @@ fs.writeFileSync(args[args.indexOf('--info-output') + 1], '{"size":321,"secret":
   const info = await prepare('wxgame', { appid, version })
   await writeFile(join(info.entry, 'private.pem'), 'not for upload')
   await writeFile(join(info.entry, 'project.config.json'), '{}')
+  const check = await run({ op: 'check', target: 'wxgame', build: info.build })
+  assert.equal(check.status, 'pass')
+  assert.equal(check.sha256, info.sha256)
   assert.deepEqual((await upload(info)).receipt, { size: 321 })
+  const history = await run({ op: 'history', target: 'wxgame' })
+  assert.equal(history.builds[0].state, 'uploaded')
+  assert.equal(history.builds[0].version, version)
+  assert.equal(history.builds[0].wechatCheck.status, 'pass')
+  assert.ok(!JSON.stringify(history).includes(appid))
   const unknown = await prepare('btoy')
   await writeFile(cli, '#!/bin/sh\necho "{}"\n')
   await assert.rejects(upload(unknown), { code: 'NO_RECEIPT' })
   await assert.rejects(upload(unknown), { code: 'ALREADY_ATTEMPTED' })
+  assert.equal((await run({ op: 'history', target: 'btoy' })).builds[0].state, 'attempted')
   const records = await readdir(join(root, '.dsh-game-studio/distribution'), { recursive: true })
-  assert.ok(!records.some(path => path.includes('stage-')))
+  assert.ok(!records.some(path => path.includes('stage-') || path.includes('check-')))
+})
+
+test('WeChat checks block a stale package before contacting a CLI or consuming approval', posix, async t => {
+  const { dir, root, cli, prepare, upload, run } = await setup(t, 'voxel')
+  const marker = join(root, 'cli-started')
+  await writeFile(cli, `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran')`, { mode: 0o700 })
+  const info = await prepare('wxgame', { appid: 'wx0123456789abcdef', version: '2.3.4' })
+  const source = await readFile(join(dir, 'game.js'))
+  await writeFile(join(dir, 'game.js'), 'window.differentGame = true')
+  const inspect = () => run({ op: 'check', target: 'wxgame', build: info.build })
+  const report = await inspect()
+  assert.equal(report.status, 'blocked')
+  assert.ok(report.issues.some(x => x.code === 'WRONG_CODE'))
+  await assert.rejects(upload(info), { code: 'WX_CHECK_FAILED' })
+  await assert.rejects(readFile(marker), { code: 'ENOENT' })
+  assert.equal((await run({ op: 'history', target: 'wxgame' })).builds[0].state, 'prepared')
+  await writeFile(join(dir, 'game.js'), source)
+  assert.equal((await inspect()).status, 'pass')
+  await writeFile(info.file, 'stale ZIP')
+  await assert.rejects(inspect(), { code: 'PACKAGE_CHANGED' })
+  assert.equal((await run({ op: 'history', target: 'wxgame' })).builds[0].integrity, 'changed')
+  await assert.rejects(run({ op: 'check', target: 'taptap' }), { code: 'BAD_TARGET' })
+  await assert.rejects(run({ op: 'prepare', target: 'romdeck' }), { code: 'BAD_TARGET' })
+})
+
+test('history, check, prepare and upload use the same private ticket boundary', posix, async t => {
+  const { root, dir, run, prepare, upload } = await setup(t, 'voxel')
+  const target = 'wxgame'
+  const info = await prepare(target)
+  const base = join(root, '.dsh-game-studio/distribution')
+  const original = join(base, sha256(info.project), info.build + '.json')
+  async function untrusted() {
+    assert.equal((await run({ op: 'history', target })).builds[0].state, 'local')
+    await assert.rejects(run({ op: 'check', target, build: info.build }), { code: 'BAD_BUILD' })
+    await assert.rejects(upload(info), { code: 'BAD_BUILD' })
+  }
+  const linked = join(dir, 'linked.json')
+  await link(original, linked)
+  await untrusted()
+  await rm(linked)
+  await writeFile(original, JSON.stringify({ ...info, file: join(dir, 'other.zip') }))
+  await untrusted()
+  await writeFile(original, JSON.stringify(info))
+  await rename(base, join(dir, 'private-copy'))
+  await symlink(join(dir, 'private-copy'), base)
+  await untrusted()
+  await assert.rejects(prepare(target), { code: 'BAD_PATH' })
+  assert.deepEqual(await readdir(join(dir, 'private-copy', sha256(info.project))), [info.build + '.json'])
 })
 
 test('IDs are target-specific. Creator exports never imply a Place save', async t => {

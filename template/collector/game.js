@@ -673,8 +673,10 @@
     ctx.font = 'bold ' + fontSize + 'px system-ui, sans-serif';
 
     // Hearts (left) + score.
-    var hx = pad;
-    var hy = pad + fontSize * 0.5;
+    // The adapter refreshes __wxSafeArea when the window rotates.
+    var safe = GAME.isWeChatMiniGame && (window.__wxSafeArea || GAME.safeArea);
+    var hx = pad + (safe && safe.left || 0);
+    var hy = Math.max(pad, safe && safe.topHudY || 0, safe && safe.top || 0) + fontSize * 0.5;
     for (var i = 0; i < R.hearts; i++) {
       drawHeart(hx, hy, fontSize * 0.55, i < hearts);
       hx += fontSize * 1.15;
@@ -687,7 +689,7 @@
 
     // Timer + shield (right).
     ctx.textAlign = 'right';
-    var tx = cssW - pad;
+    var tx = Math.min(cssW, safe && safe.right || cssW) - pad;
     ctx.fillStyle = '#ffffff';
     ctx.strokeText(fmtTime(time), tx, hy + 1);
     ctx.fillText(fmtTime(time), tx, hy);

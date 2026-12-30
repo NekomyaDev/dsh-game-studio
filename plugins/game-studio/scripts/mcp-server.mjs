@@ -520,7 +520,7 @@ var require_crc = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
-    var constants6 = require_constants();
+    var constants7 = require_constants();
     var CrcCalculator = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
@@ -531,12 +531,12 @@ var require_parser = __commonJS({
       this._palette = [];
       this._colorType = 0;
       this._chunks = {};
-      this._chunks[constants6.TYPE_IHDR] = this._handleIHDR.bind(this);
-      this._chunks[constants6.TYPE_IEND] = this._handleIEND.bind(this);
-      this._chunks[constants6.TYPE_IDAT] = this._handleIDAT.bind(this);
-      this._chunks[constants6.TYPE_PLTE] = this._handlePLTE.bind(this);
-      this._chunks[constants6.TYPE_tRNS] = this._handleTRNS.bind(this);
-      this._chunks[constants6.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this._chunks[constants7.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants7.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants7.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants7.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants7.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants7.TYPE_gAMA] = this._handleGAMA.bind(this);
       this.read = dependencies.read;
       this.error = dependencies.error;
       this.metadata = dependencies.metadata;
@@ -551,10 +551,10 @@ var require_parser = __commonJS({
       };
     };
     Parser.prototype.start = function() {
-      this.read(constants6.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+      this.read(constants7.PNG_SIGNATURE.length, this._parseSignature.bind(this));
     };
     Parser.prototype._parseSignature = function(data) {
-      let signature = constants6.PNG_SIGNATURE;
+      let signature = constants7.PNG_SIGNATURE;
       for (let i = 0; i < signature.length; i++) {
         if (data[i] !== signature[i]) {
           this.error(new Error("Invalid file signature"));
@@ -571,7 +571,7 @@ var require_parser = __commonJS({
         name += String.fromCharCode(data[i]);
       }
       let ancillary = Boolean(data[4] & 32);
-      if (!this._hasIHDR && type !== constants6.TYPE_IHDR) {
+      if (!this._hasIHDR && type !== constants7.TYPE_IHDR) {
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
@@ -619,7 +619,7 @@ var require_parser = __commonJS({
         this.error(new Error("Unsupported bit depth " + depth));
         return;
       }
-      if (!(colorType in constants6.COLORTYPE_TO_BPP_MAP)) {
+      if (!(colorType in constants7.COLORTYPE_TO_BPP_MAP)) {
         this.error(new Error("Unsupported color type"));
         return;
       }
@@ -636,16 +636,16 @@ var require_parser = __commonJS({
         return;
       }
       this._colorType = colorType;
-      let bpp = constants6.COLORTYPE_TO_BPP_MAP[this._colorType];
+      let bpp = constants7.COLORTYPE_TO_BPP_MAP[this._colorType];
       this._hasIHDR = true;
       this.metadata({
         width,
         height,
         depth,
         interlace: Boolean(interlace),
-        palette: Boolean(colorType & constants6.COLORTYPE_PALETTE),
-        color: Boolean(colorType & constants6.COLORTYPE_COLOR),
-        alpha: Boolean(colorType & constants6.COLORTYPE_ALPHA),
+        palette: Boolean(colorType & constants7.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants7.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants7.COLORTYPE_ALPHA),
         bpp,
         colorType
       });
@@ -669,7 +669,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseTRNS = function(data) {
       this._crc.write(data);
-      if (this._colorType === constants6.COLORTYPE_PALETTE_COLOR) {
+      if (this._colorType === constants7.COLORTYPE_PALETTE_COLOR) {
         if (this._palette.length === 0) {
           this.error(new Error("Transparency chunk must be after palette"));
           return;
@@ -683,10 +683,10 @@ var require_parser = __commonJS({
         }
         this.palette(this._palette);
       }
-      if (this._colorType === constants6.COLORTYPE_GRAYSCALE) {
+      if (this._colorType === constants7.COLORTYPE_GRAYSCALE) {
         this.transColor([data.readUInt16BE(0)]);
       }
-      if (this._colorType === constants6.COLORTYPE_COLOR) {
+      if (this._colorType === constants7.COLORTYPE_COLOR) {
         this.transColor([
           data.readUInt16BE(0),
           data.readUInt16BE(2),
@@ -700,7 +700,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseGAMA = function(data) {
       this._crc.write(data);
-      this.gamma(data.readUInt32BE(0) / constants6.GAMMA_DIVISION);
+      this.gamma(data.readUInt32BE(0) / constants7.GAMMA_DIVISION);
       this._handleChunkEnd();
     };
     Parser.prototype._handleIDAT = function(length) {
@@ -712,7 +712,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseIDAT = function(length, data) {
       this._crc.write(data);
-      if (this._colorType === constants6.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      if (this._colorType === constants7.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
         throw new Error("Expected palette not found");
       }
       this.inflateData(data);
@@ -1200,9 +1200,9 @@ var require_parser_async = __commonJS({
 var require_bitpacker = __commonJS({
   "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
     "use strict";
-    var constants6 = require_constants();
+    var constants7 = require_constants();
     module.exports = function(dataIn, width, height, options) {
-      let outHasAlpha = [constants6.COLORTYPE_COLOR_ALPHA, constants6.COLORTYPE_ALPHA].indexOf(
+      let outHasAlpha = [constants7.COLORTYPE_COLOR_ALPHA, constants7.COLORTYPE_ALPHA].indexOf(
         options.colorType
       ) !== -1;
       if (options.colorType === options.inputColorType) {
@@ -1222,11 +1222,11 @@ var require_bitpacker = __commonJS({
       }
       let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
       let maxValue = 255;
-      let inBpp = constants6.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      let inBpp = constants7.COLORTYPE_TO_BPP_MAP[options.inputColorType];
       if (inBpp === 4 && !options.inputHasAlpha) {
         inBpp = 3;
       }
-      let outBpp = constants6.COLORTYPE_TO_BPP_MAP[options.colorType];
+      let outBpp = constants7.COLORTYPE_TO_BPP_MAP[options.colorType];
       if (options.bitDepth === 16) {
         maxValue = 65535;
         outBpp *= 2;
@@ -1250,24 +1250,24 @@ var require_bitpacker = __commonJS({
         let blue;
         let alpha = maxValue;
         switch (options.inputColorType) {
-          case constants6.COLORTYPE_COLOR_ALPHA:
+          case constants7.COLORTYPE_COLOR_ALPHA:
             alpha = data[inIndex + 3];
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants6.COLORTYPE_COLOR:
+          case constants7.COLORTYPE_COLOR:
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants6.COLORTYPE_ALPHA:
+          case constants7.COLORTYPE_ALPHA:
             alpha = data[inIndex + 1];
             red = data[inIndex];
             green = red;
             blue = red;
             break;
-          case constants6.COLORTYPE_GRAYSCALE:
+          case constants7.COLORTYPE_GRAYSCALE:
             red = data[inIndex];
             green = red;
             blue = red;
@@ -1300,8 +1300,8 @@ var require_bitpacker = __commonJS({
         for (let x = 0; x < width; x++) {
           let rgba = getRGBA(data, inIndex);
           switch (options.colorType) {
-            case constants6.COLORTYPE_COLOR_ALPHA:
-            case constants6.COLORTYPE_COLOR:
+            case constants7.COLORTYPE_COLOR_ALPHA:
+            case constants7.COLORTYPE_COLOR:
               if (options.bitDepth === 8) {
                 outData[outIndex] = rgba.red;
                 outData[outIndex + 1] = rgba.green;
@@ -1318,8 +1318,8 @@ var require_bitpacker = __commonJS({
                 }
               }
               break;
-            case constants6.COLORTYPE_ALPHA:
-            case constants6.COLORTYPE_GRAYSCALE: {
+            case constants7.COLORTYPE_ALPHA:
+            case constants7.COLORTYPE_GRAYSCALE: {
               let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
               if (options.bitDepth === 8) {
                 outData[outIndex] = grayscale;
@@ -1492,7 +1492,7 @@ var require_filter_pack = __commonJS({
 var require_packer = __commonJS({
   "node_modules/pngjs/lib/packer.js"(exports, module) {
     "use strict";
-    var constants6 = require_constants();
+    var constants7 = require_constants();
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
@@ -1505,23 +1505,23 @@ var require_packer = __commonJS({
       options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
       options.deflateFactory = options.deflateFactory || zlib.createDeflate;
       options.bitDepth = options.bitDepth || 8;
-      options.colorType = typeof options.colorType === "number" ? options.colorType : constants6.COLORTYPE_COLOR_ALPHA;
-      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants6.COLORTYPE_COLOR_ALPHA;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants7.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants7.COLORTYPE_COLOR_ALPHA;
       if ([
-        constants6.COLORTYPE_GRAYSCALE,
-        constants6.COLORTYPE_COLOR,
-        constants6.COLORTYPE_COLOR_ALPHA,
-        constants6.COLORTYPE_ALPHA
+        constants7.COLORTYPE_GRAYSCALE,
+        constants7.COLORTYPE_COLOR,
+        constants7.COLORTYPE_COLOR_ALPHA,
+        constants7.COLORTYPE_ALPHA
       ].indexOf(options.colorType) === -1) {
         throw new Error(
           "option color type:" + options.colorType + " is not supported at present"
         );
       }
       if ([
-        constants6.COLORTYPE_GRAYSCALE,
-        constants6.COLORTYPE_COLOR,
-        constants6.COLORTYPE_COLOR_ALPHA,
-        constants6.COLORTYPE_ALPHA
+        constants7.COLORTYPE_GRAYSCALE,
+        constants7.COLORTYPE_COLOR,
+        constants7.COLORTYPE_COLOR_ALPHA,
+        constants7.COLORTYPE_ALPHA
       ].indexOf(options.inputColorType) === -1) {
         throw new Error(
           "option input color type:" + options.inputColorType + " is not supported at present"
@@ -1545,7 +1545,7 @@ var require_packer = __commonJS({
     };
     Packer.prototype.filterData = function(data, width, height) {
       let packedData = bitPacker(data, width, height, this._options);
-      let bpp = constants6.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let bpp = constants7.COLORTYPE_TO_BPP_MAP[this._options.colorType];
       let filteredData = filter(packedData, width, height, this._options, bpp);
       return filteredData;
     };
@@ -1565,8 +1565,8 @@ var require_packer = __commonJS({
     };
     Packer.prototype.packGAMA = function(gamma) {
       let buf = Buffer.alloc(4);
-      buf.writeUInt32BE(Math.floor(gamma * constants6.GAMMA_DIVISION), 0);
-      return this._packChunk(constants6.TYPE_gAMA, buf);
+      buf.writeUInt32BE(Math.floor(gamma * constants7.GAMMA_DIVISION), 0);
+      return this._packChunk(constants7.TYPE_gAMA, buf);
     };
     Packer.prototype.packIHDR = function(width, height) {
       let buf = Buffer.alloc(13);
@@ -1577,13 +1577,13 @@ var require_packer = __commonJS({
       buf[10] = 0;
       buf[11] = 0;
       buf[12] = 0;
-      return this._packChunk(constants6.TYPE_IHDR, buf);
+      return this._packChunk(constants7.TYPE_IHDR, buf);
     };
     Packer.prototype.packIDAT = function(data) {
-      return this._packChunk(constants6.TYPE_IDAT, data);
+      return this._packChunk(constants7.TYPE_IDAT, data);
     };
     Packer.prototype.packIEND = function() {
-      return this._packChunk(constants6.TYPE_IEND, null);
+      return this._packChunk(constants7.TYPE_IEND, null);
     };
   }
 });
@@ -1594,7 +1594,7 @@ var require_packer_async = __commonJS({
     "use strict";
     var util = __require("util");
     var Stream = __require("stream");
-    var constants6 = require_constants();
+    var constants7 = require_constants();
     var Packer = require_packer();
     var PackerAsync = module.exports = function(opt) {
       Stream.call(this);
@@ -1605,7 +1605,7 @@ var require_packer_async = __commonJS({
     };
     util.inherits(PackerAsync, Stream);
     PackerAsync.prototype.pack = function(data, width, height, gamma) {
-      this.emit("data", Buffer.from(constants6.PNG_SIGNATURE));
+      this.emit("data", Buffer.from(constants7.PNG_SIGNATURE));
       this.emit("data", this._packer.packIHDR(width, height));
       if (gamma) {
         this.emit("data", this._packer.packGAMA(gamma));
@@ -1757,13 +1757,13 @@ var require_sync_inflate = __commonJS({
       }
       return engine._processChunk(buffer, flushFlag);
     }
-    function inflateSync(buffer, opts) {
+    function inflateSync2(buffer, opts) {
       return zlibBufferSync(new Inflate(opts), buffer);
     }
-    module.exports = exports = inflateSync;
+    module.exports = exports = inflateSync2;
     exports.Inflate = Inflate;
     exports.createInflate = createInflate;
-    exports.inflateSync = inflateSync;
+    exports.inflateSync = inflateSync2;
   }
 });
 
@@ -1835,7 +1835,7 @@ var require_parser_sync = __commonJS({
     "use strict";
     var hasSyncZlib = true;
     var zlib = __require("zlib");
-    var inflateSync = require_sync_inflate();
+    var inflateSync2 = require_sync_inflate();
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
@@ -1899,7 +1899,7 @@ var require_parser_sync = __commonJS({
       } else {
         let rowSize = (metaData.width * metaData.bpp * metaData.depth + 7 >> 3) + 1;
         let imageSize = rowSize * metaData.height;
-        inflatedData = inflateSync(inflateData, {
+        inflatedData = inflateSync2(inflateData, {
           chunkSize: imageSize,
           maxLength: imageSize
         });
@@ -1933,7 +1933,7 @@ var require_packer_sync = __commonJS({
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
-    var constants6 = require_constants();
+    var constants7 = require_constants();
     var Packer = require_packer();
     module.exports = function(metaData, opt) {
       if (!hasSyncZlib) {
@@ -1944,7 +1944,7 @@ var require_packer_sync = __commonJS({
       let options = opt || {};
       let packer = new Packer(options);
       let chunks = [];
-      chunks.push(Buffer.from(constants6.PNG_SIGNATURE));
+      chunks.push(Buffer.from(constants7.PNG_SIGNATURE));
       chunks.push(packer.packIHDR(metaData.width, metaData.height));
       if (metaData.gamma) {
         chunks.push(packer.packGAMA(metaData.gamma));
@@ -2061,10 +2061,10 @@ var require_png = __commonJS({
     PNG2.prototype.end = function(data) {
       this._parser.end(data);
     };
-    PNG2.prototype._metadata = function(metadata) {
-      this.width = metadata.width;
-      this.height = metadata.height;
-      this.emit("metadata", metadata);
+    PNG2.prototype._metadata = function(metadata2) {
+      this.width = metadata2.width;
+      this.height = metadata2.height;
+      this.emit("metadata", metadata2);
     };
     PNG2.prototype._gamma = function(gamma) {
       this.gamma = gamma;
@@ -3166,16 +3166,16 @@ var require_util = __commonJS({
     function isStream(obj) {
       return obj && typeof obj === "object" && typeof obj.pipe === "function" && typeof obj.on === "function";
     }
-    function isBlobLike(object) {
-      if (object === null) {
+    function isBlobLike(object2) {
+      if (object2 === null) {
         return false;
-      } else if (object instanceof Blob) {
+      } else if (object2 instanceof Blob) {
         return true;
-      } else if (typeof object !== "object") {
+      } else if (typeof object2 !== "object") {
         return false;
       } else {
-        const sTag = object[Symbol.toStringTag];
-        return (sTag === "Blob" || sTag === "File") && ("stream" in object && typeof object.stream === "function" || "arrayBuffer" in object && typeof object.arrayBuffer === "function");
+        const sTag = object2[Symbol.toStringTag];
+        return (sTag === "Blob" || sTag === "File") && ("stream" in object2 && typeof object2.stream === "function" || "arrayBuffer" in object2 && typeof object2.arrayBuffer === "function");
       }
     }
     function pathHasQueryOrFragment(url) {
@@ -3441,19 +3441,19 @@ var require_util = __commonJS({
           start() {
             iterator = iterable[Symbol.asyncIterator]();
           },
-          pull(controller2) {
+          pull(controller) {
             return iterator.next().then(({ done, value }) => {
               if (done) {
                 return queueMicrotask(() => {
-                  controller2.close();
-                  controller2.byobRequest?.respond(0);
+                  controller.close();
+                  controller.byobRequest?.respond(0);
                 });
               } else {
                 const buf = Buffer.isBuffer(value) ? value : Buffer.from(value);
                 if (buf.byteLength) {
-                  return controller2.enqueue(new Uint8Array(buf));
+                  return controller.enqueue(new Uint8Array(buf));
                 } else {
-                  return this.pull(controller2);
+                  return this.pull(controller);
                 }
               }
             });
@@ -3465,8 +3465,8 @@ var require_util = __commonJS({
         }
       );
     }
-    function isFormDataLike(object) {
-      return object && typeof object === "object" && typeof object.append === "function" && typeof object.delete === "function" && typeof object.get === "function" && typeof object.getAll === "function" && typeof object.has === "function" && typeof object.set === "function" && object[Symbol.toStringTag] === "FormData";
+    function isFormDataLike(object2) {
+      return object2 && typeof object2 === "object" && typeof object2.append === "function" && typeof object2.delete === "function" && typeof object2.get === "function" && typeof object2.getAll === "function" && typeof object2.has === "function" && typeof object2.set === "function" && object2[Symbol.toStringTag] === "FormData";
     }
     function addAbortListener(signal, listener) {
       if ("addEventListener" in signal) {
@@ -4617,38 +4617,38 @@ var require_wrap_handler = __commonJS({
         return this.#handler.onError?.(err);
       }
       // Wrap Interface
-      onRequestStart(controller2, context) {
-        this.#handler.onConnect?.((reason) => controller2.abort(reason), context);
+      onRequestStart(controller, context) {
+        this.#handler.onConnect?.((reason) => controller.abort(reason), context);
       }
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
+      onRequestUpgrade(controller, statusCode, headers, socket) {
         const rawHeaders = [];
         for (const [key, val] of Object.entries(headers)) {
           rawHeaders.push(Buffer.from(key, "latin1"), toRawHeaderValue(val));
         }
         this.#handler.onUpgrade?.(statusCode, rawHeaders, socket);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         const rawHeaders = [];
         for (const [key, val] of Object.entries(headers)) {
           rawHeaders.push(Buffer.from(key, "latin1"), toRawHeaderValue(val));
         }
-        if (this.#handler.onHeaders?.(statusCode, rawHeaders, () => controller2.resume(), statusMessage) === false) {
-          controller2.pause();
+        if (this.#handler.onHeaders?.(statusCode, rawHeaders, () => controller.resume(), statusMessage) === false) {
+          controller.pause();
         }
       }
-      onResponseData(controller2, data) {
+      onResponseData(controller, data) {
         if (this.#handler.onData?.(data) === false) {
-          controller2.pause();
+          controller.pause();
         }
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         const rawTrailers = [];
         for (const [key, val] of Object.entries(trailers)) {
           rawTrailers.push(Buffer.from(key, "latin1"), toRawHeaderValue(val));
         }
         this.#handler.onComplete?.(rawTrailers);
       }
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         if (!this.#handler.onError) {
           throw new InvalidArgumentError("invalid onError method");
         }
@@ -4678,8 +4678,8 @@ var require_dispatcher = __commonJS({
       destroy() {
         throw new Error("not implemented");
       }
-      compose(...args2) {
-        const interceptors = Array.isArray(args2[0]) ? args2[0] : args2;
+      compose(...args) {
+        const interceptors = Array.isArray(args[0]) ? args[0] : args;
         let dispatch = this.dispatch.bind(this);
         for (const interceptor of interceptors) {
           if (interceptor == null) {
@@ -4853,9 +4853,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject2) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve3(data);
+              return err ? reject2(err) : resolve4(data);
             });
           });
         }
@@ -4893,9 +4893,9 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject2) => {
             this.destroy(err, (err2, data) => {
-              return err2 ? reject(err2) : resolve3(data);
+              return err2 ? reject2(err2) : resolve4(data);
             });
           });
         }
@@ -6755,10 +6755,10 @@ var require_webidl = __commonJS({
       return typeof flags === "number" && (flags & attributes) === attributes;
     };
     webidl.sequenceConverter = function(converter) {
-      return (V, prefix, argument, Iterable) => {
+      return (V, prefix2, argument, Iterable) => {
         if (webidl.util.Type(V) !== OBJECT) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: `${argument} (${webidl.util.Stringify(V)}) is not iterable.`
           });
         }
@@ -6767,7 +6767,7 @@ var require_webidl = __commonJS({
         let index = 0;
         if (method === void 0 || typeof method.next !== "function") {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: `${argument} is not iterable.`
           });
         }
@@ -6776,16 +6776,16 @@ var require_webidl = __commonJS({
           if (done) {
             break;
           }
-          seq.push(converter(value, prefix, `${argument}[${index++}]`));
+          seq.push(converter(value, prefix2, `${argument}[${index++}]`));
         }
         return seq;
       };
     };
     webidl.recordConverter = function(keyConverter, valueConverter) {
-      return (O, prefix, argument) => {
+      return (O, prefix2, argument) => {
         if (webidl.util.Type(O) !== OBJECT) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: `${argument} ("${webidl.util.TypeValueToString(O)}") is not an Object.`
           });
         }
@@ -6794,8 +6794,8 @@ var require_webidl = __commonJS({
           const keys2 = [...Object.getOwnPropertyNames(O), ...Object.getOwnPropertySymbols(O)];
           for (const key of keys2) {
             const keyName = webidl.util.Stringify(key);
-            const typedKey = keyConverter(key, prefix, `Key ${keyName} in ${argument}`);
-            const typedValue = valueConverter(O[key], prefix, `${argument}[${keyName}]`);
+            const typedKey = keyConverter(key, prefix2, `Key ${keyName} in ${argument}`);
+            const typedValue = valueConverter(O[key], prefix2, `${argument}[${keyName}]`);
             result[typedKey] = typedValue;
           }
           return result;
@@ -6804,8 +6804,8 @@ var require_webidl = __commonJS({
         for (const key of keys) {
           const desc = Reflect.getOwnPropertyDescriptor(O, key);
           if (desc?.enumerable) {
-            const typedKey = keyConverter(key, prefix, argument);
-            const typedValue = valueConverter(O[key], prefix, argument);
+            const typedKey = keyConverter(key, prefix2, argument);
+            const typedValue = valueConverter(O[key], prefix2, argument);
             result[typedKey] = typedValue;
           }
         }
@@ -6813,10 +6813,10 @@ var require_webidl = __commonJS({
       };
     };
     webidl.interfaceConverter = function(TypeCheck, name) {
-      return (V, prefix, argument) => {
+      return (V, prefix2, argument) => {
         if (!TypeCheck(V)) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: `Expected ${argument} ("${webidl.util.Stringify(V)}") to be an instance of ${name}.`
           });
         }
@@ -6825,11 +6825,11 @@ var require_webidl = __commonJS({
     };
     webidl.dictionaryConverter = function(converters) {
       converters.sort((a, b) => (a.key > b.key) - (a.key < b.key));
-      return (dictionary, prefix, argument) => {
+      return (dictionary, prefix2, argument) => {
         const dict = {};
         if (dictionary != null && webidl.util.Type(dictionary) !== OBJECT) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: `Expected ${dictionary} to be one of: Null, Undefined, Object.`
           });
         }
@@ -6838,7 +6838,7 @@ var require_webidl = __commonJS({
           if (required === true) {
             if (dictionary == null || !Object.hasOwn(dictionary, key)) {
               throw webidl.errors.exception({
-                header: prefix,
+                header: prefix2,
                 message: `Missing required key "${key}".`
               });
             }
@@ -6849,10 +6849,10 @@ var require_webidl = __commonJS({
             value = defaultValue();
           }
           if (required || hasDefault || value !== void 0) {
-            value = converter(value, prefix, `${argument}.${key}`);
+            value = converter(value, prefix2, `${argument}.${key}`);
             if (options.allowedValues && !options.allowedValues.includes(value)) {
               throw webidl.errors.exception({
-                header: prefix,
+                header: prefix2,
                 message: `${value} is not an accepted type. Expected one of ${options.allowedValues.join(", ")}.`
               });
             }
@@ -6863,11 +6863,11 @@ var require_webidl = __commonJS({
       };
     };
     webidl.nullableConverter = function(converter) {
-      return (V, prefix, argument) => {
+      return (V, prefix2, argument) => {
         if (V === null) {
           return V;
         }
-        return converter(V, prefix, argument);
+        return converter(V, prefix2, argument);
       };
     };
     webidl.is.USVString = function(value) {
@@ -6904,22 +6904,22 @@ var require_webidl = __commonJS({
       bytes.set(view);
       return bytes;
     };
-    webidl.converters.DOMString = function(V, prefix, argument, flags) {
+    webidl.converters.DOMString = function(V, prefix2, argument, flags) {
       if (V === null && webidl.util.HasFlag(flags, webidl.attributes.LegacyNullToEmptyString)) {
         return "";
       }
       if (typeof V === "symbol") {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} is a symbol, which cannot be converted to a DOMString.`
         });
       }
       return String(V);
     };
-    webidl.converters.ByteString = function(V, prefix, argument) {
+    webidl.converters.ByteString = function(V, prefix2, argument) {
       if (typeof V === "symbol") {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} is a symbol, which cannot be converted to a ByteString.`
         });
       }
@@ -6946,153 +6946,153 @@ var require_webidl = __commonJS({
     webidl.converters.any = function(V) {
       return V;
     };
-    webidl.converters["long long"] = function(V, prefix, argument) {
-      const x = webidl.util.ConvertToInt(V, 64, "signed", 0, prefix, argument);
+    webidl.converters["long long"] = function(V, prefix2, argument) {
+      const x = webidl.util.ConvertToInt(V, 64, "signed", 0, prefix2, argument);
       return x;
     };
-    webidl.converters["unsigned long long"] = function(V, prefix, argument) {
-      const x = webidl.util.ConvertToInt(V, 64, "unsigned", 0, prefix, argument);
+    webidl.converters["unsigned long long"] = function(V, prefix2, argument) {
+      const x = webidl.util.ConvertToInt(V, 64, "unsigned", 0, prefix2, argument);
       return x;
     };
-    webidl.converters["unsigned long"] = function(V, prefix, argument) {
-      const x = webidl.util.ConvertToInt(V, 32, "unsigned", 0, prefix, argument);
+    webidl.converters["unsigned long"] = function(V, prefix2, argument) {
+      const x = webidl.util.ConvertToInt(V, 32, "unsigned", 0, prefix2, argument);
       return x;
     };
-    webidl.converters["unsigned short"] = function(V, prefix, argument, flags) {
-      const x = webidl.util.ConvertToInt(V, 16, "unsigned", flags, prefix, argument);
+    webidl.converters["unsigned short"] = function(V, prefix2, argument, flags) {
+      const x = webidl.util.ConvertToInt(V, 16, "unsigned", flags, prefix2, argument);
       return x;
     };
-    webidl.converters.ArrayBuffer = function(V, prefix, argument, flags) {
+    webidl.converters.ArrayBuffer = function(V, prefix2, argument, flags) {
       if (webidl.util.Type(V) !== OBJECT || !types.isArrayBuffer(V)) {
         throw webidl.errors.conversionFailed({
-          prefix,
+          prefix: prefix2,
           argument: `${argument} ("${webidl.util.Stringify(V)}")`,
           types: ["ArrayBuffer"]
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowResizable) && webidl.util.IsResizableArrayBuffer(V)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a resizable ArrayBuffer.`
         });
       }
       return V;
     };
-    webidl.converters.SharedArrayBuffer = function(V, prefix, argument, flags) {
+    webidl.converters.SharedArrayBuffer = function(V, prefix2, argument, flags) {
       if (webidl.util.Type(V) !== OBJECT || !types.isSharedArrayBuffer(V)) {
         throw webidl.errors.conversionFailed({
-          prefix,
+          prefix: prefix2,
           argument: `${argument} ("${webidl.util.Stringify(V)}")`,
           types: ["SharedArrayBuffer"]
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowResizable) && webidl.util.IsResizableArrayBuffer(V)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a resizable SharedArrayBuffer.`
         });
       }
       return V;
     };
-    webidl.converters.TypedArray = function(V, T, prefix, argument, flags) {
+    webidl.converters.TypedArray = function(V, T, prefix2, argument, flags) {
       if (webidl.util.Type(V) !== OBJECT || !types.isTypedArray(V) || V.constructor.name !== T.name) {
         throw webidl.errors.conversionFailed({
-          prefix,
+          prefix: prefix2,
           argument: `${argument} ("${webidl.util.Stringify(V)}")`,
           types: [T.name]
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowShared) && types.isSharedArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a shared array buffer.`
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowResizable) && webidl.util.IsResizableArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a resizable array buffer.`
         });
       }
       return V;
     };
-    webidl.converters.DataView = function(V, prefix, argument, flags) {
+    webidl.converters.DataView = function(V, prefix2, argument, flags) {
       if (webidl.util.Type(V) !== OBJECT || !types.isDataView(V)) {
         throw webidl.errors.conversionFailed({
-          prefix,
+          prefix: prefix2,
           argument: `${argument} ("${webidl.util.Stringify(V)}")`,
           types: ["DataView"]
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowShared) && types.isSharedArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a shared array buffer.`
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowResizable) && webidl.util.IsResizableArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a resizable array buffer.`
         });
       }
       return V;
     };
-    webidl.converters.ArrayBufferView = function(V, prefix, argument, flags) {
+    webidl.converters.ArrayBufferView = function(V, prefix2, argument, flags) {
       if (webidl.util.Type(V) !== OBJECT || !types.isArrayBufferView(V)) {
         throw webidl.errors.conversionFailed({
-          prefix,
+          prefix: prefix2,
           argument: `${argument} ("${webidl.util.Stringify(V)}")`,
           types: ["ArrayBufferView"]
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowShared) && types.isSharedArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a shared array buffer.`
         });
       }
       if (!webidl.util.HasFlag(flags, webidl.attributes.AllowResizable) && webidl.util.IsResizableArrayBuffer(V.buffer)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a view on a resizable array buffer.`
         });
       }
       return V;
     };
-    webidl.converters.BufferSource = function(V, prefix, argument, flags) {
+    webidl.converters.BufferSource = function(V, prefix2, argument, flags) {
       if (types.isArrayBuffer(V)) {
-        return webidl.converters.ArrayBuffer(V, prefix, argument, flags);
+        return webidl.converters.ArrayBuffer(V, prefix2, argument, flags);
       }
       if (types.isArrayBufferView(V)) {
         flags &= ~webidl.attributes.AllowShared;
-        return webidl.converters.ArrayBufferView(V, prefix, argument, flags);
+        return webidl.converters.ArrayBufferView(V, prefix2, argument, flags);
       }
       if (types.isSharedArrayBuffer(V)) {
         throw webidl.errors.exception({
-          header: prefix,
+          header: prefix2,
           message: `${argument} cannot be a SharedArrayBuffer.`
         });
       }
       throw webidl.errors.conversionFailed({
-        prefix,
+        prefix: prefix2,
         argument: `${argument} ("${webidl.util.Stringify(V)}")`,
         types: ["ArrayBuffer", "ArrayBufferView"]
       });
     };
-    webidl.converters.AllowSharedBufferSource = function(V, prefix, argument, flags) {
+    webidl.converters.AllowSharedBufferSource = function(V, prefix2, argument, flags) {
       if (types.isArrayBuffer(V)) {
-        return webidl.converters.ArrayBuffer(V, prefix, argument, flags);
+        return webidl.converters.ArrayBuffer(V, prefix2, argument, flags);
       }
       if (types.isSharedArrayBuffer(V)) {
-        return webidl.converters.SharedArrayBuffer(V, prefix, argument, flags);
+        return webidl.converters.SharedArrayBuffer(V, prefix2, argument, flags);
       }
       if (types.isArrayBufferView(V)) {
         flags |= webidl.attributes.AllowShared;
-        return webidl.converters.ArrayBufferView(V, prefix, argument, flags);
+        return webidl.converters.ArrayBufferView(V, prefix2, argument, flags);
       }
       throw webidl.errors.conversionFailed({
-        prefix,
+        prefix: prefix2,
         argument: `${argument} ("${webidl.util.Stringify(V)}")`,
         types: ["ArrayBuffer", "SharedArrayBuffer", "ArrayBufferView"]
       });
@@ -7194,8 +7194,8 @@ var require_util2 = __commonJS({
       }
       return "allowed";
     }
-    function isErrorLike(object) {
-      return object instanceof Error || (object?.constructor?.name === "Error" || object?.constructor?.name === "DOMException");
+    function isErrorLike(object2) {
+      return object2 instanceof Error || (object2?.constructor?.name === "Error" || object2?.constructor?.name === "DOMException");
     }
     function isValidReasonPhrase(statusText) {
       for (let i = 0; i < statusText.length; ++i) {
@@ -7275,8 +7275,8 @@ var require_util2 = __commonJS({
         request.headersList.append("origin", serializedOrigin, true);
       }
     }
-    function coarsenTime(timestamp, crossOriginIsolatedCapability) {
-      return timestamp;
+    function coarsenTime(timestamp2, crossOriginIsolatedCapability) {
+      return timestamp2;
     }
     function clampAndCoarsenConnectionTimingInfo(connectionTimingInfo, defaultStartTime, crossOriginIsolatedCapability) {
       if (!connectionTimingInfo?.startTime || connectionTimingInfo.startTime < defaultStartTime) {
@@ -7538,7 +7538,7 @@ var require_util2 = __commonJS({
         return new FastIterableIterator(target, kind);
       };
     }
-    function iteratorMixin(name, object, kInternalIterator, keyIndex = 0, valueIndex = 1) {
+    function iteratorMixin(name, object2, kInternalIterator, keyIndex = 0, valueIndex = 1) {
       const makeIterator = createIterator(name, kInternalIterator, keyIndex, valueIndex);
       const properties = {
         keys: {
@@ -7546,7 +7546,7 @@ var require_util2 = __commonJS({
           enumerable: true,
           configurable: true,
           value: function keys() {
-            webidl.brandCheck(this, object);
+            webidl.brandCheck(this, object2);
             return makeIterator(this, "key");
           }
         },
@@ -7555,7 +7555,7 @@ var require_util2 = __commonJS({
           enumerable: true,
           configurable: true,
           value: function values() {
-            webidl.brandCheck(this, object);
+            webidl.brandCheck(this, object2);
             return makeIterator(this, "value");
           }
         },
@@ -7564,7 +7564,7 @@ var require_util2 = __commonJS({
           enumerable: true,
           configurable: true,
           value: function entries() {
-            webidl.brandCheck(this, object);
+            webidl.brandCheck(this, object2);
             return makeIterator(this, "key+value");
           }
         },
@@ -7573,7 +7573,7 @@ var require_util2 = __commonJS({
           enumerable: true,
           configurable: true,
           value: function forEach(callbackfn, thisArg = globalThis) {
-            webidl.brandCheck(this, object);
+            webidl.brandCheck(this, object2);
             webidl.argumentLengthCheck(arguments, 1, `${name}.forEach`);
             if (typeof callbackfn !== "function") {
               throw new TypeError(
@@ -7586,7 +7586,7 @@ var require_util2 = __commonJS({
           }
         }
       };
-      return Object.defineProperties(object.prototype, {
+      return Object.defineProperties(object2.prototype, {
         ...properties,
         [Symbol.iterator]: {
           writable: true,
@@ -7606,10 +7606,10 @@ var require_util2 = __commonJS({
         errorSteps(e);
       }
     }
-    function readableStreamClose(controller2) {
+    function readableStreamClose(controller) {
       try {
-        controller2.close();
-        controller2.byobRequest?.respond(0);
+        controller.close();
+        controller.byobRequest?.respond(0);
       } catch (err) {
         if (!err.message.includes("Controller is already closed") && !err.message.includes("ReadableStream is already closed")) {
           throw err;
@@ -7924,11 +7924,11 @@ var require_formdata = __commonJS({
       }
       append(name, value, filename = void 0) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.append";
-        webidl.argumentLengthCheck(arguments, 2, prefix);
+        const prefix2 = "FormData.append";
+        webidl.argumentLengthCheck(arguments, 2, prefix2);
         name = webidl.converters.USVString(name);
         if (arguments.length === 3 || webidl.is.Blob(value)) {
-          value = webidl.converters.Blob(value, prefix, "value");
+          value = webidl.converters.Blob(value, prefix2, "value");
           if (filename !== void 0) {
             filename = webidl.converters.USVString(filename);
           }
@@ -7940,15 +7940,15 @@ var require_formdata = __commonJS({
       }
       delete(name) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.delete";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "FormData.delete";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         name = webidl.converters.USVString(name);
         this.#state = this.#state.filter((entry) => entry.name !== name);
       }
       get(name) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.get";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "FormData.get";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         name = webidl.converters.USVString(name);
         const idx = this.#state.findIndex((entry) => entry.name === name);
         if (idx === -1) {
@@ -7958,25 +7958,25 @@ var require_formdata = __commonJS({
       }
       getAll(name) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.getAll";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "FormData.getAll";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         name = webidl.converters.USVString(name);
         return this.#state.filter((entry) => entry.name === name).map((entry) => entry.value);
       }
       has(name) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.has";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "FormData.has";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         name = webidl.converters.USVString(name);
         return this.#state.findIndex((entry) => entry.name === name) !== -1;
       }
       set(name, value, filename = void 0) {
         webidl.brandCheck(this, _FormData);
-        const prefix = "FormData.set";
-        webidl.argumentLengthCheck(arguments, 2, prefix);
+        const prefix2 = "FormData.set";
+        webidl.argumentLengthCheck(arguments, 2, prefix2);
         name = webidl.converters.USVString(name);
         if (arguments.length === 3 || webidl.is.Blob(value)) {
-          value = webidl.converters.Blob(value, prefix, "value");
+          value = webidl.converters.Blob(value, prefix2, "value");
           if (filename !== void 0) {
             filename = webidl.converters.USVString(filename);
           }
@@ -8401,9 +8401,9 @@ var require_promise = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise = new Promise((resolve3, reject) => {
-        res = resolve3;
-        rej = reject;
+      const promise = new Promise((resolve4, reject2) => {
+        res = resolve4;
+        rej = reject2;
       });
       return { promise, resolve: res, reject: rej };
     }
@@ -8445,19 +8445,19 @@ var require_body = __commonJS({
         stream.cancel("Response object has been garbage collected").catch(noop);
       }
     });
-    function extractBody(object, keepalive = false) {
+    function extractBody(object2, keepalive = false) {
       let stream = null;
-      let controller2 = null;
-      if (webidl.is.ReadableStream(object)) {
-        stream = object;
-      } else if (webidl.is.Blob(object)) {
-        stream = object.stream();
+      let controller = null;
+      if (webidl.is.ReadableStream(object2)) {
+        stream = object2;
+      } else if (webidl.is.Blob(object2)) {
+        stream = object2.stream();
       } else {
         stream = new ReadableStream({
           pull() {
           },
           start(c) {
-            controller2 = c;
+            controller = c;
           },
           cancel() {
           },
@@ -8469,17 +8469,17 @@ var require_body = __commonJS({
       let source = null;
       let length = null;
       let type = null;
-      if (typeof object === "string") {
-        source = object;
+      if (typeof object2 === "string") {
+        source = object2;
         type = "text/plain;charset=UTF-8";
-      } else if (webidl.is.URLSearchParams(object)) {
-        source = object.toString();
+      } else if (webidl.is.URLSearchParams(object2)) {
+        source = object2.toString();
         type = "application/x-www-form-urlencoded;charset=UTF-8";
-      } else if (webidl.is.BufferSource(object)) {
-        source = webidl.util.getCopyOfBytesHeldByBufferSource(object);
-      } else if (webidl.is.FormData(object)) {
+      } else if (webidl.is.BufferSource(object2)) {
+        source = webidl.util.getCopyOfBytesHeldByBufferSource(object2);
+      } else if (webidl.is.FormData(object2)) {
         const boundary = `----formdata-undici-0${`${random(1e11)}`.padStart(11, "0")}`;
-        const prefix = `--${boundary}\r
+        const prefix2 = `--${boundary}\r
 Content-Disposition: form-data`;
         const formdataEscape = (str) => str.replace(/\n/g, "%0A").replace(/\r/g, "%0D").replace(/"/g, "%22");
         const normalizeLinefeeds = (value) => value.replace(/\r?\n|\r/g, "\r\n");
@@ -8487,16 +8487,16 @@ Content-Disposition: form-data`;
         const rn = new Uint8Array([13, 10]);
         length = 0;
         let hasUnknownSizeValue = false;
-        for (const [name, value] of object) {
+        for (const [name, value] of object2) {
           if (typeof value === "string") {
-            const chunk2 = textEncoder.encode(prefix + `; name="${formdataEscape(normalizeLinefeeds(name))}"\r
+            const chunk2 = textEncoder.encode(prefix2 + `; name="${formdataEscape(normalizeLinefeeds(name))}"\r
 \r
 ${normalizeLinefeeds(value)}\r
 `);
             blobParts.push(chunk2);
             length += chunk2.byteLength;
           } else {
-            const chunk2 = textEncoder.encode(`${prefix}; name="${formdataEscape(normalizeLinefeeds(name))}"` + (value.name ? `; filename="${formdataEscape(value.name)}"` : "") + `\r
+            const chunk2 = textEncoder.encode(`${prefix2}; name="${formdataEscape(normalizeLinefeeds(name))}"` + (value.name ? `; filename="${formdataEscape(value.name)}"` : "") + `\r
 Content-Type: ${value.type || "application/octet-stream"}\r
 \r
 `);
@@ -8515,7 +8515,7 @@ Content-Type: ${value.type || "application/octet-stream"}\r
         if (hasUnknownSizeValue) {
           length = null;
         }
-        source = object;
+        source = object2;
         action = async function* () {
           for (const part of blobParts) {
             if (part.stream) {
@@ -8526,22 +8526,22 @@ Content-Type: ${value.type || "application/octet-stream"}\r
           }
         };
         type = `multipart/form-data; boundary=${boundary}`;
-      } else if (webidl.is.Blob(object)) {
-        source = object;
-        length = object.size;
-        if (object.type) {
-          type = object.type;
+      } else if (webidl.is.Blob(object2)) {
+        source = object2;
+        length = object2.size;
+        if (object2.type) {
+          type = object2.type;
         }
-      } else if (typeof object[Symbol.asyncIterator] === "function") {
+      } else if (typeof object2[Symbol.asyncIterator] === "function") {
         if (keepalive) {
           throw new TypeError("keepalive");
         }
-        if (util.isDisturbed(object) || object.locked) {
+        if (util.isDisturbed(object2) || object2.locked) {
           throw new TypeError(
             "Response body object should not be disturbed or locked"
           );
         }
-        stream = webidl.is.ReadableStream(object) ? object : ReadableStreamFrom(object);
+        stream = webidl.is.ReadableStream(object2) ? object2 : ReadableStreamFrom(object2);
       }
       if (typeof source === "string" || isUint8Array(source)) {
         action = () => {
@@ -8558,24 +8558,24 @@ Content-Type: ${value.type || "application/octet-stream"}\r
             for await (const bytes of iterator) {
               if (isErrored(stream)) break;
               if (bytes.length) {
-                controller2.enqueue(new Uint8Array(bytes));
+                controller.enqueue(new Uint8Array(bytes));
               }
             }
           } else if (result?.length && !isErrored(stream)) {
-            controller2.enqueue(typeof result === "string" ? textEncoder.encode(result) : new Uint8Array(result));
+            controller.enqueue(typeof result === "string" ? textEncoder.encode(result) : new Uint8Array(result));
           }
-          queueMicrotask(() => readableStreamClose(controller2));
+          queueMicrotask(() => readableStreamClose(controller));
         })();
       }
       const body = { stream, source, length };
       return [body, type];
     }
-    function safelyExtractBody(object, keepalive = false) {
-      if (webidl.is.ReadableStream(object)) {
-        assert(!util.isDisturbed(object), "The body has already been consumed.");
-        assert(!object.locked, "The stream is locked.");
+    function safelyExtractBody(object2, keepalive = false) {
+      if (webidl.is.ReadableStream(object2)) {
+        assert(!util.isDisturbed(object2), "The body has already been consumed.");
+        assert(!object2.locked, "The stream is locked.");
       }
-      return extractBody(object, keepalive);
+      return extractBody(object2, keepalive);
     }
     function cloneBody(body) {
       const { 0: out1, 1: out2 } = body.stream.tee();
@@ -8647,14 +8647,14 @@ Content-Type: ${value.type || "application/octet-stream"}\r
     function mixinBody(prototype, getInternalState) {
       Object.assign(prototype.prototype, bodyMixinMethods(prototype, getInternalState));
     }
-    function consumeBody(object, convertBytesToJSValue, instance, getInternalState) {
+    function consumeBody(object2, convertBytesToJSValue, instance, getInternalState) {
       try {
-        webidl.brandCheck(object, instance);
+        webidl.brandCheck(object2, instance);
       } catch (e) {
         return Promise.reject(e);
       }
-      object = getInternalState(object);
-      if (bodyUnusable(object)) {
+      object2 = getInternalState(object2);
+      if (bodyUnusable(object2)) {
         return Promise.reject(new TypeError("Body is unusable: Body has already been read"));
       }
       const promise = createDeferredPromise();
@@ -8666,15 +8666,15 @@ Content-Type: ${value.type || "application/octet-stream"}\r
           errorSteps(e);
         }
       };
-      if (object.body == null) {
+      if (object2.body == null) {
         successSteps(Buffer.allocUnsafe(0));
         return promise.promise;
       }
-      fullyReadBody(object.body, successSteps, errorSteps);
+      fullyReadBody(object2.body, successSteps, errorSteps);
       return promise.promise;
     }
-    function bodyUnusable(object) {
-      const body = object.body;
+    function bodyUnusable(object2) {
+      const body = object2.body;
       return body != null && (body.stream.locked || util.isDisturbed(body.stream));
     }
     function bodyMimeType(requestOrResponse) {
@@ -8751,7 +8751,7 @@ var require_client_h1 = __commonJS({
       kHTTPContext,
       kClosed
     } = require_symbols();
-    var constants6 = require_constants3();
+    var constants7 = require_constants3();
     var EMPTY_BUF = Buffer.alloc(0);
     var FastBuffer = Buffer[Symbol.species];
     var removeAllListeners = util.removeAllListeners;
@@ -8886,7 +8886,7 @@ var require_client_h1 = __commonJS({
          */
       constructor(client, socket, { exports: exports2 }) {
         this.llhttp = exports2;
-        this.ptr = this.llhttp.llhttp_alloc(constants6.TYPE.RESPONSE);
+        this.ptr = this.llhttp.llhttp_alloc(constants7.TYPE.RESPONSE);
         this.client = client;
         this.socket = socket;
         this.timeout = null;
@@ -8982,11 +8982,11 @@ var require_client_h1 = __commonJS({
             currentParser = null;
             currentBufferRef = null;
           }
-          if (ret !== constants6.ERROR.OK) {
+          if (ret !== constants7.ERROR.OK) {
             const data = chunk.subarray(llhttp.llhttp_get_error_pos(this.ptr) - currentBufferPtr);
-            if (ret === constants6.ERROR.PAUSED_UPGRADE) {
+            if (ret === constants7.ERROR.PAUSED_UPGRADE) {
               this.onUpgrade(data);
-            } else if (ret === constants6.ERROR.PAUSED) {
+            } else if (ret === constants7.ERROR.PAUSED) {
               this.paused = true;
               socket.unshift(data);
             } else {
@@ -9009,10 +9009,10 @@ var require_client_h1 = __commonJS({
         } finally {
           currentParser = null;
         }
-        if (ret === constants6.ERROR.OK) {
+        if (ret === constants7.ERROR.OK) {
           return null;
         }
-        if (ret === constants6.ERROR.PAUSED || ret === constants6.ERROR.PAUSED_UPGRADE) {
+        if (ret === constants7.ERROR.PAUSED || ret === constants7.ERROR.PAUSED_UPGRADE) {
           this.paused = true;
           return null;
         }
@@ -9029,7 +9029,7 @@ var require_client_h1 = __commonJS({
           const len = new Uint8Array(llhttp.memory.buffer, ptr).indexOf(0);
           message = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
         }
-        return new HTTPParserError(message, constants6.ERROR[ret], data);
+        return new HTTPParserError(message, constants7.ERROR[ret], data);
       }
       destroy() {
         assert(currentParser === null);
@@ -9240,7 +9240,7 @@ var require_client_h1 = __commonJS({
           socket[kBlocking] = false;
           client[kResume]();
         }
-        return pause ? constants6.ERROR.PAUSED : 0;
+        return pause ? constants7.ERROR.PAUSED : 0;
       }
       /**
        * @param {Buffer} buf
@@ -9266,7 +9266,7 @@ var require_client_h1 = __commonJS({
         }
         this.bytesRead += buf.length;
         if (request.onData(buf) === false) {
-          return constants6.ERROR.PAUSED;
+          return constants7.ERROR.PAUSED;
         }
         return 0;
       }
@@ -9306,13 +9306,13 @@ var require_client_h1 = __commonJS({
         if (socket[kWriting]) {
           assert(client[kRunning] === 0);
           util.destroy(socket, new InformationalError("reset"));
-          return constants6.ERROR.PAUSED;
+          return constants7.ERROR.PAUSED;
         } else if (!shouldKeepAlive) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants6.ERROR.PAUSED;
+          return constants7.ERROR.PAUSED;
         } else if (socket[kReset] && client[kRunning] === 0) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants6.ERROR.PAUSED;
+          return constants7.ERROR.PAUSED;
         } else if (client[kPipelining] == null || client[kPipelining] === 1) {
           setImmediate(client[kResume]);
         } else {
@@ -9811,12 +9811,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve3, reject) => {
+      const waitForDrain = () => new Promise((resolve4, reject2) => {
         assert(callback === null);
         if (socket[kError]) {
-          reject(socket[kError]);
+          reject2(socket[kError]);
         } else {
-          callback = resolve3;
+          callback = resolve4;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -10700,12 +10700,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve3, reject) => {
+      const waitForDrain = () => new Promise((resolve4, reject2) => {
         assert(callback === null);
         if (socket[kError]) {
-          reject(socket[kError]);
+          reject2(socket[kError]);
         } else {
-          callback = resolve3;
+          callback = resolve4;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -11022,16 +11022,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       [kClose]() {
-        return new Promise((resolve3) => {
+        return new Promise((resolve4) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve3;
+            this[kClosedResolve] = resolve4;
           } else {
-            resolve3(null);
+            resolve4(null);
           }
         });
       }
       [kDestroy](err) {
-        return new Promise((resolve3) => {
+        return new Promise((resolve4) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests.length; i++) {
             const request = requests[i];
@@ -11044,7 +11044,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve3(null);
+            resolve4(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err, callback);
@@ -11451,8 +11451,8 @@ var require_pool_base = __commonJS({
           }
           return Promise.all(closeAll);
         } else {
-          return new Promise((resolve3) => {
-            this[kClosedResolve] = resolve3;
+          return new Promise((resolve4) => {
+            this[kClosedResolve] = resolve4;
           });
         }
       }
@@ -11693,8 +11693,8 @@ var require_balanced_pool = __commonJS({
           pool[kWeight] = Math.max(1, pool[kWeight] - this[kErrorPenalty]);
           this._updateBalancedPoolStats();
         });
-        pool.on("disconnect", (...args2) => {
-          const err = args2[2];
+        pool.on("disconnect", (...args) => {
+          const err = args[2];
           if (err && err.code === "UND_ERR_SOCKET") {
             pool[kWeight] = Math.max(1, pool[kWeight] - this[kErrorPenalty]);
             this._updateBalancedPoolStats();
@@ -12574,7 +12574,7 @@ var require_socks5_proxy_agent = __commonJS({
         const proxyHost = this[kProxyUrl].hostname;
         const proxyPort = parseInt(this[kProxyUrl].port) || 1080;
         debug("creating SOCKS5 connection to", proxyHost, proxyPort);
-        const socket = await new Promise((resolve3, reject) => {
+        const socket = await new Promise((resolve4, reject2) => {
           this[kConnector]({
             hostname: proxyHost,
             host: proxyHost,
@@ -12582,9 +12582,9 @@ var require_socks5_proxy_agent = __commonJS({
             protocol: this[kProxyProtocol]
           }, (err, socket2) => {
             if (err) {
-              reject(err);
+              reject2(err);
             } else {
-              resolve3(socket2);
+              resolve4(socket2);
             }
           });
         });
@@ -12594,43 +12594,43 @@ var require_socks5_proxy_agent = __commonJS({
           socket.destroy();
         });
         await socks5Client.handshake();
-        await new Promise((resolve3, reject) => {
+        await new Promise((resolve4, reject2) => {
           const timeout = setTimeout(() => {
-            reject(new Error("SOCKS5 authentication timeout"));
+            reject2(new Error("SOCKS5 authentication timeout"));
           }, 5e3);
           const onAuthenticated = () => {
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve3();
+            resolve4();
           };
           const onError = (err) => {
             clearTimeout(timeout);
             socks5Client.removeListener("authenticated", onAuthenticated);
-            reject(err);
+            reject2(err);
           };
           if (socks5Client.state === STATES.AUTHENTICATED) {
             clearTimeout(timeout);
-            resolve3();
+            resolve4();
           } else {
             socks5Client.once("authenticated", onAuthenticated);
             socks5Client.once("error", onError);
           }
         });
         await socks5Client.connect(targetHost, targetPort);
-        await new Promise((resolve3, reject) => {
+        await new Promise((resolve4, reject2) => {
           const timeout = setTimeout(() => {
-            reject(new Error("SOCKS5 connection timeout"));
+            reject2(new Error("SOCKS5 connection timeout"));
           }, 5e3);
           const onConnected = (info) => {
             debug("SOCKS5 tunnel established to", targetHost, targetPort, "via", info);
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve3();
+            resolve4();
           };
           const onError = (err) => {
             clearTimeout(timeout);
             socks5Client.removeListener("connected", onConnected);
-            reject(err);
+            reject2(err);
           };
           socks5Client.once("connected", onConnected);
           socks5Client.once("error", onError);
@@ -12668,9 +12668,9 @@ var require_socks5_proxy_agent = __commonJS({
                       socket,
                       servername: this[kRequestTls]?.servername || targetHost
                     });
-                    await new Promise((resolve3, reject) => {
-                      finalSocket.once("secureConnect", resolve3);
-                      finalSocket.once("error", reject);
+                    await new Promise((resolve4, reject2) => {
+                      finalSocket.once("secureConnect", resolve4);
+                      finalSocket.once("error", reject2);
                     });
                   }
                   callback(null, finalSocket);
@@ -13236,7 +13236,7 @@ var require_retry_handler = __commonJS({
         this.etag = null;
         this.controllerProxy = new RetryController();
       }
-      onResponseStartWithRetry(controller2, statusCode, headers, statusMessage, err) {
+      onResponseStartWithRetry(controller, statusCode, headers, statusMessage, err) {
         if (this.retryOpts.throwOnError) {
           if (this.retryOpts.statusCodes.includes(statusCode) === false) {
             if (this.headersSent) {
@@ -13266,13 +13266,13 @@ var require_retry_handler = __commonJS({
               this.checkpointResponseEnd(headers);
               this.handler.onResponseStart?.(this.controllerProxy, statusCode, headers, statusMessage);
             }
-            controller2.resume();
+            controller.resume();
             return;
           }
           this.error = err;
-          controller2.resume();
+          controller.resume();
         }
-        controller2.pause();
+        controller.pause();
         this.retryOpts.retry(
           err,
           {
@@ -13293,8 +13293,8 @@ var require_retry_handler = __commonJS({
           this.resume = this.end != null;
         }
       }
-      onRequestStart(controller2, context) {
-        this.controllerProxy.target = controller2;
+      onRequestStart(controller, context) {
+        this.controllerProxy.target = controller;
         if (!this.headersSent) {
           this.handler.onRequestStart?.(this.controllerProxy, context);
         }
@@ -13339,7 +13339,7 @@ var require_retry_handler = __commonJS({
         const retryTimeout = retryAfterHeader > 0 ? Math.min(retryAfterHeader, maxTimeout) : Math.min(minTimeout * timeoutFactor ** (counter - 1), maxTimeout);
         setTimeout(() => cb(null), retryTimeout);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         this.error = null;
         this.retryCount += 1;
         if (statusCode >= 300) {
@@ -13349,7 +13349,7 @@ var require_retry_handler = __commonJS({
               count: this.retryCount
             }
           });
-          this.onResponseStartWithRetry(controller2, statusCode, headers, statusMessage, err);
+          this.onResponseStartWithRetry(controller, statusCode, headers, statusMessage, err);
           return;
         }
         if (this.headersSent) {
@@ -13471,8 +13471,8 @@ var require_retry_handler = __commonJS({
           this.handler.onResponseError?.(this.controllerProxy, err);
         }
       }
-      onResponseError(controller2, err) {
-        if (controller2?.aborted || isDisturbed(this.opts.body) || this.headersSent && !this.resume) {
+      onResponseError(controller, err) {
+        if (controller?.aborted || isDisturbed(this.opts.body) || this.headersSent && !this.resume) {
           this.handler.onResponseError?.(this.controllerProxy, err);
           return;
         }
@@ -13802,7 +13802,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return Promise.resolve(null);
         }
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject2) => {
           if (this[kContentLength] && this[kContentLength] > limit || this[kBytesRead] > limit) {
             this.destroy(new AbortError());
           }
@@ -13814,13 +13814,13 @@ var require_readable = __commonJS({
             this.on("close", function() {
               signal.removeEventListener("abort", onAbort);
               if (signal.aborted) {
-                reject(signal.reason ?? new AbortError());
+                reject2(signal.reason ?? new AbortError());
               } else {
-                resolve3(null);
+                resolve4(null);
               }
             });
           } else {
-            this.on("close", resolve3);
+            this.on("close", resolve4);
           }
           this.on("error", noop).on("data", () => {
             if (this[kBytesRead] > limit) {
@@ -13848,23 +13848,23 @@ var require_readable = __commonJS({
     }
     function consume(stream, type) {
       assert(!stream[kConsume]);
-      return new Promise((resolve3, reject) => {
+      return new Promise((resolve4, reject2) => {
         if (isUnusable(stream)) {
           const rState = stream._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
-            stream.on("error", reject).on("close", () => {
-              reject(new TypeError("unusable"));
+            stream.on("error", reject2).on("close", () => {
+              reject2(new TypeError("unusable"));
             });
           } else {
-            reject(rState.errored ?? new TypeError("unusable"));
+            reject2(rState.errored ?? new TypeError("unusable"));
           }
         } else {
           queueMicrotask(() => {
             stream[kConsume] = {
               type,
               stream,
-              resolve: resolve3,
-              reject,
+              resolve: resolve4,
+              reject: reject2,
               length: 0,
               body: []
             };
@@ -13937,18 +13937,18 @@ var require_readable = __commonJS({
       return buffer;
     }
     function consumeEnd(consume2, encoding) {
-      const { type, body, resolve: resolve3, stream, length } = consume2;
+      const { type, body, resolve: resolve4, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve3(chunksDecode(body, length, encoding));
+          resolve4(chunksDecode(body, length, encoding));
         } else if (type === "json") {
-          resolve3(JSON.parse(chunksDecode(body, length, encoding)));
+          resolve4(JSON.parse(chunksDecode(body, length, encoding)));
         } else if (type === "arrayBuffer") {
-          resolve3(chunksConcat(body, length).buffer);
+          resolve4(chunksConcat(body, length).buffer);
         } else if (type === "blob") {
-          resolve3(new Blob(body, { type: stream[kContentType] }));
+          resolve4(new Blob(body, { type: stream[kContentType] }));
         } else if (type === "bytes") {
-          resolve3(chunksConcat(body, length));
+          resolve4(chunksConcat(body, length));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -14138,9 +14138,9 @@ var require_api_request = __commonJS({
     };
     function request(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject2) => {
           request.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject2(err) : resolve4(data);
           });
         });
       }
@@ -14352,9 +14352,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject2) => {
           stream.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject2(err) : resolve4(data);
           });
         });
       }
@@ -14642,9 +14642,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject2) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject2(err) : resolve4(data);
           });
         });
       }
@@ -14737,9 +14737,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject2) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject2(err) : resolve4(data);
           });
         });
       }
@@ -16012,8 +16012,8 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
-    var { writeFile: writeFile9, readFile: readFile21, mkdir: mkdir12 } = __require("node:fs/promises");
-    var { dirname: dirname5, resolve: resolve3 } = __require("node:path");
+    var { writeFile: writeFile9, readFile: readFile21, mkdir: mkdir13 } = __require("node:fs/promises");
+    var { dirname: dirname6, resolve: resolve4 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
     var { hashId, isUrlExcludedFactory, normalizeHeaders, createHeaderFilters } = require_snapshot_utils();
@@ -16214,7 +16214,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         try {
-          const data = await readFile21(resolve3(path), "utf8");
+          const data = await readFile21(resolve4(path), "utf8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -16243,8 +16243,8 @@ var require_snapshot_recorder = __commonJS({
         if (!path) {
           throw new InvalidArgumentError("Snapshot path is required");
         }
-        const resolvedPath = resolve3(path);
-        await mkdir12(dirname5(resolvedPath), { recursive: true });
+        const resolvedPath = resolve4(path);
+        await mkdir13(dirname6(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
@@ -16492,22 +16492,22 @@ var require_snapshot_agent = __commonJS({
         };
         const self = this;
         const recordingHandler = {
-          onRequestStart(controller2, context) {
-            return handler.onRequestStart(controller2, { ...context, history: this.history });
+          onRequestStart(controller, context) {
+            return handler.onRequestStart(controller, { ...context, history: this.history });
           },
-          onRequestUpgrade(controller2, statusCode, headers, socket) {
-            return handler.onRequestUpgrade(controller2, statusCode, headers, socket);
+          onRequestUpgrade(controller, statusCode, headers, socket) {
+            return handler.onRequestUpgrade(controller, statusCode, headers, socket);
           },
-          onResponseStart(controller2, statusCode, headers, statusMessage) {
+          onResponseStart(controller, statusCode, headers, statusMessage) {
             responseData.statusCode = statusCode;
             responseData.headers = headers;
-            return handler.onResponseStart(controller2, statusCode, headers, statusMessage);
+            return handler.onResponseStart(controller, statusCode, headers, statusMessage);
           },
-          onResponseData(controller2, chunk) {
+          onResponseData(controller, chunk) {
             responseData.body.push(chunk);
-            return handler.onResponseData(controller2, chunk);
+            return handler.onResponseData(controller, chunk);
           },
-          onResponseEnd(controller2, trailers) {
+          onResponseEnd(controller, trailers) {
             responseData.trailers = trailers;
             const responseBody = Buffer.concat(responseData.body);
             self[kSnapshotRecorder].record(opts, {
@@ -16515,7 +16515,7 @@ var require_snapshot_agent = __commonJS({
               headers: responseData.headers,
               body: responseBody,
               trailers: responseData.trailers
-            }).then(() => handler.onResponseEnd(controller2, trailers)).catch((error) => handler.onResponseError(controller2, error));
+            }).then(() => handler.onResponseEnd(controller, trailers)).catch((error) => handler.onResponseError(controller, error));
           }
         };
         const agent2 = this[kRealAgent];
@@ -16531,7 +16531,7 @@ var require_snapshot_agent = __commonJS({
       #replaySnapshot(snapshot, handler) {
         try {
           const { response } = snapshot;
-          const controller2 = {
+          const controller = {
             pause() {
             },
             resume() {
@@ -16543,11 +16543,11 @@ var require_snapshot_agent = __commonJS({
             aborted: false,
             paused: false
           };
-          handler.onRequestStart(controller2);
-          handler.onResponseStart(controller2, response.statusCode, response.headers);
+          handler.onRequestStart(controller);
+          handler.onResponseStart(controller, response.statusCode, response.headers);
           const body = Buffer.from(response.body, "base64");
-          handler.onResponseData(controller2, body);
-          handler.onResponseEnd(controller2, response.trailers);
+          handler.onResponseData(controller, body);
+          handler.onResponseEnd(controller, response.trailers);
         } catch (error) {
           handler.onError?.(error);
         }
@@ -16742,35 +16742,35 @@ var require_decorator_handler = __commonJS({
         }
         this.#handler = WrapHandler.wrap(handler);
       }
-      onRequestStart(...args2) {
-        this.#handler.onRequestStart?.(...args2);
+      onRequestStart(...args) {
+        this.#handler.onRequestStart?.(...args);
       }
-      onRequestUpgrade(...args2) {
+      onRequestUpgrade(...args) {
         assert(!this.#onCompleteCalled);
         assert(!this.#onErrorCalled);
-        return this.#handler.onRequestUpgrade?.(...args2);
+        return this.#handler.onRequestUpgrade?.(...args);
       }
-      onResponseStart(...args2) {
+      onResponseStart(...args) {
         assert(!this.#onCompleteCalled);
         assert(!this.#onErrorCalled);
         assert(!this.#onResponseStartCalled);
         this.#onResponseStartCalled = true;
-        return this.#handler.onResponseStart?.(...args2);
+        return this.#handler.onResponseStart?.(...args);
       }
-      onResponseData(...args2) {
+      onResponseData(...args) {
         assert(!this.#onCompleteCalled);
         assert(!this.#onErrorCalled);
-        return this.#handler.onResponseData?.(...args2);
+        return this.#handler.onResponseData?.(...args);
       }
-      onResponseEnd(...args2) {
+      onResponseEnd(...args) {
         assert(!this.#onCompleteCalled);
         assert(!this.#onErrorCalled);
         this.#onCompleteCalled = true;
-        return this.#handler.onResponseEnd?.(...args2);
+        return this.#handler.onResponseEnd?.(...args);
       }
-      onResponseError(...args2) {
+      onResponseError(...args) {
         this.#onErrorCalled = true;
-        return this.#handler.onResponseError?.(...args2);
+        return this.#handler.onResponseError?.(...args);
       }
       /**
        * @deprecated
@@ -16846,13 +16846,13 @@ var require_redirect_handler = __commonJS({
           this.opts.body = new BodyAsyncIterable(this.opts.body);
         }
       }
-      onRequestStart(controller2, context) {
-        this.handler.onRequestStart?.(controller2, { ...context, history: this.history });
+      onRequestStart(controller, context) {
+        this.handler.onRequestStart?.(controller, { ...context, history: this.history });
       }
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
-        this.handler.onRequestUpgrade?.(controller2, statusCode, headers, socket);
+      onRequestUpgrade(controller, statusCode, headers, socket) {
+        this.handler.onRequestUpgrade?.(controller, statusCode, headers, socket);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         if (this.opts.throwOnMaxRedirect && this.history.length >= this.maxRedirections) {
           throw new Error("max redirects");
         }
@@ -16875,7 +16875,7 @@ var require_redirect_handler = __commonJS({
           this.history.push(new URL(this.opts.path, this.opts.origin));
         }
         if (!this.location) {
-          this.handler.onResponseStart?.(controller2, statusCode, headers, statusMessage);
+          this.handler.onResponseStart?.(controller, statusCode, headers, statusMessage);
           return;
         }
         this.history[kRedirectCacheControl].push(headers["cache-control"]);
@@ -16892,21 +16892,21 @@ var require_redirect_handler = __commonJS({
         this.opts.origin = origin;
         this.opts.query = null;
       }
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.location) {
         } else {
-          this.handler.onResponseData?.(controller2, chunk);
+          this.handler.onResponseData?.(controller, chunk);
         }
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.location) {
           this.dispatch(this.opts, this);
         } else {
-          this.handler.onResponseEnd(controller2, trailers);
+          this.handler.onResponseEnd(controller, trailers);
         }
       }
-      onResponseError(controller2, error) {
-        this.handler.onResponseError?.(controller2, error);
+      onResponseError(controller, error) {
+        this.handler.onResponseError?.(controller, error);
       }
     };
     function shouldRemoveHeader(header, removeContent, unknownOrigin) {
@@ -16986,32 +16986,32 @@ var require_response_error = __commonJS({
       #checkContentType(contentType) {
         return (this.#contentType ?? "").indexOf(contentType) === 0;
       }
-      onRequestStart(controller2, context) {
+      onRequestStart(controller, context) {
         this.#statusCode = 0;
         this.#contentType = null;
         this.#decoder = null;
         this.#headers = null;
         this.#body = "";
-        return super.onRequestStart(controller2, context);
+        return super.onRequestStart(controller, context);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         this.#statusCode = statusCode;
         this.#headers = headers;
         this.#contentType = headers["content-type"];
         if (this.#statusCode < 400) {
-          return super.onResponseStart(controller2, statusCode, headers, statusMessage);
+          return super.onResponseStart(controller, statusCode, headers, statusMessage);
         }
         if (this.#checkContentType("application/json") || this.#checkContentType("text/plain")) {
           this.#decoder = new TextDecoder("utf-8");
         }
       }
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.#statusCode < 400) {
-          return super.onResponseData(controller2, chunk);
+          return super.onResponseData(controller, chunk);
         }
         this.#body += this.#decoder?.decode(chunk, { stream: true }) ?? "";
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.#statusCode >= 400) {
           this.#body += this.#decoder?.decode(void 0, { stream: false }) ?? "";
           if (this.#checkContentType("application/json")) {
@@ -17031,13 +17031,13 @@ var require_response_error = __commonJS({
           } finally {
             Error.stackTraceLimit = stackTraceLimit;
           }
-          super.onResponseError(controller2, err);
+          super.onResponseError(controller, err);
         } else {
-          super.onResponseEnd(controller2, trailers);
+          super.onResponseEnd(controller, trailers);
         }
       }
-      onResponseError(controller2, err) {
-        super.onResponseError(controller2, err);
+      onResponseError(controller, err) {
+        super.onResponseError(controller, err);
       }
     };
     module.exports = () => {
@@ -17097,11 +17097,11 @@ var require_dump = __commonJS({
         this.aborted = true;
         this.reason = reason;
       }
-      onRequestStart(controller2, context) {
-        controller2.abort = this.#abort.bind(this);
-        return super.onRequestStart(controller2, context);
+      onRequestStart(controller, context) {
+        controller.abort = this.#abort.bind(this);
+        return super.onRequestStart(controller, context);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         const contentLength = headers["content-length"];
         if (contentLength != null && contentLength > this.#maxSize) {
           throw new RequestAbortedError(
@@ -17111,12 +17111,12 @@ var require_dump = __commonJS({
         if (this.aborted === true) {
           return true;
         }
-        return super.onResponseStart(controller2, statusCode, headers, statusMessage);
+        return super.onResponseStart(controller, statusCode, headers, statusMessage);
       }
-      onResponseError(controller2, err) {
-        super.onResponseError(controller2, this.aborted === true ? this.reason : err);
+      onResponseError(controller, err) {
+        super.onResponseError(controller, this.aborted === true ? this.reason : err);
       }
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         this.#size = this.#size + chunk.length;
         if (this.#size > this.#maxSize) {
           throw new RequestAbortedError(
@@ -17128,12 +17128,12 @@ var require_dump = __commonJS({
         }
         return true;
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.aborted === true) {
-          super.onResponseError(controller2, this.reason);
+          super.onResponseError(controller, this.reason);
           return;
         }
-        super.onResponseEnd(controller2, this.#dumped ? {} : trailers);
+        super.onResponseEnd(controller, this.#dumped ? {} : trailers);
       }
     };
     function createDumpInterceptor({ maxSize: defaultMaxSize } = {
@@ -17431,20 +17431,20 @@ var require_dns = __commonJS({
         return ip;
       }
       setRecords(origin, addresses) {
-        const timestamp = Date.now();
+        const timestamp2 = Date.now();
         const records = { records: { 4: null, 6: null } };
         let minTTL = this.#maxTTL;
-        for (const record of addresses) {
-          record.timestamp = timestamp;
-          if (typeof record.ttl === "number") {
-            record.ttl = Math.min(record.ttl, this.#maxTTL);
-            minTTL = Math.min(minTTL, record.ttl);
+        for (const record2 of addresses) {
+          record2.timestamp = timestamp2;
+          if (typeof record2.ttl === "number") {
+            record2.ttl = Math.min(record2.ttl, this.#maxTTL);
+            minTTL = Math.min(minTTL, record2.ttl);
           } else {
-            record.ttl = this.#maxTTL;
+            record2.ttl = this.#maxTTL;
           }
-          const familyRecords = records.records[record.family] ?? { ips: [] };
-          familyRecords.ips.push(record);
-          records.records[record.family] = familyRecords;
+          const familyRecords = records.records[record2.family] ?? { ips: [] };
+          familyRecords.ips.push(record2);
+          records.records[record2.family] = familyRecords;
         }
         this.storage.set(origin.hostname, records, { ttl: minTTL });
       }
@@ -17471,20 +17471,20 @@ var require_dns = __commonJS({
         this.#state = state;
         this.#dispatch = dispatch;
       }
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         switch (err.code) {
           case "ETIMEDOUT":
           case "ECONNREFUSED": {
             if (this.#state.dualStack) {
               if (!this.#firstTry) {
-                super.onResponseError(controller2, err);
+                super.onResponseError(controller, err);
                 return;
               }
               this.#firstTry = false;
               const otherFamily = this.#newOrigin.hostname[0] === "[" ? 4 : 6;
               const ip = this.#state.pickFamily(this.#origin, otherFamily);
               if (ip == null) {
-                super.onResponseError(controller2, err);
+                super.onResponseError(controller, err);
                 return;
               }
               let port;
@@ -17503,15 +17503,15 @@ var require_dns = __commonJS({
               this.#dispatch(dispatchOpts, this);
               return;
             }
-            super.onResponseError(controller2, err);
+            super.onResponseError(controller, err);
             break;
           }
           case "ENOTFOUND":
             this.#state.deleteRecords(this.#origin);
-            super.onResponseError(controller2, err);
+            super.onResponseError(controller, err);
             break;
           default:
-            super.onResponseError(controller2, err);
+            super.onResponseError(controller, err);
             break;
         }
       }
@@ -18733,14 +18733,14 @@ var require_cache_handler = __commonJS({
         this.#cacheKey = cacheKey;
         this.#handler = handler;
       }
-      onRequestStart(controller2, context) {
+      onRequestStart(controller, context) {
         this.#writeStream?.destroy();
         this.#writeStream = void 0;
         this.#history = context?.history;
-        this.#handler.onRequestStart?.(controller2, context);
+        this.#handler.onRequestStart?.(controller, context);
       }
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
-        this.#handler.onRequestUpgrade?.(controller2, statusCode, headers, socket);
+      onRequestUpgrade(controller, statusCode, headers, socket) {
+        this.#handler.onRequestUpgrade?.(controller, statusCode, headers, socket);
       }
       /**
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
@@ -18748,9 +18748,9 @@ var require_cache_handler = __commonJS({
        * @param {import('../../types/header.d.ts').IncomingHttpHeaders} resHeaders
        * @param {string} statusMessage
        */
-      onResponseStart(controller2, statusCode, resHeaders, statusMessage) {
+      onResponseStart(controller, statusCode, resHeaders, statusMessage) {
         const downstreamOnHeaders = () => this.#handler.onResponseStart?.(
-          controller2,
+          controller,
           statusCode,
           resHeaders,
           statusMessage
@@ -18860,7 +18860,7 @@ var require_cache_handler = __commonJS({
               const streamCachedBody = () => {
                 for (const chunk of bodyIterator) {
                   const full = this.#writeStream.write(chunk) === false;
-                  this.#handler.onResponseData?.(controller2, chunk);
+                  this.#handler.onResponseData?.(controller, chunk);
                   if (full) {
                     break;
                   }
@@ -18880,7 +18880,7 @@ var require_cache_handler = __commonJS({
             } else if (typeof cachedValue.body.on === "function") {
               cachedValue.body.on("data", (chunk) => {
                 this.#writeStream.write(chunk);
-                this.#handler.onResponseData?.(controller2, chunk);
+                this.#handler.onResponseData?.(controller, chunk);
               }).on("end", () => {
                 this.#writeStream.end();
               }).on("error", () => {
@@ -18911,32 +18911,32 @@ var require_cache_handler = __commonJS({
           if (!this.#writeStream) {
             return downstreamOnHeaders();
           }
-          this.#writeStream.on("drain", () => controller2.resume()).on("error", function() {
+          this.#writeStream.on("drain", () => controller.resume()).on("error", function() {
             handler.#writeStream = void 0;
             handler.#store.delete(handler.#cacheKey);
           }).on("close", function() {
             if (handler.#writeStream === this) {
               handler.#writeStream = void 0;
             }
-            controller2.resume();
+            controller.resume();
           });
           downstreamOnHeaders();
         }
       }
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.#writeStream?.write(chunk) === false) {
-          controller2.pause();
+          controller.pause();
         }
-        this.#handler.onResponseData?.(controller2, chunk);
+        this.#handler.onResponseData?.(controller, chunk);
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         this.#writeStream?.end();
-        this.#handler.onResponseEnd?.(controller2, trailers);
+        this.#handler.onResponseEnd?.(controller, trailers);
       }
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         this.#writeStream?.destroy(err);
         this.#writeStream = void 0;
-        this.#handler.onResponseError?.(controller2, err);
+        this.#handler.onResponseError?.(controller, err);
       }
     };
     function deleteCachedValue(store, cacheKey) {
@@ -19374,10 +19374,10 @@ var require_cache_revalidation_handler = __commonJS({
         this.#successful = false;
         this.#context = context;
       }
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
-        this.#handler.onRequestUpgrade?.(controller2, statusCode, headers, socket);
+      onRequestUpgrade(controller, statusCode, headers, socket) {
+        this.#handler.onRequestUpgrade?.(controller, statusCode, headers, socket);
       }
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         assert(this.#callback != null);
         this.#successful = statusCode === 304 || this.#allowErrorStatusCodes && statusCode >= 500 && statusCode <= 504;
         this.#callback(this.#successful, this.#context, statusCode, headers);
@@ -19385,27 +19385,27 @@ var require_cache_revalidation_handler = __commonJS({
         if (this.#successful) {
           return true;
         }
-        this.#handler.onRequestStart?.(controller2, this.#context);
+        this.#handler.onRequestStart?.(controller, this.#context);
         this.#handler.onResponseStart?.(
-          controller2,
+          controller,
           statusCode,
           headers,
           statusMessage
         );
       }
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.#successful) {
           return;
         }
-        return this.#handler.onResponseData?.(controller2, chunk);
+        return this.#handler.onResponseData?.(controller, chunk);
       }
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.#successful) {
           return;
         }
-        this.#handler.onResponseEnd?.(controller2, trailers);
+        this.#handler.onResponseEnd?.(controller, trailers);
       }
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         if (this.#successful) {
           return;
         }
@@ -19414,7 +19414,7 @@ var require_cache_revalidation_handler = __commonJS({
           this.#callback = null;
         }
         if (typeof this.#handler.onResponseError === "function") {
-          this.#handler.onResponseError(controller2, err);
+          this.#handler.onResponseError(controller, err);
         } else {
           throw err;
         }
@@ -19601,7 +19601,7 @@ var require_cache2 = __commonJS({
       const stream = util.isStream(result.body) ? result.body : Readable.from(result.body ?? []);
       assert(!stream.destroyed, "stream should not be destroyed");
       assert(!stream.readableDidRead, "stream should not be readableDidRead");
-      const controller2 = {
+      const controller = {
         resume() {
           stream.resume();
         },
@@ -19624,17 +19624,17 @@ var require_cache2 = __commonJS({
       stream.on("error", function(err) {
         if (!this.readableEnded) {
           if (typeof handler.onResponseError === "function") {
-            handler.onResponseError(controller2, err);
+            handler.onResponseError(controller, err);
           } else {
             throw err;
           }
         }
       }).on("close", function() {
         if (!this.errored) {
-          handler.onResponseEnd?.(controller2, {});
+          handler.onResponseEnd?.(controller, {});
         }
       });
-      handler.onRequestStart?.(controller2, context);
+      handler.onRequestStart?.(controller, context);
       if (stream.destroyed) {
         return;
       }
@@ -19642,12 +19642,12 @@ var require_cache2 = __commonJS({
       if (isStale2) {
         headers.warning = '110 - "response is stale"';
       }
-      handler.onResponseStart?.(controller2, result.statusCode, headers, result.statusMessage);
+      handler.onResponseStart?.(controller, result.statusCode, headers, result.statusMessage);
       if (opts.method === "HEAD") {
         stream.destroy();
       } else {
         stream.on("data", function(chunk) {
-          handler.onResponseData?.(controller2, chunk);
+          handler.onResponseData?.(controller, chunk);
         });
       }
     }
@@ -20196,11 +20196,11 @@ var require_decompress = __commonJS({
         this.#decompressors.length = 0;
         this.#finalDecompressor = void 0;
       }
-      onRequestStart(controller2, context) {
-        this.#controller.target = controller2;
+      onRequestStart(controller, context) {
+        this.#controller.target = controller;
         return super.onRequestStart(this.#controller, context);
       }
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
+      onRequestUpgrade(controller, statusCode, headers, socket) {
         return super.onRequestUpgrade(this.#controller, statusCode, headers, socket);
       }
       /**
@@ -20210,7 +20210,7 @@ var require_decompress = __commonJS({
        * @param {string} statusMessage
        * @returns {void}
        */
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         const contentEncoding = headers["content-encoding"];
         if (this.#shouldSkipDecompression(contentEncoding, statusCode)) {
           return super.onResponseStart(this.#controller, statusCode, headers, statusMessage);
@@ -20258,7 +20258,7 @@ var require_decompress = __commonJS({
        * @param {Buffer} chunk
        * @returns {void}
        */
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.#decompressors.length > 0) {
           if (!this.#decompressors[0].write(chunk)) {
             this.#inputBackpressured = true;
@@ -20273,7 +20273,7 @@ var require_decompress = __commonJS({
        * @param {Record<string, string | string[]> | undefined} trailers
        * @returns {void}
        */
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.#decompressors.length > 0) {
           this.#inputEnded = true;
           this.#trailers = trailers;
@@ -20287,7 +20287,7 @@ var require_decompress = __commonJS({
        * @param {Error} err
        * @returns {void}
        */
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         if (this.#terminated) {
           return;
         }
@@ -20439,8 +20439,8 @@ var require_deduplication_handler = __commonJS({
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
        * @param {any} context
        */
-      onRequestStart(controller2, context) {
-        this.#controller = controller2;
+      onRequestStart(controller, context) {
+        this.#controller = controller;
         if (!this.#requestStarted) {
           this.#requestStarted = true;
           this.#context = context;
@@ -20456,7 +20456,7 @@ var require_deduplication_handler = __commonJS({
           }
           this.#pruneDoneWaitingHandlers();
         }
-        this.#primaryHandler.onRequestStart?.(controller2, context);
+        this.#primaryHandler.onRequestStart?.(controller, context);
       }
       /**
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
@@ -20464,8 +20464,8 @@ var require_deduplication_handler = __commonJS({
        * @param {import('../../types/header.d.ts').IncomingHttpHeaders} headers
        * @param {Socket} socket
        */
-      onRequestUpgrade(controller2, statusCode, headers, socket) {
-        this.#primaryHandler.onRequestUpgrade?.(controller2, statusCode, headers, socket);
+      onRequestUpgrade(controller, statusCode, headers, socket) {
+        this.#primaryHandler.onRequestUpgrade?.(controller, statusCode, headers, socket);
       }
       /**
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
@@ -20473,12 +20473,12 @@ var require_deduplication_handler = __commonJS({
        * @param {Record<string, string | string[]>} headers
        * @param {string} statusMessage
        */
-      onResponseStart(controller2, statusCode, headers, statusMessage) {
+      onResponseStart(controller, statusCode, headers, statusMessage) {
         this.#responseStarted = true;
         this.#statusCode = statusCode;
         this.#headers = headers;
         this.#statusMessage = statusMessage;
-        this.#primaryHandler.onResponseStart?.(controller2, statusCode, headers, statusMessage);
+        this.#primaryHandler.onResponseStart?.(controller, statusCode, headers, statusMessage);
         for (const waitingHandler of this.#waitingHandlers) {
           const { handler, controller: waitingController } = waitingHandler;
           if (waitingHandler.done || waitingController.aborted) {
@@ -20504,12 +20504,12 @@ var require_deduplication_handler = __commonJS({
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
        * @param {Buffer} chunk
        */
-      onResponseData(controller2, chunk) {
+      onResponseData(controller, chunk) {
         if (this.#aborted || this.#completed) {
           return;
         }
         this.#responseDataStarted = true;
-        this.#primaryHandler.onResponseData?.(controller2, chunk);
+        this.#primaryHandler.onResponseData?.(controller, chunk);
         for (const waitingHandler of this.#waitingHandlers) {
           const { handler, controller: waitingController } = waitingHandler;
           if (waitingHandler.done || waitingController.aborted) {
@@ -20536,12 +20536,12 @@ var require_deduplication_handler = __commonJS({
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
        * @param {object} trailers
        */
-      onResponseEnd(controller2, trailers) {
+      onResponseEnd(controller, trailers) {
         if (this.#aborted || this.#completed) {
           return;
         }
         this.#completed = true;
-        this.#primaryHandler.onResponseEnd?.(controller2, trailers);
+        this.#primaryHandler.onResponseEnd?.(controller, trailers);
         for (const waitingHandler of this.#waitingHandlers) {
           if (waitingHandler.done || waitingHandler.controller.aborted) {
             waitingHandler.done = true;
@@ -20569,13 +20569,13 @@ var require_deduplication_handler = __commonJS({
        * @param {import('../../types/dispatcher.d.ts').default.DispatchController} controller
        * @param {Error} err
        */
-      onResponseError(controller2, err) {
+      onResponseError(controller, err) {
         if (this.#completed) {
           return;
         }
         this.#aborted = true;
         this.#completed = true;
-        this.#primaryHandler.onResponseError?.(controller2, err);
+        this.#primaryHandler.onResponseError?.(controller, err);
         for (const waitingHandler of this.#waitingHandlers) {
           this.#errorWaitingHandler(waitingHandler, err);
         }
@@ -20666,15 +20666,15 @@ var require_deduplication_handler = __commonJS({
        * @param {WaitingHandler} waitingHandler
        */
       #flushWaitingHandler(waitingHandler) {
-        const { handler, controller: controller2 } = waitingHandler;
-        while (!waitingHandler.done && !controller2.aborted && !controller2.paused && waitingHandler.bufferedChunks.length > 0) {
+        const { handler, controller } = waitingHandler;
+        while (!waitingHandler.done && !controller.aborted && !controller.paused && waitingHandler.bufferedChunks.length > 0) {
           const bufferedChunk = waitingHandler.bufferedChunks.shift();
           waitingHandler.bufferedBytes -= bufferedChunk.length;
           try {
-            handler.onResponseData?.(controller2, bufferedChunk);
+            handler.onResponseData?.(controller, bufferedChunk);
           } catch {
           }
-          if (controller2.aborted) {
+          if (controller.aborted) {
             waitingHandler.done = true;
             waitingHandler.pendingTrailers = null;
             waitingHandler.bufferedChunks = [];
@@ -21182,10 +21182,10 @@ var require_headers = __commonJS({
       while (j > i && isHTTPWhiteSpaceCharCode(potentialValue.charCodeAt(i))) ++i;
       return i === 0 && j === potentialValue.length ? potentialValue : potentialValue.substring(i, j);
     }
-    function fill(headers, object) {
-      if (Array.isArray(object)) {
-        for (let i = 0; i < object.length; ++i) {
-          const header = object[i];
+    function fill(headers, object2) {
+      if (Array.isArray(object2)) {
+        for (let i = 0; i < object2.length; ++i) {
+          const header = object2[i];
           if (header.length !== 2) {
             throw webidl.errors.exception({
               header: "Headers constructor",
@@ -21194,10 +21194,10 @@ var require_headers = __commonJS({
           }
           appendHeader(headers, header[0], header[1]);
         }
-      } else if (typeof object === "object" && object !== null) {
-        const keys = Object.keys(object);
+      } else if (typeof object2 === "object" && object2 !== null) {
+        const keys = Object.keys(object2);
         for (let i = 0; i < keys.length; ++i) {
-          appendHeader(headers, keys[i], object[keys[i]]);
+          appendHeader(headers, keys[i], object2[keys[i]]);
         }
       } else {
         throw webidl.errors.conversionFailed({
@@ -21449,17 +21449,17 @@ var require_headers = __commonJS({
       append(name, value) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 2, "Headers.append");
-        const prefix = "Headers.append";
-        name = webidl.converters.ByteString(name, prefix, "name");
-        value = webidl.converters.ByteString(value, prefix, "value");
+        const prefix2 = "Headers.append";
+        name = webidl.converters.ByteString(name, prefix2, "name");
+        value = webidl.converters.ByteString(value, prefix2, "value");
         return appendHeader(this, name, value);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-delete
       delete(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.delete");
-        const prefix = "Headers.delete";
-        name = webidl.converters.ByteString(name, prefix, "name");
+        const prefix2 = "Headers.delete";
+        name = webidl.converters.ByteString(name, prefix2, "name");
         if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
             prefix: "Headers.delete",
@@ -21479,11 +21479,11 @@ var require_headers = __commonJS({
       get(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.get");
-        const prefix = "Headers.get";
-        name = webidl.converters.ByteString(name, prefix, "name");
+        const prefix2 = "Headers.get";
+        name = webidl.converters.ByteString(name, prefix2, "name");
         if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
-            prefix,
+            prefix: prefix2,
             value: name,
             type: "header name"
           });
@@ -21494,11 +21494,11 @@ var require_headers = __commonJS({
       has(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.has");
-        const prefix = "Headers.has";
-        name = webidl.converters.ByteString(name, prefix, "name");
+        const prefix2 = "Headers.has";
+        name = webidl.converters.ByteString(name, prefix2, "name");
         if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
-            prefix,
+            prefix: prefix2,
             value: name,
             type: "header name"
           });
@@ -21509,19 +21509,19 @@ var require_headers = __commonJS({
       set(name, value) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 2, "Headers.set");
-        const prefix = "Headers.set";
-        name = webidl.converters.ByteString(name, prefix, "name");
-        value = webidl.converters.ByteString(value, prefix, "value");
+        const prefix2 = "Headers.set";
+        name = webidl.converters.ByteString(name, prefix2, "name");
+        value = webidl.converters.ByteString(value, prefix2, "value");
         value = headerValueNormalize(value);
         if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
-            prefix,
+            prefix: prefix2,
             value: name,
             type: "header name"
           });
         } else if (!isValidHeaderValue(value)) {
           throw webidl.errors.invalidArgument({
-            prefix,
+            prefix: prefix2,
             value,
             type: "header value"
           });
@@ -21585,7 +21585,7 @@ var require_headers = __commonJS({
         enumerable: false
       }
     });
-    webidl.converters.HeadersInit = function(V, prefix, argument) {
+    webidl.converters.HeadersInit = function(V, prefix2, argument) {
       if (webidl.util.Type(V) === webidl.util.Types.OBJECT) {
         const iterator = Reflect.get(V, Symbol.iterator);
         if (!util.types.isProxy(V) && iterator === Headers.prototype.entries) {
@@ -21595,9 +21595,9 @@ var require_headers = __commonJS({
           }
         }
         if (typeof iterator === "function") {
-          return webidl.converters["sequence<sequence<ByteString>>"](V, prefix, argument, iterator.bind(V));
+          return webidl.converters["sequence<sequence<ByteString>>"](V, prefix2, argument, iterator.bind(V));
         }
-        return webidl.converters["record<ByteString, ByteString>"](V, prefix, argument);
+        return webidl.converters["record<ByteString, ByteString>"](V, prefix2, argument);
       }
       throw webidl.errors.conversionFailed({
         prefix: "Headers constructor",
@@ -21983,9 +21983,9 @@ var require_response = __commonJS({
       }
       return response;
     }
-    webidl.converters.XMLHttpRequestBodyInit = function(V, prefix, name) {
+    webidl.converters.XMLHttpRequestBodyInit = function(V, prefix2, name) {
       if (typeof V === "string") {
-        return webidl.converters.USVString(V, prefix, name);
+        return webidl.converters.USVString(V, prefix2, name);
       }
       if (webidl.is.Blob(V)) {
         return V;
@@ -21999,16 +21999,16 @@ var require_response = __commonJS({
       if (webidl.is.URLSearchParams(V)) {
         return V;
       }
-      return webidl.converters.DOMString(V, prefix, name);
+      return webidl.converters.DOMString(V, prefix2, name);
     };
-    webidl.converters.BodyInit = function(V, prefix, argument) {
+    webidl.converters.BodyInit = function(V, prefix2, argument) {
       if (webidl.is.ReadableStream(V)) {
         return V;
       }
       if (V?.[Symbol.asyncIterator]) {
         return V;
       }
-      return webidl.converters.XMLHttpRequestBodyInit(V, prefix, argument);
+      return webidl.converters.XMLHttpRequestBodyInit(V, prefix2, argument);
     };
     webidl.converters.ResponseInit = webidl.dictionaryConverter([
       {
@@ -22120,8 +22120,8 @@ var require_request2 = __commonJS({
         if (input === kConstruct) {
           return;
         }
-        const prefix = "Request constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "Request constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         input = webidl.converters.RequestInfo(input);
         init = webidl.converters.RequestInit(init);
         let request = null;
@@ -22832,8 +22832,8 @@ var require_subresource_integrity = __commonJS({
       if (parsedMetadata.length === 0) {
         return true;
       }
-      const metadata = getStrongestMetadata(parsedMetadata);
-      for (const item of metadata) {
+      const metadata2 = getStrongestMetadata(parsedMetadata);
+      for (const item of metadata2) {
         const algorithm = item.alg;
         const expectedValue = item.val;
         const actualValue = applyAlgorithmToBytes(algorithm, bytes);
@@ -22872,9 +22872,9 @@ var require_subresource_integrity = __commonJS({
       }
       return result;
     }
-    function parseMetadata(metadata) {
+    function parseMetadata(metadata2) {
       const result = [];
-      for (const item of metadata.split(" ")) {
+      for (const item of metadata2.split(" ")) {
         const expressionAndOptions = item.split("?", 1);
         const algorithmExpression = expressionAndOptions[0];
         let base64Value = "";
@@ -22886,12 +22886,12 @@ var require_subresource_integrity = __commonJS({
         if (algorithmAndValue[1]) {
           base64Value = algorithmAndValue[1];
         }
-        const metadata2 = {
+        const metadata3 = {
           // Possible spec bug?
           alg: asciiLowercase(algorithm),
           val: base64Value
         };
-        result.push(metadata2);
+        result.push(metadata3);
       }
       return result;
     }
@@ -23062,15 +23062,15 @@ var require_fetch = __commonJS({
       }
       let responseObject = null;
       let locallyAborted = false;
-      let controller2 = null;
+      let controller = null;
       addAbortListener(
         requestObject.signal,
         () => {
           locallyAborted = true;
-          assert(controller2 != null);
-          controller2.abort(requestObject.signal.reason);
+          assert(controller != null);
+          controller.abort(requestObject.signal.reason);
           const realResponse = responseObject?.deref();
-          abortFetch(p, request, realResponse, requestObject.signal.reason, controller2.controller);
+          abortFetch(p, request, realResponse, requestObject.signal.reason, controller.controller);
         }
       );
       const processResponse = (response) => {
@@ -23078,7 +23078,7 @@ var require_fetch = __commonJS({
           return;
         }
         if (response.aborted) {
-          abortFetch(p, request, responseObject, controller2.serializedAbortReason, controller2.controller);
+          abortFetch(p, request, responseObject, controller.serializedAbortReason, controller.controller);
           return;
         }
         if (response.type === "error") {
@@ -23089,7 +23089,7 @@ var require_fetch = __commonJS({
         p.resolve(responseObject.deref());
         p = null;
       };
-      controller2 = fetching({
+      controller = fetching({
         request,
         processResponseEndOfBody: handleFetchDone,
         processResponse,
@@ -23137,7 +23137,7 @@ var require_fetch = __commonJS({
       );
     }
     var markResourceTiming = performance.markResourceTiming;
-    function abortFetch(p, request, responseObject, error, controller2) {
+    function abortFetch(p, request, responseObject, error, controller) {
       if (p) {
         p.reject(error);
       }
@@ -23154,7 +23154,7 @@ var require_fetch = __commonJS({
       }
       const response = getResponseState(responseObject);
       if (response.body?.stream != null && isReadable(response.body.stream)) {
-        controller2.error(error);
+        controller.error(error);
       }
     }
     function fetching({
@@ -23817,8 +23817,8 @@ var require_fetch = __commonJS({
       };
       const stream = new ReadableStream(
         {
-          start(controller2) {
-            fetchParams.controller.controller = controller2;
+          start(controller) {
+            fetchParams.controller.controller = controller;
           },
           pull: pullAlgorithm,
           cancel: cancelAlgorithm,
@@ -23893,7 +23893,7 @@ var require_fetch = __commonJS({
         const agent2 = fetchParams.controller.dispatcher;
         const path = url.pathname + url.search;
         const hasTrailingQuestionMark = url.search.length === 0 && url.href[url.href.length - url.hash.length - 1] === "?";
-        return new Promise((resolve3, reject) => agent2.dispatch(
+        return new Promise((resolve4, reject2) => agent2.dispatch(
           {
             path: hasTrailingQuestionMark ? `${path}?` : path,
             origin: url.origin,
@@ -23981,7 +23981,7 @@ var require_fetch = __commonJS({
               }
               this.body = new Readable({ read: resume });
               const onError = this.onError.bind(this);
-              resolve3({
+              resolve4({
                 status,
                 statusText,
                 headersList,
@@ -24014,7 +24014,7 @@ var require_fetch = __commonJS({
               }
               this.body?.destroy(error);
               fetchParams.controller.terminate(error);
-              reject(error);
+              reject2(error);
             },
             onRequestUpgrade(_controller, status, headers, socket) {
               if (socket.session != null && status !== 200 || socket.session == null && status !== 101) {
@@ -24034,7 +24034,7 @@ var require_fetch = __commonJS({
                   headersList.append(headerName, String(value), true);
                 }
               }
-              resolve3({
+              resolve4({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -24058,7 +24058,7 @@ var require_fetch = __commonJS({
                   headersList.append(nameStr, value.toString("latin1"), true);
                 }
               }
-              resolve3({
+              resolve4({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -24138,10 +24138,10 @@ var require_cache3 = __commonJS({
       }
       async match(request, options = {}) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.match";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "Cache.match";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         request = webidl.converters.RequestInfo(request);
-        options = webidl.converters.CacheQueryOptions(options, prefix, "options");
+        options = webidl.converters.CacheQueryOptions(options, prefix2, "options");
         const p = this.#internalMatchAll(request, options, 1);
         if (p.length === 0) {
           return;
@@ -24150,15 +24150,15 @@ var require_cache3 = __commonJS({
       }
       async matchAll(request = void 0, options = {}) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.matchAll";
+        const prefix2 = "Cache.matchAll";
         if (request !== void 0) request = webidl.converters.RequestInfo(request);
-        options = webidl.converters.CacheQueryOptions(options, prefix, "options");
+        options = webidl.converters.CacheQueryOptions(options, prefix2, "options");
         return this.#internalMatchAll(request, options);
       }
       async add(request) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.add";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "Cache.add";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         request = webidl.converters.RequestInfo(request);
         const requests = [request];
         const responseArrayPromise = this.addAll(requests);
@@ -24166,14 +24166,14 @@ var require_cache3 = __commonJS({
       }
       async addAll(requests) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.addAll";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "Cache.addAll";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         const responsePromises = [];
         const requestList = [];
         for (let request of requests) {
           if (request === void 0) {
             throw webidl.errors.conversionFailed({
-              prefix,
+              prefix: prefix2,
               argument: "Argument 1",
               types: ["undefined is not allowed"]
             });
@@ -24185,7 +24185,7 @@ var require_cache3 = __commonJS({
           const r = getRequestState(request);
           if (!urlIsHttpHttpsScheme(r.url) || r.method !== "GET") {
             throw webidl.errors.exception({
-              header: prefix,
+              header: prefix2,
               message: "Expected http/s scheme when method is not GET."
             });
           }
@@ -24195,7 +24195,7 @@ var require_cache3 = __commonJS({
           const r = getRequestState(new Request(request));
           if (!urlIsHttpHttpsScheme(r.url)) {
             throw webidl.errors.exception({
-              header: prefix,
+              header: prefix2,
               message: "Expected http/s scheme."
             });
           }
@@ -24219,8 +24219,8 @@ var require_cache3 = __commonJS({
                       header: "Cache.addAll",
                       message: "invalid vary field value"
                     }));
-                    for (const controller2 of fetchControllers) {
-                      controller2.abort();
+                    for (const controller of fetchControllers) {
+                      controller.abort();
                     }
                     return;
                   }
@@ -24271,10 +24271,10 @@ var require_cache3 = __commonJS({
       }
       async put(request, response) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.put";
-        webidl.argumentLengthCheck(arguments, 2, prefix);
+        const prefix2 = "Cache.put";
+        webidl.argumentLengthCheck(arguments, 2, prefix2);
         request = webidl.converters.RequestInfo(request);
-        response = webidl.converters.Response(response, prefix, "response");
+        response = webidl.converters.Response(response, prefix2, "response");
         let innerRequest = null;
         if (webidl.is.Request(request)) {
           innerRequest = getRequestState(request);
@@ -24283,14 +24283,14 @@ var require_cache3 = __commonJS({
         }
         if (!urlIsHttpHttpsScheme(innerRequest.url) || innerRequest.method !== "GET") {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: "Expected an http/s scheme when method is not GET"
           });
         }
         const innerResponse = getResponseState(response);
         if (innerResponse.status === 206) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: "Got 206 status"
           });
         }
@@ -24299,7 +24299,7 @@ var require_cache3 = __commonJS({
           for (const fieldValue of fieldValues) {
             if (fieldValue === "*") {
               throw webidl.errors.exception({
-                header: prefix,
+                header: prefix2,
                 message: "Got * vary field value"
               });
             }
@@ -24307,7 +24307,7 @@ var require_cache3 = __commonJS({
         }
         if (innerResponse.body && (isDisturbed(innerResponse.body.stream) || innerResponse.body.stream.locked)) {
           throw webidl.errors.exception({
-            header: prefix,
+            header: prefix2,
             message: "Response body is locked or disturbed"
           });
         }
@@ -24352,10 +24352,10 @@ var require_cache3 = __commonJS({
       }
       async delete(request, options = {}) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.delete";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "Cache.delete";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         request = webidl.converters.RequestInfo(request);
-        options = webidl.converters.CacheQueryOptions(options, prefix, "options");
+        options = webidl.converters.CacheQueryOptions(options, prefix2, "options");
         let r = null;
         if (webidl.is.Request(request)) {
           r = getRequestState(request);
@@ -24398,9 +24398,9 @@ var require_cache3 = __commonJS({
        */
       async keys(request = void 0, options = {}) {
         webidl.brandCheck(this, _Cache);
-        const prefix = "Cache.keys";
+        const prefix2 = "Cache.keys";
         if (request !== void 0) request = webidl.converters.RequestInfo(request);
-        options = webidl.converters.CacheQueryOptions(options, prefix, "options");
+        options = webidl.converters.CacheQueryOptions(options, prefix2, "options");
         let r = null;
         if (request !== void 0) {
           if (webidl.is.Request(request)) {
@@ -24706,9 +24706,9 @@ var require_cachestorage = __commonJS({
        */
       async has(cacheName) {
         webidl.brandCheck(this, _CacheStorage);
-        const prefix = "CacheStorage.has";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        cacheName = webidl.converters.DOMString(cacheName, prefix, "cacheName");
+        const prefix2 = "CacheStorage.has";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        cacheName = webidl.converters.DOMString(cacheName, prefix2, "cacheName");
         return this.#caches.has(cacheName);
       }
       /**
@@ -24718,9 +24718,9 @@ var require_cachestorage = __commonJS({
        */
       async open(cacheName) {
         webidl.brandCheck(this, _CacheStorage);
-        const prefix = "CacheStorage.open";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        cacheName = webidl.converters.DOMString(cacheName, prefix, "cacheName");
+        const prefix2 = "CacheStorage.open";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        cacheName = webidl.converters.DOMString(cacheName, prefix2, "cacheName");
         if (this.#caches.has(cacheName)) {
           const cache2 = this.#caches.get(cacheName);
           return new Cache(kConstruct, cache2);
@@ -24736,9 +24736,9 @@ var require_cachestorage = __commonJS({
        */
       async delete(cacheName) {
         webidl.brandCheck(this, _CacheStorage);
-        const prefix = "CacheStorage.delete";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        cacheName = webidl.converters.DOMString(cacheName, prefix, "cacheName");
+        const prefix2 = "CacheStorage.delete";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        cacheName = webidl.converters.DOMString(cacheName, prefix2, "cacheName");
         return this.#caches.delete(cacheName);
       }
       /**
@@ -25155,9 +25155,9 @@ var require_cookies = __commonJS({
     }
     function deleteCookie(headers, name, attributes) {
       brandChecks(headers);
-      const prefix = "deleteCookie";
-      webidl.argumentLengthCheck(arguments, 2, prefix);
-      name = webidl.converters.DOMString(name, prefix, "name");
+      const prefix2 = "deleteCookie";
+      webidl.argumentLengthCheck(arguments, 2, prefix2);
+      name = webidl.converters.DOMString(name, prefix2, "name");
       attributes = webidl.converters.DeleteCookieAttributes(attributes);
       setCookie(headers, {
         name,
@@ -25280,10 +25280,10 @@ var require_events = __commonJS({
           webidl.util.markAsUncloneable(this);
           return;
         }
-        const prefix = "MessageEvent constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        type = webidl.converters.DOMString(type, prefix, "type");
-        eventInitDict = webidl.converters.MessageEventInit(eventInitDict, prefix, "eventInitDict");
+        const prefix2 = "MessageEvent constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        type = webidl.converters.DOMString(type, prefix2, "type");
+        eventInitDict = webidl.converters.MessageEventInit(eventInitDict, prefix2, "eventInitDict");
         super(type, eventInitDict);
         this.#eventInit = eventInitDict;
         webidl.util.markAsUncloneable(this);
@@ -25340,9 +25340,9 @@ var require_events = __commonJS({
     var CloseEvent = class _CloseEvent extends Event {
       #eventInit;
       constructor(type, eventInitDict = {}) {
-        const prefix = "CloseEvent constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        type = webidl.converters.DOMString(type, prefix, "type");
+        const prefix2 = "CloseEvent constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        type = webidl.converters.DOMString(type, prefix2, "type");
         eventInitDict = webidl.converters.CloseEventInit(eventInitDict);
         super(type, eventInitDict);
         this.#eventInit = eventInitDict;
@@ -25364,11 +25364,11 @@ var require_events = __commonJS({
     var ErrorEvent = class _ErrorEvent extends Event {
       #eventInit;
       constructor(type, eventInitDict) {
-        const prefix = "ErrorEvent constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "ErrorEvent constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         super(type, eventInitDict);
         webidl.util.markAsUncloneable(this);
-        type = webidl.converters.DOMString(type, prefix, "type");
+        type = webidl.converters.DOMString(type, prefix2, "type");
         eventInitDict = webidl.converters.ErrorEventInit(eventInitDict ?? {});
         this.#eventInit = eventInitDict;
       }
@@ -25912,7 +25912,7 @@ var require_connection = __commonJS({
       }
       const permessageDeflate = "permessage-deflate; client_max_window_bits";
       request.headersList.append("sec-websocket-extensions", permessageDeflate, true);
-      const controller2 = fetching({
+      const controller = fetching({
         request,
         useParallelQueue: true,
         dispatcher: options.dispatcher,
@@ -25973,17 +25973,17 @@ var require_connection = __commonJS({
           handler.onConnectionEstablished(response, extensions);
         }
       });
-      return controller2;
+      return controller;
     }
-    function closeWebSocketConnection(object, code, reason, validate = false) {
+    function closeWebSocketConnection(object2, code, reason, validate = false) {
       code ??= null;
       reason ??= "";
       if (validate) validateCloseCodeAndReason(code, reason);
-      if (isClosed(object.readyState) || isClosing(object.readyState)) {
-      } else if (!isEstablished(object.readyState)) {
-        failWebsocketConnection(object);
-        object.readyState = states.CLOSING;
-      } else if (!object.closeState.has(sentCloseFrameState.SENT) && !object.closeState.has(sentCloseFrameState.RECEIVED)) {
+      if (isClosed(object2.readyState) || isClosing(object2.readyState)) {
+      } else if (!isEstablished(object2.readyState)) {
+        failWebsocketConnection(object2);
+        object2.readyState = states.CLOSING;
+      } else if (!object2.closeState.has(sentCloseFrameState.SENT) && !object2.closeState.has(sentCloseFrameState.RECEIVED)) {
         const frame = new WebsocketFrameSend();
         if (reason.length !== 0 && code === null) {
           code = 1e3;
@@ -26001,11 +26001,11 @@ var require_connection = __commonJS({
         } else {
           frame.frameData = emptyBuffer;
         }
-        object.socket.write(frame.createFrame(opcodes.CLOSE));
-        object.closeState.add(sentCloseFrameState.SENT);
-        object.readyState = states.CLOSING;
+        object2.socket.write(frame.createFrame(opcodes.CLOSE));
+        object2.closeState.add(sentCloseFrameState.SENT);
+        object2.readyState = states.CLOSING;
       } else {
-        object.readyState = states.CLOSING;
+        object2.readyState = states.CLOSING;
       }
     }
     function failHandshake(handler, response, code, reason, cause) {
@@ -26671,9 +26671,9 @@ var require_websocket = __commonJS({
       constructor(url, protocols = []) {
         super();
         webidl.util.markAsUncloneable(this);
-        const prefix = "WebSocket constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        const options = webidl.converters["DOMString or sequence<DOMString> or WebSocketInit"](protocols, prefix, "options");
+        const prefix2 = "WebSocket constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        const options = webidl.converters["DOMString or sequence<DOMString> or WebSocketInit"](protocols, prefix2, "options");
         url = webidl.converters.USVString(url);
         protocols = options.protocols;
         const baseURL = environmentSettingsObject.settingsObject.baseUrl;
@@ -26706,9 +26706,9 @@ var require_websocket = __commonJS({
        */
       close(code = void 0, reason = void 0) {
         webidl.brandCheck(this, _WebSocket);
-        const prefix = "WebSocket.close";
+        const prefix2 = "WebSocket.close";
         if (code !== void 0) {
-          code = webidl.converters["unsigned short"](code, prefix, "code", webidl.attributes.Clamp);
+          code = webidl.converters["unsigned short"](code, prefix2, "code", webidl.attributes.Clamp);
         }
         if (reason !== void 0) {
           reason = webidl.converters.USVString(reason);
@@ -26723,9 +26723,9 @@ var require_websocket = __commonJS({
        */
       send(data) {
         webidl.brandCheck(this, _WebSocket);
-        const prefix = "WebSocket.send";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
-        data = webidl.converters.WebSocketSendData(data, prefix, "data");
+        const prefix2 = "WebSocket.send";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
+        data = webidl.converters.WebSocketSendData(data, prefix2, "data");
         if (isConnecting(this.#handler.readyState)) {
           throw new DOMException("Sent before connected.", "InvalidStateError");
         }
@@ -27014,11 +27014,11 @@ var require_websocket = __commonJS({
     webidl.converters["sequence<DOMString>"] = webidl.sequenceConverter(
       webidl.converters.DOMString
     );
-    webidl.converters["DOMString or sequence<DOMString>"] = function(V, prefix, argument) {
+    webidl.converters["DOMString or sequence<DOMString>"] = function(V, prefix2, argument) {
       if (webidl.util.Type(V) === webidl.util.Types.OBJECT && Symbol.iterator in V) {
         return webidl.converters["sequence<DOMString>"](V);
       }
-      return webidl.converters.DOMString(V, prefix, argument);
+      return webidl.converters.DOMString(V, prefix2, argument);
     };
     webidl.converters.WebSocketInit = webidl.dictionaryConverter([
       {
@@ -27078,8 +27078,8 @@ var require_websocketerror = __commonJS({
         return DOMException;
       }
       return new Proxy(DOMException, {
-        construct(target, args2, newTarget) {
-          const instance = Reflect.construct(target, args2, target);
+        construct(target, args, newTarget) {
+          const instance = Reflect.construct(target, args, target);
           Object.setPrototypeOf(instance, newTarget.prototype);
           return instance;
         }
@@ -27323,14 +27323,14 @@ var require_websocketstream = __commonJS({
         const extensions = parsedExtensions ?? "";
         const protocol = response.headersList.get("sec-websocket-protocol") ?? "";
         const readable = new ReadableStream({
-          start: (controller2) => {
-            this.#readableStreamController = controller2;
+          start: (controller) => {
+            this.#readableStreamController = controller;
           },
           cancel: (reason) => this.#cancel(reason)
         });
         const writable = new WritableStream({
-          start: (controller2) => {
-            this.#writableStreamController = controller2;
+          start: (controller) => {
+            this.#writableStreamController = controller;
           },
           write: (chunk) => this.#write(chunk),
           close: () => closeWebSocketConnection(this.#handler, null, null),
@@ -27928,8 +27928,8 @@ var require_eventsource = __commonJS({
       constructor(url, eventSourceInitDict = {}) {
         super();
         webidl.util.markAsUncloneable(this);
-        const prefix = "EventSource constructor";
-        webidl.argumentLengthCheck(arguments, 1, prefix);
+        const prefix2 = "EventSource constructor";
+        webidl.argumentLengthCheck(arguments, 1, prefix2);
         if (!experimentalWarned) {
           experimentalWarned = true;
           process.emitWarning("EventSource is experimental, expect them to change at any time.", {
@@ -27937,7 +27937,7 @@ var require_eventsource = __commonJS({
           });
         }
         url = webidl.converters.USVString(url);
-        eventSourceInitDict = webidl.converters.EventSourceInitDict(eventSourceInitDict, prefix, "eventSourceInitDict");
+        eventSourceInitDict = webidl.converters.EventSourceInitDict(eventSourceInitDict, prefix2, "eventSourceInitDict");
         this.#dispatcher = eventSourceInitDict.node.dispatcher || eventSourceInitDict.dispatcher;
         this.#state = {
           lastEventId: "",
@@ -28397,7 +28397,7 @@ ${captureLines}` : capture.stack;
 import { once } from "node:events";
 import { realpathSync as realpathSync2 } from "node:fs";
 import { readFile as readFile20 } from "node:fs/promises";
-import { basename as basename7, dirname as dirname4, isAbsolute as isAbsolute5, relative as relative5, resolve as resolve2 } from "node:path";
+import { basename as basename7, dirname as dirname5, isAbsolute as isAbsolute6, relative as relative6, resolve as resolve3 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
@@ -28455,11 +28455,11 @@ function sha256(data) {
 function shortId() {
   return `${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
 }
-function resolveInside(cwd2, path) {
-  const target = isAbsolute(path) ? resolve(path) : resolve(cwd2, path);
-  const rel = relative(cwd2, target);
+function resolveInside(cwd, path) {
+  const target = isAbsolute(path) ? resolve(path) : resolve(cwd, path);
+  const rel = relative(cwd, target);
   if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
-    throw new StudioError(`Path must stay inside the session working directory (${cwd2}): ${path}`, "OUTSIDE_WORKSPACE");
+    throw new StudioError(`Path must stay inside the session working directory (${cwd}): ${path}`, "OUTSIDE_WORKSPACE");
   }
   return target;
 }
@@ -28647,7 +28647,7 @@ async function loadLedger(dir) {
     throw error;
   }
 }
-async function readSlotArt(dir, manifest, slot, record) {
+async function readSlotArt(dir, manifest, slot, record2) {
   const { file } = manifest.slots[slot];
   let bytes;
   try {
@@ -28655,9 +28655,9 @@ async function readSlotArt(dir, manifest, slot, record) {
   } catch {
     throw new StudioError(`Asset for slot "${slot}" is missing: ${file}`, "MISSING_ASSET");
   }
-  if (record) {
-    if (record.source !== "template" || record.file !== file) return { bytes, custom: true };
-    if (record.sha256) return { bytes, custom: record.sha256 !== sha256(bytes) };
+  if (record2) {
+    if (record2.source !== "template" || record2.file !== file) return { bytes, custom: true };
+    if (record2.sha256) return { bytes, custom: record2.sha256 !== sha256(bytes) };
   }
   if (TEMPLATES.includes(manifest.template)) {
     const root = templateDir(manifest.template);
@@ -28862,14 +28862,14 @@ Format: ${format}` + (referenceFile ? `
 Reference: ./${referenceFile} is an input picture to follow for the subject's design, colours and style; do not edit, move or return it.` : "");
 }
 function codexArgs(request) {
-  const args2 = ["exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", request.workDir, "-c", 'approval_policy="never"'];
-  if (request.model) args2.push("-m", request.model);
+  const args = ["exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", request.workDir, "-c", 'approval_policy="never"'];
+  if (request.model) args.push("-m", request.model);
   if (request.effort) {
     if (!CODEX_EFFORTS.includes(request.effort)) throw new StudioError(`Unknown Codex reasoning effort "${request.effort}"`, "BAD_CONFIG");
-    args2.push("-c", `model_reasoning_effort="${request.effort}"`);
+    args.push("-c", `model_reasoning_effort="${request.effort}"`);
   }
-  args2.push(codexPrompt(request.prompt, request.transparent, request.referenceFile));
-  return args2;
+  args.push(codexPrompt(request.prompt, request.transparent, request.referenceFile));
+  return args;
 }
 async function isExecutable(path) {
   try {
@@ -28879,10 +28879,10 @@ async function isExecutable(path) {
     return false;
   }
 }
-function runQuiet(command, args2, timeoutMs) {
-  return new Promise((resolve3) => {
+function runQuiet(command, args, timeoutMs) {
+  return new Promise((resolve4) => {
     let out = "";
-    const child = spawn(command, args2, { stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "ignore"] });
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
     }, timeoutMs);
@@ -28891,11 +28891,11 @@ function runQuiet(command, args2, timeoutMs) {
     });
     child.on("error", () => {
       clearTimeout(timer);
-      resolve3("");
+      resolve4("");
     });
     child.on("close", () => {
       clearTimeout(timer);
-      resolve3(out);
+      resolve4(out);
     });
   });
 }
@@ -28951,7 +28951,7 @@ async function codexGenerate(request) {
     log += chunk.toString("utf8");
     if (log.length > LOG_LIMIT * 2) log = log.slice(-LOG_LIMIT);
   };
-  const exit = await new Promise((resolve3) => {
+  const exit = await new Promise((resolve4) => {
     const env = { ...process.env, NO_COLOR: "1" };
     delete env.FORCE_COLOR;
     const child = spawn(request.command, codexArgs(request), { cwd: request.workDir, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -28976,7 +28976,7 @@ async function codexGenerate(request) {
     const finish = (result) => {
       clearTimeout(timer);
       request.signal.removeEventListener("abort", onAbort);
-      resolve3({ ...result, ...reason ? { reason } : {} });
+      resolve4({ ...result, ...reason ? { reason } : {} });
     };
     child.on("error", (error) => {
       finish({ code: null, error });
@@ -30866,12 +30866,12 @@ async function openTunnel(port, options = {}) {
   let dead = false;
   let stopCalled = false;
   let killTimer;
-  const exited = new Promise((resolve3) => {
+  const exited = new Promise((resolve4) => {
     const onDone = () => {
       if (dead) return;
       dead = true;
       if (killTimer !== void 0) clearTimeout(killTimer);
-      resolve3();
+      resolve4();
     };
     child.once("exit", onDone);
     child.once("close", onDone);
@@ -30892,7 +30892,7 @@ async function openTunnel(port, options = {}) {
     }, 3e3);
     killTimer.unref();
   };
-  const url = await new Promise((resolve3, reject) => {
+  const url = await new Promise((resolve4, reject2) => {
     let settled = false;
     const finish = (fn) => {
       if (settled) return;
@@ -30908,7 +30908,7 @@ async function openTunnel(port, options = {}) {
       const match = TRYCLOUDFLARE_URL.exec(cleaned);
       if (match) {
         finish(() => {
-          resolve3(match[0].toLowerCase());
+          resolve4(match[0].toLowerCase());
         });
       }
     };
@@ -30931,7 +30931,7 @@ async function openTunnel(port, options = {}) {
         child.stdout?.off("data", onStdout);
         child.stderr?.off("data", onStderr);
         const detail = tailLines(stderrLog || stdoutLog, 10);
-        reject(new StudioError(
+        reject2(new StudioError(
           `Timed out after ${Math.round(timeoutMs / 1e3)}s waiting for cloudflared to open a tunnel` + (detail ? `: ${detail}` : "."),
           "TUNNEL_TIMEOUT"
         ));
@@ -30942,7 +30942,7 @@ async function openTunnel(port, options = {}) {
         stop();
         const error = new StudioError("Public tunnel was cancelled before it started.", "CANCELLED");
         void Promise.race([exited, new Promise((r) => setTimeout(r, 300))]).then(() => {
-          reject(error);
+          reject2(error);
         });
       });
     };
@@ -30957,16 +30957,16 @@ async function openTunnel(port, options = {}) {
       finish(() => {
         stop();
         if (err.code === "ENOENT") {
-          reject(new StudioError(`cloudflared not found at ${command}. ${cloudflaredInstallHint()}`, "NO_TUNNEL"));
+          reject2(new StudioError(`cloudflared not found at ${command}. ${cloudflaredInstallHint()}`, "NO_TUNNEL"));
           return;
         }
-        reject(new StudioError(`Could not start cloudflared: ${err.message}`, "TUNNEL_FAILED"));
+        reject2(new StudioError(`Could not start cloudflared: ${err.message}`, "TUNNEL_FAILED"));
       });
     });
     child.once("close", (code) => {
       finish(() => {
         const detail = tailLines(stderrLog || stdoutLog, 10);
-        reject(new StudioError(
+        reject2(new StudioError(
           `cloudflared exited (code ${code ?? "null"}) before giving a tunnel URL` + (detail ? `: ${detail}` : "."),
           "TUNNEL_FAILED"
         ));
@@ -31089,11 +31089,11 @@ async function startShare(dir, minutes, hostOrOptions) {
       server.closeAllConnections();
       server.close();
     };
-    await new Promise((resolve3, reject) => {
-      server.once("error", reject);
+    await new Promise((resolve4, reject2) => {
+      server.once("error", reject2);
       server.listen(0, bindHost, () => {
-        server.off("error", reject);
-        resolve3();
+        server.off("error", reject2);
+        resolve4();
       });
     });
     if (cancelled()) {
@@ -31345,7 +31345,7 @@ async function applyNow(dir, slot, ref) {
   const file = `assets/${slot}-${candidate.id}${extname3(candidate.file)}`;
   await copyFile(candidate.file, join6(dir, file));
   manifest.slots[slot] = { ...spec, file, ...spec.transparent || spec.texture ? {} : { tile: false } };
-  const record = compact({
+  const record2 = compact({
     slot,
     file,
     source: "generated",
@@ -31358,18 +31358,18 @@ async function applyNow(dir, slot, ref) {
     sha256: await snapshotAsset(dir, file),
     ...candidate.reference ? { reference: candidate.reference } : {}
   });
-  ledger.assets[slot] = record;
+  ledger.assets[slot] = record2;
   await writeJson(paths.manifest(dir), manifest);
   await writeJson(paths.ledger(dir), ledger);
   await removeIfUnused(dir, spec.file, manifest);
-  return { record, candidate };
+  return { record: record2, candidate };
 }
-async function pushHistory(dir, slot, spec, record, content) {
+async function pushHistory(dir, slot, spec, record2, content) {
   const stamp = `${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}-${shortId()}`;
   const folder = paths.history(dir, slot);
   const saved = join6(folder, `${stamp}-${basename2(spec.file)}`);
   await writeFileAtomic(saved, content);
-  const entry = { savedAt: (/* @__PURE__ */ new Date()).toISOString(), file: saved, spec, record };
+  const entry = { savedAt: (/* @__PURE__ */ new Date()).toISOString(), file: saved, spec, record: record2 };
   await writeJson(join6(folder, `${stamp}.json`), entry);
 }
 async function removeIfUnused(dir, file, manifest) {
@@ -31413,11 +31413,11 @@ async function revertNow(dir, slot) {
   await rm3(entryPath, { force: true });
   return entry.spec.file;
 }
-async function restoredRecord(dir, manifest, slot, record, file, content) {
+async function restoredRecord(dir, manifest, slot, record2, file, content) {
   const hash = await snapshotAsset(dir, file);
-  if (record.sha256 !== void 0 || record.source === "edited") return { ...record, sha256: hash };
-  const original = await recordedContent(dir, manifest, slot, record);
-  if (original === void 0 || sha256(original) === sha256(content)) return { ...record, sha256: hash };
+  if (record2.sha256 !== void 0 || record2.source === "edited") return { ...record2, sha256: hash };
+  const original = await recordedContent(dir, manifest, slot, record2);
+  if (original === void 0 || sha256(original) === sha256(content)) return { ...record2, sha256: hash };
   return {
     slot,
     file,
@@ -31425,7 +31425,7 @@ async function restoredRecord(dir, manifest, slot, record, file, content) {
     appliedAt: (/* @__PURE__ */ new Date()).toISOString(),
     license: EDITED_LICENSE,
     sha256: hash,
-    basedOn: { source: record.source, file: record.file, license: record.license }
+    basedOn: { source: record2.source, file: record2.file, license: record2.license }
   };
 }
 async function readIfExists(path) {
@@ -31435,14 +31435,14 @@ async function readIfExists(path) {
     return void 0;
   }
 }
-async function recordedContent(dir, manifest, slot, record) {
-  if (record.sha256) {
-    const snapshot = await readIfExists(join6(paths.snapshots(dir), `${record.sha256}${extname3(record.file)}`));
+async function recordedContent(dir, manifest, slot, record2) {
+  if (record2.sha256) {
+    const snapshot = await readIfExists(join6(paths.snapshots(dir), `${record2.sha256}${extname3(record2.file)}`));
     if (snapshot) return snapshot;
   }
-  if (record.source === "template") return readIfExists(join6(templateDir(manifest.template), record.file));
-  if (record.source === "generated" && record.candidate) {
-    return readIfExists(join6(paths.candidates(dir, slot), `${record.candidate}${extname3(record.file)}`));
+  if (record2.source === "template") return readIfExists(join6(templateDir(manifest.template), record2.file));
+  if (record2.source === "generated" && record2.candidate) {
+    return readIfExists(join6(paths.candidates(dir, slot), `${record2.candidate}${extname3(record2.file)}`));
   }
   return void 0;
 }
@@ -31458,19 +31458,19 @@ async function reconcileNow(dir) {
     const content = await readIfExists(join6(dir, spec.file));
     if (content === void 0) continue;
     const hash = sha256(content);
-    const record = ledger.assets[slot] ?? null;
-    if (record && record.file === spec.file) {
-      if (record.sha256 === hash) continue;
-      const original = await recordedContent(dir, manifest, slot, record);
-      if (record.sha256 === void 0 && (original === void 0 || sha256(original) === hash)) {
-        ledger.assets[slot] = { ...record, sha256: await snapshotAsset(dir, spec.file) };
+    const record2 = ledger.assets[slot] ?? null;
+    if (record2 && record2.file === spec.file) {
+      if (record2.sha256 === hash) continue;
+      const original = await recordedContent(dir, manifest, slot, record2);
+      if (record2.sha256 === void 0 && (original === void 0 || sha256(original) === hash)) {
+        ledger.assets[slot] = { ...record2, sha256: await snapshotAsset(dir, spec.file) };
         dirty = true;
         continue;
       }
     }
-    if (record) {
-      const original = await recordedContent(dir, manifest, slot, record);
-      if (original) await pushHistory(dir, slot, { ...spec, file: record.file }, record, original);
+    if (record2) {
+      const original = await recordedContent(dir, manifest, slot, record2);
+      if (original) await pushHistory(dir, slot, { ...spec, file: record2.file }, record2, original);
     }
     ledger.assets[slot] = {
       slot,
@@ -31479,7 +31479,7 @@ async function reconcileNow(dir) {
       appliedAt: (/* @__PURE__ */ new Date()).toISOString(),
       license: EDITED_LICENSE,
       sha256: await snapshotAsset(dir, spec.file),
-      ...record ? { basedOn: { source: record.source, file: record.file, license: record.license } } : {}
+      ...record2 ? { basedOn: { source: record2.source, file: record2.file, license: record2.license } } : {}
     };
     edited.push(slot);
     dirty = true;
@@ -31487,8 +31487,8 @@ async function reconcileNow(dir) {
   if (dirty) await writeJson(paths.ledger(dir), ledger);
   return edited;
 }
-async function writeJobRecord(dir, record) {
-  await writeJson(join6(paths.jobs(dir), `${record.id}.json`), record);
+async function writeJobRecord(dir, record2) {
+  await writeJson(join6(paths.jobs(dir), `${record2.id}.json`), record2);
 }
 function hostAlive(pid) {
   if (pid === process.pid) return true;
@@ -31507,16 +31507,16 @@ async function recoverInterruptedRuns(dir) {
     return;
   }
   for (const name of names.filter((entry) => entry.endsWith(".json"))) {
-    const record = await readJson(join6(paths.jobs(dir), name)).catch(() => void 0);
-    if (record?.status !== "running" || record.runs === void 0 || record.prompt === void 0 || hostAlive(record.hostPid)) continue;
+    const record2 = await readJson(join6(paths.jobs(dir), name)).catch(() => void 0);
+    if (record2?.status !== "running" || record2.runs === void 0 || record2.prompt === void 0 || hostAlive(record2.hostPid)) continue;
     let generation;
     try {
-      generation = await prepareGeneration(dir, record.slot, record.prompt, "auto");
+      generation = await prepareGeneration(dir, record2.slot, record2.prompt, "auto");
     } catch {
       continue;
     }
     let recovered = 0;
-    for (const run2 of record.runs.filter((entry) => entry.done !== true)) {
+    for (const run2 of record2.runs.filter((entry) => entry.done !== true)) {
       const file = await findImage(paths.codexRun(dir, run2.run)).catch(() => void 0);
       if (file === void 0) continue;
       try {
@@ -31527,7 +31527,7 @@ async function recoverInterruptedRuns(dir) {
           usage: null,
           fullPrompt: run2.fullPrompt,
           number: run2.number,
-          ...record.reference ? { reference: record.reference } : {}
+          ...record2.reference ? { reference: record2.reference } : {}
         });
       } catch {
         continue;
@@ -31536,12 +31536,12 @@ async function recoverInterruptedRuns(dir) {
       recovered += 1;
       await rm3(paths.codexRun(dir, run2.run), { recursive: true, force: true });
     }
-    record.done += recovered;
-    record.failed = record.count - record.done;
-    record.recovered = recovered;
-    record.status = "interrupted";
-    record.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
-    await writeJobRecord(dir, record);
+    record2.done += recovered;
+    record2.failed = record2.count - record2.done;
+    record2.recovered = recovered;
+    record2.status = "interrupted";
+    record2.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await writeJobRecord(dir, record2);
   }
 }
 async function listJobs(dir) {
@@ -31552,7 +31552,7 @@ async function listJobs(dir) {
     return [];
   }
   const records = await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => readJson(join6(paths.jobs(dir), name)).catch(() => void 0)));
-  return records.filter((record) => record !== void 0).map((record) => record.status === "running" && record.hostPid !== process.pid ? { ...record, status: "interrupted" } : record).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, MAX_JOBS_IN_STATE);
+  return records.filter((record2) => record2 !== void 0).map((record2) => record2.status === "running" && record2.hostPid !== process.pid ? { ...record2, status: "interrupted" } : record2).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, MAX_JOBS_IN_STATE);
 }
 async function listCandidates(dir, slot) {
   let names;
@@ -31634,7 +31634,7 @@ import { mkdir as mkdir4, rm as rm4, writeFile as writeFile3 } from "node:fs/pro
 import { join as join7 } from "node:path";
 async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
   const numbers = await reserveNumbers(dir, generation.slot, batch.count);
-  const record = {
+  const record2 = {
     id: jobId,
     slot: generation.slot,
     provider: "codex",
@@ -31650,7 +31650,7 @@ async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
   };
   let saving = Promise.resolve();
   const save = () => {
-    const snapshot = { ...record };
+    const snapshot = { ...record2 };
     saving = saving.then(async () => {
       await writeJobRecord(dir, snapshot);
       await writeState(dir);
@@ -31662,7 +31662,7 @@ async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
   const candidates = [];
   const errors = [];
   await Promise.all(Array.from({ length: batch.count }, async (_, index) => {
-    const run2 = record.runs[index];
+    const run2 = record2.runs[index];
     const workDir = paths.codexRun(dir, run2.run);
     const fullPrompt = run2.fullPrompt;
     const referenceFile = batch.reference ? `reference.${batch.reference.mime.split("/")[1].replace("jpeg", "jpg")}` : void 0;
@@ -31693,22 +31693,22 @@ async function runCodexBatch(dir, generation, batch, jobId, signal, progress) {
         seconds: result.seconds,
         ...batch.reference ? { reference: { name: batch.reference.name, sha256: batch.reference.sha256 } } : {}
       }));
-      record.done += 1;
+      record2.done += 1;
       run2.done = true;
-      progress?.(`${record.done + record.failed}/${batch.count}`);
+      progress?.(`${record2.done + record2.failed}/${batch.count}`);
       await rm4(workDir, { recursive: true, force: true });
     } catch (error) {
-      record.failed += 1;
-      progress?.(`${record.done + record.failed}/${batch.count}`);
+      record2.failed += 1;
+      progress?.(`${record2.done + record2.failed}/${batch.count}`);
       errors.push(error instanceof Error ? error.message : String(error));
     }
     await save();
   }));
-  record.status = signal.aborted ? "killed" : candidates.length > 0 ? "completed" : "failed";
-  record.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
-  if (errors.length > 0) record.detail = errors[0].slice(0, 400);
+  record2.status = signal.aborted ? "killed" : candidates.length > 0 ? "completed" : "failed";
+  record2.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+  if (errors.length > 0) record2.detail = errors[0].slice(0, 400);
   await save();
-  return { candidates: candidates.sort((a, b) => a.number - b.number), errors, status: record.status };
+  return { candidates: candidates.sort((a, b) => a.number - b.number), errors, status: record2.status };
 }
 
 // src/github.ts
@@ -31802,10 +31802,10 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
     tempFile = join8(tmpdir(), `dsh-gh-${process.pid}-${randomBytes3(6).toString("hex")}.json`);
     await writeFile4(tempFile, JSON.stringify(input), "utf8");
   }
-  const args2 = ["api"];
-  if (method !== "GET") args2.push("-X", method);
-  args2.push(endpoint);
-  if (tempFile !== void 0) args2.push("--input", tempFile);
+  const args = ["api"];
+  if (method !== "GET") args.push("-X", method);
+  args.push(endpoint);
+  if (tempFile !== void 0) args.push("--input", tempFile);
   const env = {
     ...process.env,
     NO_COLOR: "1",
@@ -31814,8 +31814,8 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
   };
   delete env.FORCE_COLOR;
   try {
-    return await new Promise((resolve3, reject) => {
-      const child = spawn3(gh, args2, { stdio: ["ignore", "pipe", "pipe"], env });
+    return await new Promise((resolve4, reject2) => {
+      const child = spawn3(gh, args, { stdio: ["ignore", "pipe", "pipe"], env });
       const stdoutChunks = [];
       const stderrChunks = [];
       let settled = false;
@@ -31831,7 +31831,7 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
             child.kill("SIGTERM");
           } catch {
           }
-          reject(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
+          reject2(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
         });
       };
       if (signal?.aborted) {
@@ -31848,13 +31848,13 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
       child.once("error", (err) => {
         finish(() => {
           if (err.code === "ENOENT") {
-            reject(new StudioError(
+            reject2(new StudioError(
               `GitHub CLI (gh) was not found at ${gh}. ${ghInstallHint()}`,
               "NO_GH"
             ));
             return;
           }
-          reject(new StudioError(`Could not run gh: ${err.message}`, "GH_FAILED"));
+          reject2(new StudioError(`Could not run gh: ${err.message}`, "GH_FAILED"));
         });
       });
       child.once("close", (code) => {
@@ -31863,13 +31863,13 @@ async function ghApiOnce(gh, method, endpoint, input, signal) {
           const stderr = Buffer.concat(stderrChunks).toString("utf8").replace(ANSI3, "").trim();
           if (code === 0) {
             if (!stdout) {
-              resolve3({});
+              resolve4({});
               return;
             }
             try {
-              resolve3(JSON.parse(stdout));
+              resolve4(JSON.parse(stdout));
             } catch {
-              reject(new StudioError(`gh api ${endpoint} returned invalid JSON: ${tailLines2(stdout, 5)}`, "GH_FAILED"));
+              reject2(new StudioError(`gh api ${endpoint} returned invalid JSON: ${tailLines2(stdout, 5)}`, "GH_FAILED"));
             }
             return;
           }
@@ -31895,7 +31895,7 @@ ${stdout}`;
             new Error(`gh api ${method} ${endpoint} failed (exit ${code ?? "null"})${detail ? `: ${detail}` : ""}`),
             { status, stderr, stdout, exitCode: code }
           );
-          reject(error);
+          reject2(error);
         });
       });
     });
@@ -32050,26 +32050,26 @@ function pickGameSlug(dir, games) {
   while (games[`${base}-${index}`] !== void 0) index += 1;
   return `${base}-${index}`;
 }
-function matchesRemovePrefix(filePath, prefix) {
-  const clean = prefix.replace(/^\/+|\/+$/gu, "");
+function matchesRemovePrefix(filePath, prefix2) {
+  const clean = prefix2.replace(/^\/+|\/+$/gu, "");
   if (!clean) return false;
   return filePath === clean || filePath.startsWith(`${clean}/`);
 }
 var INITIAL_REF_RETRY_INTERVAL_MS = 1e3;
 var INITIAL_REF_RETRY_TIMEOUT_MS = 15e3;
 function sleep(ms, signal) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject2) => {
     if (signal?.aborted) {
-      reject(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
+      reject2(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
       return;
     }
     const timer = setTimeout(() => {
       signal?.removeEventListener("abort", onAbort);
-      resolve3();
+      resolve4();
     }, ms);
     const onAbort = () => {
       clearTimeout(timer);
-      reject(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
+      reject2(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
   });
@@ -32126,7 +32126,7 @@ async function publishFiles(opts) {
       );
       for (const item of fullTree.tree ?? []) {
         if (!item.path || item.type === "tree" || uploadedPaths.has(item.path)) continue;
-        if (remove.some((prefix) => matchesRemovePrefix(item.path, prefix))) {
+        if (remove.some((prefix2) => matchesRemovePrefix(item.path, prefix2))) {
           treeEntries.push({ path: item.path, mode: "100644", type: "blob", sha: null });
         }
       }
@@ -32209,14 +32209,14 @@ async function waitForPages(gh, owner, repo, sinceCommit, timeoutMs = DEFAULT_PA
     const remaining = deadline - Date.now();
     if (remaining <= 0) return "building";
     const wait = Math.min(pollMs, remaining);
-    await new Promise((resolve3, reject) => {
+    await new Promise((resolve4, reject2) => {
       const timer = setTimeout(() => {
         signal?.removeEventListener("abort", onAbort);
-        resolve3();
+        resolve4();
       }, wait);
       const onAbort = () => {
         clearTimeout(timer);
-        reject(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
+        reject2(new StudioError("GitHub publish was cancelled.", "CANCELLED"));
       };
       signal?.addEventListener("abort", onAbort, { once: true });
     });
@@ -32614,6 +32614,9 @@ var ONLINE_WALL_CSP = [
 function renderWallShell(lang, opts) {
   const copy = COPY[lang];
   const csp = opts.mode === "online" ? ONLINE_WALL_CSP : OFFLINE_WALL_CSP;
+  const frameSource = opts.mode === "online" ? "frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');frame.src=g.url;" : `frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
+frame.srcdoc=(g.html||'').replace(/<!--dsh-runtime:([a-z0-9]+)-->/g,function(all,id){return data.runtimes[id]||all;});`;
+  const localEscape = opts.mode === "online" ? "" : "try{frame.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape')escapePlayer();});}catch(e){}";
   const dataTag = opts.mode === "offline" ? `<script type="application/json" id="data">${opts.json}</script>
 ` : "";
   const bootScript = opts.mode === "offline" ? `init(JSON.parse($('data').textContent),C.made);` : `fetch(${JSON.stringify(opts.feedUrl)},{cache:'no-cache'}).then(function(r){if(!r.ok)throw r.status;return r.json();}).then(function(f){init({exportedAt:f.updatedAt||'',runtimes:{},games:(f.games||[]).map(function(g){var u=typeof g.url==='string'?g.url.replace(/^\\/+/,''):'',c=typeof g.cover==='string'&&g.cover?g.cover.replace(/^\\/+/,''):'',v=g&&g.publishedAt?String(g.publishedAt).replace(/[^0-9a-zA-Z]/g,'').slice(0,14):'',q=v?'?v='+v:'';return{slug:g.slug||'',title:g.title||g.slug||'',dimension:g.dimension||'',orientation:g.orientation||'portrait',versions:g.versions||0,updatedAt:g.publishedAt||'',url:u?'../'+u+(u.indexOf('?')<0?q:''):'',cover:c?'../'+c+(c.indexOf('?')<0?q:''):''};})},C.madeOnline);}).catch(function(){init({exportedAt:'',runtimes:{},games:[]},C.madeOnline);});`;
@@ -32817,18 +32820,14 @@ if(!shown&&data.games.length)ap(wall,el('div','empty',C.emptyFilter));
 $('count').textContent=fill(C.count,shown);
 }
 function play(i){
-var g=data.games[i];if(!g)return;
+var g=data.games[i];if(!g${opts.mode === "online" ? "||!g.url" : ""})return;
 if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 ci=i;close();
 frame=el('iframe');frame.setAttribute('allow','fullscreen; gamepad; autoplay');frame.title=g.title;
-if(g.url){frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');frame.src=g.url;}
-else{
-frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
-frame.srcdoc=(g.html||'').replace(/<!--dsh-runtime:([a-z0-9]+)-->/g,function(all,id){return data.runtimes[id]||all;});
-}
+${frameSource}
 frame.onload=function(){
 player.classList.add('open');frame.focus();
-try{frame.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape')close();});}catch(e){}
+${localEscape}
 try{frame.contentWindow.focus();}catch(e){}
 };
 ap(player,frame);document.title=g.title;$('playing').textContent=g.title;
@@ -32836,6 +32835,11 @@ ap(player,frame);document.title=g.title;$('playing').textContent=g.title;
 function close(){
 if(frame){frame.remove();frame=null;}
 player.classList.remove('open','fs');document.title=C.title;
+}
+function escapePlayer(){
+var current=frame;if(!current)return;
+$('back').focus();
+requestAnimationFrame(function(){if(frame===current)close();});
 }
 function init(next,tpl){
 data=next;
@@ -32849,8 +32853,8 @@ si.oninput=function(){q=(si.value||'').trim().toLowerCase();rWall();};
 $('back').onclick=close;
 $('reload-btn').onclick=function(){if(ci>=0)play(ci);};
 $('fs-btn').onclick=function(){if(player.requestFullscreen){if(!document.fullscreenElement)player.requestFullscreen().catch(function(){player.classList.toggle('fs');});else document.exitFullscreen();}else player.classList.toggle('fs');};
-document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-window.addEventListener('message',function(e){if(frame&&e.source===frame.contentWindow&&e.data&&e.data.type==='dsh-wall-escape')close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')escapePlayer();});
+window.addEventListener('message',function(e){if(frame&&e.source===frame.contentWindow&&e.data&&e.data.type==='dsh-wall-escape')escapePlayer();});
 ${bootScript}
 })();
 </script>
@@ -32895,7 +32899,7 @@ async function exportProjectHtml(dir, fileName) {
 }
 async function publishProjectToPages(opts) {
   const {
-    cwd: cwd2,
+    cwd,
     dir,
     wall = false,
     projects,
@@ -32919,13 +32923,13 @@ async function publishProjectToPages(opts) {
   const wallBuiltGames = [];
   if (wall) {
     if (!remove) {
-      const scan = await listGames(cwd2, signal);
+      const scan = await listGames(cwd, signal);
       const byPath = new Map(scan.games.map((game) => [game.project, game]));
       let chosen;
       if (projects && projects.length > 0) {
         chosen = [];
         for (const path of projects) {
-          const resolved2 = resolveInside(cwd2, path);
+          const resolved2 = resolveInside(cwd, path);
           const game = byPath.get(resolved2);
           if (game) chosen.push(game);
         }
@@ -33179,7 +33183,7 @@ async function publishProjectToPages(opts) {
     throw new StudioError(`GitHub Pages failed to build ${owner}/${repo} (status: errored).`, "PAGES_ERRORED");
   }
   if (!wall && !remove && dir) {
-    const record = {
+    const record2 = {
       url,
       siteUrl,
       repo: `${owner}/${repo}`,
@@ -33188,10 +33192,10 @@ async function publishProjectToPages(opts) {
       buildId,
       status
     };
-    await writeJson(paths.published(dir), record);
+    await writeJson(paths.published(dir), record2);
   } else if (wall && !remove) {
     for (const item of wallPlan) {
-      const record = {
+      const record2 = {
         url: `${siteUrl}${item.slug}/`,
         siteUrl,
         repo: `${owner}/${repo}`,
@@ -33200,7 +33204,7 @@ async function publishProjectToPages(opts) {
         buildId: item.buildId,
         status
       };
-      await writeJson(paths.published(item.game.project), record);
+      await writeJson(paths.published(item.game.project), record2);
     }
   }
   return {
@@ -33856,7 +33860,7 @@ async function playtest(dir, options = {}) {
 var FILE_TYPES = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 async function templateSlots(dir, manifest) {
   try {
-    return Object.values((await loadLedger(dir)).assets).filter((record) => record?.source === "template" && manifest.slots[record.slot]?.transparent === true).map((record) => record.slot);
+    return Object.values((await loadLedger(dir)).assets).filter((record2) => record2?.source === "template" && manifest.slots[record2.slot]?.transparent === true).map((record2) => record2.slot);
   } catch {
     return [];
   }
@@ -33969,7 +33973,7 @@ async function openaiGenerate(request) {
       const cause = error.cause;
       const code = cause?.code ?? cause?.message ?? error.message;
       if (attempt === 1 && cause?.code !== void 0 && TRANSIENT.has(cause.code)) {
-        await new Promise((resolve3) => setTimeout(resolve3, RETRY_DELAY_MS));
+        await new Promise((resolve4) => setTimeout(resolve4, RETRY_DELAY_MS));
         if (request.signal.aborted) throw error;
         continue;
       }
@@ -34020,16 +34024,16 @@ async function inside(path, root) {
     return false;
   }
 }
-async function loadReference(cwd2, path) {
+async function loadReference(cwd, path) {
   let file;
   let fromChat = false;
   if (isAbsolute3(path)) {
-    fromChat = !await inside(path, cwd2) && (await Promise.all(attachmentRoots().map((root) => inside(path, root)))).some(Boolean);
-    if (!fromChat && !await inside(path, cwd2)) throw new StudioError("A reference image must be in the working directory or a chat attachment", "BAD_REFERENCE");
+    fromChat = !await inside(path, cwd) && (await Promise.all(attachmentRoots().map((root) => inside(path, root)))).some(Boolean);
+    if (!fromChat && !await inside(path, cwd)) throw new StudioError("A reference image must be in the working directory or a chat attachment", "BAD_REFERENCE");
     file = path;
   } else {
-    file = resolveInside(cwd2, path);
-    if (!await inside(file, cwd2)) throw new StudioError("A reference image must be in the working directory or a chat attachment", "BAD_REFERENCE");
+    file = resolveInside(cwd, path);
+    if (!await inside(file, cwd)) throw new StudioError("A reference image must be in the working directory or a chat attachment", "BAD_REFERENCE");
   }
   let info;
   try {
@@ -34046,7 +34050,7 @@ async function loadReference(cwd2, path) {
 }
 
 // src/romdeck.ts
-import { readdir as readdir7, readFile as readFile12, stat as stat6 } from "node:fs/promises";
+import { lstat as lstat2, readdir as readdir7, readFile as readFile12, realpath as realpath2, stat as stat6 } from "node:fs/promises";
 import { dirname as dirname2, join as join13, relative as relative3 } from "node:path";
 
 // src/zip.ts
@@ -34178,12 +34182,79 @@ async function collectDistFiles(distDir) {
   out.sort((a, b) => a.name.localeCompare(b.name));
   return out;
 }
-function normalizeEndpoint(endpoint) {
-  const raw = (endpoint || process.env.ROMDECK_API_BASE || DEFAULT_ROMDECK_ENDPOINT).trim();
-  if (!/^https?:\/\/\S+$/u.test(raw)) {
-    throw new StudioError(`Invalid RomDeck endpoint URL: ${raw}`, "BAD_ENDPOINT");
+function normalizeEndpoint(endpoint = DEFAULT_ROMDECK_ENDPOINT) {
+  try {
+    const url = new URL(endpoint);
+    const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+    if ((url.protocol === "https:" || url.protocol === "http:" && loopback) && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash) return url.origin;
+  } catch {
   }
-  return raw.replace(/\/+$/u, "");
+  throw new StudioError("Use a RomDeck HTTPS origin, or an explicit loopback test endpoint.", "BAD_ENDPOINT");
+}
+var SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/u;
+var HASH = /^[a-f0-9]{8,64}$/iu;
+var STATUS = ["pending", "approved", "rejected"];
+var invalidReceipt = () => new StudioError(
+  "RomDeck did not return a matching receipt. Check the original submission before retrying.",
+  "ROMDECK_BAD_RECEIPT"
+);
+function checkId(id, slug, key, status) {
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0 || typeof slug !== "string" || !SLUG.test(slug) || typeof key !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/u.test(key) || typeof status !== "string" || !STATUS.includes(status)) throw invalidReceipt();
+}
+async function localInfo(file) {
+  const info = await lstat2(file).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (info?.isSymbolicLink()) throw invalidReceipt();
+  return info;
+}
+function checkLinks(receipt2) {
+  const { id, lookupKey, endpoint, statusUrl, apiStatusUrl, previewUrl } = receipt2;
+  for (const [name, link] of Object.entries({ statusUrl, apiStatusUrl, previewUrl })) {
+    if (link === "" || link === void 0) continue;
+    if (typeof link !== "string" || !URL.canParse(link)) throw invalidReceipt();
+    const url = new URL(link);
+    if (url.username || url.password) throw invalidReceipt();
+    if (name === "previewUrl") {
+      if (![endpoint, "https://play.finiyang.com"].includes(url.origin) || url.pathname !== `/preview/${lookupKey}/`) throw invalidReceipt();
+    } else if (![endpoint, DEFAULT_ROMDECK_ENDPOINT].includes(url.origin) || url.searchParams.get("id") !== String(id) || url.searchParams.get("key") !== lookupKey) throw invalidReceipt();
+  }
+}
+async function readRomDeckReceipt(dir) {
+  await localInfo(paths.studio(dir));
+  const file = paths.romdeck(dir);
+  const info = await localInfo(file);
+  if (!info) return void 0;
+  if (!info.isFile() || info.size > 64 * 1024) throw invalidReceipt();
+  const saved = await readJson(file);
+  if (!saved || typeof saved !== "object") throw invalidReceipt();
+  checkId(saved.id, saved.slug, saved.lookupKey, saved.status);
+  if (typeof saved.endpoint !== "string" || normalizeEndpoint(saved.endpoint) !== saved.endpoint || typeof saved.contentHash !== "string" || !HASH.test(saved.contentHash) || !Number.isSafeInteger(saved.bundleBytes) || saved.bundleBytes <= 0 || !["html", "zip"].includes(saved.bundleKind) || typeof saved.submittedAt !== "string" || !Number.isFinite(Date.parse(saved.submittedAt)) || saved.isUpdate !== void 0 && typeof saved.isUpdate !== "boolean") throw invalidReceipt();
+  for (const item of [saved.lastApproved, saved.previousCandidate]) {
+    if (item === void 0) continue;
+    if (!item || !Number.isSafeInteger(item.id) || item.id <= 0 || item.slug !== saved.slug || typeof item.contentHash !== "string" || !HASH.test(item.contentHash)) throw invalidReceipt();
+  }
+  checkLinks(saved);
+  return saved;
+}
+function checkOrigin(saved, origin) {
+  if (saved && saved.endpoint !== origin) {
+    throw new StudioError("The receipt belongs to another origin. Explicitly specify the trusted RomDeck origin.", "BAD_ENDPOINT");
+  }
+}
+function summary(receipt2) {
+  return { id: receipt2.id, slug: receipt2.slug, contentHash: receipt2.contentHash };
+}
+async function saveReceipt(dir, saved, next) {
+  const current = await readRomDeckReceipt(dir);
+  if (JSON.stringify(current) !== JSON.stringify(saved)) {
+    throw new StudioError("A newer receipt is present. Check its status before retrying.", "ROMDECK_RECEIPT_CHANGED");
+  }
+  await writeJson(paths.romdeck(dir), next);
+}
+function requestSignal(signal) {
+  const deadline = AbortSignal.timeout(9e4);
+  return signal ? AbortSignal.any([signal, deadline]) : deadline;
 }
 function inferDims(manifest) {
   if (manifest.template === "voxel") return "3d";
@@ -34228,6 +34299,9 @@ async function ensureBuiltHtmlPath(dir) {
   }
 }
 async function submitProjectToRomDeck(opts) {
+  return serialized(`${await realpath2(opts.dir)}\0romdeck`, () => submitNow(opts));
+}
+async function submitNow(opts) {
   const {
     dir,
     creatorName,
@@ -34250,8 +34324,21 @@ async function submitProjectToRomDeck(opts) {
     signal
   } = opts;
   const cleanGameSlug = String(gameSlug || "").trim().toLowerCase();
-  const resolvedToken = (creatorToken || process.env.ROMDECK_CREATOR_TOKEN || "").trim();
-  const isCreatorUpdate = Boolean(cleanGameSlug && resolvedToken);
+  const baseUrl = normalizeEndpoint(endpoint);
+  const saved = await readRomDeckReceipt(dir);
+  checkOrigin(saved, baseUrl);
+  const isCreatorUpdate = Boolean(cleanGameSlug || creatorToken || opts.replacePending);
+  const resolvedToken = (creatorToken || (baseUrl === DEFAULT_ROMDECK_ENDPOINT ? process.env.ROMDECK_CREATOR_TOKEN : "") || "").trim();
+  if (isCreatorUpdate) {
+    if (!SLUG.test(cleanGameSlug) || saved && saved.slug !== cleanGameSlug) {
+      throw new StudioError("Use the confirmed gameSlug for this project. Check its submission first.", "ROMDECK_SLUG_MISMATCH");
+    }
+    if (!resolvedToken || /[\s\x00-\x1f]/u.test(resolvedToken)) {
+      throw new StudioError("A Creator Token is required for this update. Private origins require an explicit token.", "CREATOR_TOKEN_REQUIRED");
+    }
+  } else if (saved?.isUpdate || saved?.status === "approved" || saved?.lastApproved) {
+    throw new StudioError("Use gameSlug and a Creator Token to update the existing game.", "ROMDECK_UPDATE_REQUIRED");
+  }
   const cleanCreator = String(creatorName || "").trim();
   const cleanContact = String(contact || "").trim();
   if (!isCreatorUpdate) {
@@ -34315,15 +34402,22 @@ async function submitProjectToRomDeck(opts) {
     uploadBytes = htmlBytes;
     bundleKind = "html";
   }
+  const hash = sha256(uploadBytes);
+  const replacing = isCreatorUpdate && saved?.isUpdate === true && saved.status === "pending";
+  if (!opts.replacePending && saved?.status === "pending" && Boolean(saved.isUpdate) === isCreatorUpdate && saved.contentHash === hash) {
+    return { project: dir, duplicate: true, fileCount, ...saved, isUpdate: isCreatorUpdate };
+  }
+  if (replacing && opts.replacePending !== true) {
+    throw new StudioError(`This would supersede pending candidate #${saved.id}. Confirm before passing replacePending=true.`, "ROMDECK_REPLACE_REQUIRED");
+  }
   const cover = await readOptionalCover(dir);
-  const baseUrl = normalizeEndpoint(endpoint);
   const sizeMb = (uploadBytes.byteLength / (1024 * 1024)).toFixed(2);
   const kindDescEn = bundleKind === "zip" ? `${sizeMb} MB ZIP (${fileCount} files)` : `${sizeMb} MB HTML`;
   const kindDescZh = bundleKind === "zip" ? `${sizeMb} MB ZIP\uFF08${fileCount} \u4E2A\u6587\u4EF6\uFF09` : `${sizeMb} MB \u81EA\u5305\u542B HTML`;
   if (onApprove) {
     await onApprove({
-      en: isCreatorUpdate ? `Upload candidate update for "${cleanGameSlug}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) using your Creator Token.` : `Upload "${finalTitle}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) for playtest review. Creators keep 100% copyright.`,
-      zh: isCreatorUpdate ? `\u4F7F\u7528 Creator Token \u4E3A\u5DF2\u4E0A\u67B6\u6E38\u620F ${cleanGameSlug} \u63D0\u4EA4\u66F4\u65B0\u5305\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u5230 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u3002` : `\u5C06\u300A${finalTitle}\u300B\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u4E0A\u4F20\u81F3 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u6C99\u7BB1\u9884\u89C8\u5E76\u8FDB\u5165\u8BD5\u73A9\u5BA1\u6838\u961F\u5217\uFF0C\u521B\u4F5C\u8005\u4FDD\u7559 100% \u7248\u6743\u3002`
+      en: isCreatorUpdate ? `Upload candidate update for "${cleanGameSlug}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) using your Creator Token.${replacing ? ` This replaces pending candidate #${saved.id}.` : ""}` : `Upload "${finalTitle}" (${kindDescEn}${cover ? " + cover" : ""}) to RomDeck (${baseUrl}) for playtest review. Creators keep 100% copyright.`,
+      zh: isCreatorUpdate ? `\u4F7F\u7528 Creator Token \u4E3A\u5DF2\u4E0A\u67B6\u6E38\u620F ${cleanGameSlug} \u63D0\u4EA4\u66F4\u65B0\u5305\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u5230 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u3002${replacing ? `\u8FD9\u4F1A\u53D6\u4EE3\u5F85\u5BA1\u5019\u9009 #${saved.id}\u3002` : ""}` : `\u5C06\u300A${finalTitle}\u300B\uFF08${kindDescZh}${cover ? " + \u5C01\u9762" : ""}\uFF09\u4E0A\u4F20\u81F3 RomDeck \u6E38\u76D2\uFF08${baseUrl}\uFF09\u6C99\u7BB1\u9884\u89C8\u5E76\u8FDB\u5165\u8BD5\u73A9\u5BA1\u6838\u961F\u5217\uFF0C\u521B\u4F5C\u8005\u4FDD\u7559 100% \u7248\u6743\u3002`
     });
   }
   const form = new FormData();
@@ -34374,78 +34468,99 @@ async function submitProjectToRomDeck(opts) {
       method: "POST",
       headers,
       body: form,
-      signal
+      redirect: "error",
+      signal: requestSignal(signal)
     });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    throw new StudioError(`Failed to reach RomDeck upload API (${baseUrl}): ${msg}`, "ROMDECK_NETWORK");
+  } catch {
+    throw new StudioError("RomDeck upload outcome unknown. Check the submission before retrying.", "ROMDECK_NETWORK");
   }
   const payload = await res.json().catch(() => null);
   if (!res.ok || !payload || payload.ok !== true) {
-    const code = typeof payload?.error === "string" ? payload.error : `http_${res.status}`;
-    throw new StudioError(`RomDeck rejected submission (${res.status}): ${code}`, "ROMDECK_REJECTED");
+    const reason = [
+      "invalid_creator_token",
+      "unknown_game_slug",
+      "forbidden_game_owner",
+      "rate_limited",
+      "creator_rate_limited",
+      "bundle_too_large",
+      "invalid_zip_bundle",
+      "invalid_html_bundle"
+    ].find((code) => code === payload?.error);
+    throw new StudioError(`RomDeck did not confirm submission (${reason ?? res.status}). Check status before retrying.`, "ROMDECK_REJECTED");
   }
+  const slug = payload.game_slug ?? payload.slug;
+  checkId(payload.id, slug, payload.lookup_key, payload.status);
+  if (payload.game_slug !== void 0 && payload.slug !== void 0 && payload.slug !== slug || isCreatorUpdate && (slug !== cleanGameSlug || payload.id === saved?.id) || payload.bundle_kind !== void 0 && payload.bundle_kind !== bundleKind || payload.content_hash !== void 0 && (typeof payload.content_hash !== "string" || payload.content_hash.toLowerCase() !== hash) || payload.bundle_bytes !== void 0 && payload.bundle_bytes !== uploadBytes.byteLength) throw invalidReceipt();
   const receipt2 = {
-    id: Number(payload.id || 0),
-    slug: String(payload.game_slug || payload.slug || cleanGameSlug || ""),
-    lookupKey: String(payload.lookup_key || ""),
-    status: String(payload.status || "pending"),
+    id: payload.id,
+    slug,
+    lookupKey: payload.lookup_key,
+    status: payload.status,
     endpoint: baseUrl,
-    bundleKind: payload.bundle_kind === "zip" ? "zip" : bundleKind,
-    previewUrl: String(payload.preview_url || ""),
-    statusUrl: String(payload.status_url || ""),
-    apiStatusUrl: String(payload.api_status_url || ""),
-    contentHash: String(payload.content_hash || sha256(uploadBytes)),
-    bundleBytes: Number(payload.bundle_bytes || uploadBytes.byteLength),
-    coverUploaded: Boolean(payload.cover_uploaded ?? Boolean(cover)),
+    bundleKind,
+    isUpdate: isCreatorUpdate,
+    previewUrl: String(payload.preview_url ?? ""),
+    statusUrl: String(payload.status_url ?? ""),
+    apiStatusUrl: String(payload.api_status_url ?? ""),
+    contentHash: hash,
+    bundleBytes: uploadBytes.byteLength,
+    coverUploaded: Boolean(payload.cover_uploaded ?? cover),
     submittedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  await writeJson(paths.romdeck(dir), receipt2);
-  return {
-    project: dir,
-    duplicate: Boolean(payload.duplicate),
-    isUpdate: isCreatorUpdate,
-    fileCount,
-    ...receipt2
-  };
+  checkLinks(receipt2);
+  if (receipt2.status === "approved") receipt2.lastApproved = summary(receipt2);
+  else if (saved?.status === "approved") receipt2.lastApproved = summary(saved);
+  else if (saved?.lastApproved) receipt2.lastApproved = summary(saved.lastApproved);
+  if (replacing) receipt2.previousCandidate = summary(saved);
+  await saveReceipt(dir, saved, receipt2);
+  return { project: dir, duplicate: payload.duplicate === true, fileCount, ...receipt2 };
 }
 async function checkRomDeckSubmission(dir, options = {}) {
-  let saved;
-  try {
-    saved = await readJson(paths.romdeck(dir));
-  } catch {
-    throw new StudioError(
-      "This game has not been submitted to RomDeck yet (.studio/romdeck.json not found).",
-      "NO_SUBMISSION"
-    );
+  return serialized(`${await realpath2(dir)}\0romdeck`, () => checkNow(dir, options));
+}
+async function checkNow(dir, options) {
+  const saved = await readRomDeckReceipt(dir);
+  if (!saved) throw new StudioError("This game has no RomDeck submission receipt.", "NO_SUBMISSION");
+  const baseUrl = normalizeEndpoint(options.endpoint);
+  checkOrigin(saved, baseUrl);
+  const expected = options.gameSlug?.trim().toLowerCase();
+  if (expected && expected !== saved.slug && (saved.isUpdate || saved.status !== "pending")) {
+    throw new StudioError("The requested gameSlug does not match the saved submission.", "ROMDECK_SLUG_MISMATCH");
   }
-  const baseUrl = normalizeEndpoint(options.endpoint || saved.endpoint);
-  const url = `${baseUrl}/api/submissions?id=${encodeURIComponent(String(saved.id))}&key=${encodeURIComponent(saved.lookupKey)}`;
+  const url = `${baseUrl}/api/submissions?id=${saved.id}&key=${encodeURIComponent(saved.lookupKey)}`;
   let res;
   try {
-    res = await fetch(url, { method: "GET", signal: options.signal });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    throw new StudioError(`Failed to check RomDeck status (${baseUrl}): ${msg}`, "ROMDECK_NETWORK");
+    res = await fetch(url, { method: "GET", redirect: "error", signal: requestSignal(options.signal) });
+  } catch {
+    throw new StudioError("Could not check RomDeck status. The saved receipt is unchanged.", "ROMDECK_NETWORK");
   }
   const payload = await res.json().catch(() => null);
-  if (!res.ok || !payload?.ok || !payload.submission) {
-    const code = payload?.error || `http_${res.status}`;
-    throw new StudioError(`RomDeck status check failed (${res.status}): ${code}`, "ROMDECK_STATUS_FAILED");
+  if (!res.ok || payload?.ok !== true || !payload.submission) {
+    throw new StudioError(`RomDeck status check failed (${res.status}).`, "ROMDECK_STATUS_FAILED");
   }
   const sub = payload.submission;
+  const slug = sub.game_slug ?? sub.slug;
+  checkId(sub.id, slug, saved.lookupKey, sub.status);
+  if (sub.id !== saved.id || sub.slug !== void 0 && sub.slug !== slug || sub.lookup_key !== void 0 && sub.lookup_key !== saved.lookupKey || saved.status !== "pending" && saved.status !== sub.status) throw invalidReceipt();
+  if (slug !== saved.slug) {
+    if (saved.isUpdate || saved.status !== "pending" || sub.status !== "approved") throw invalidReceipt();
+    if (expected !== slug) throw new StudioError(
+      `Review assigned "${slug}" instead of "${saved.slug}". Confirm the final gameSlug and check status again.`,
+      "ROMDECK_SLUG_CHANGED"
+    );
+  } else if (expected && expected !== slug) throw invalidReceipt();
   const updated = {
     ...saved,
-    status: String(sub.status || saved.status),
-    reviewNote: typeof sub.review_note === "string" ? sub.review_note : null,
-    previewUrl: typeof sub.preview_url === "string" ? sub.preview_url : saved.previewUrl
+    slug,
+    status: sub.status,
+    reviewNote: typeof sub.review_note === "string" ? sub.review_note.slice(0, 2e3) : null,
+    previewUrl: sub.preview_url === void 0 ? saved.previewUrl : String(sub.preview_url ?? "")
   };
-  await writeJson(paths.romdeck(dir), updated);
-  return {
-    project: dir,
-    ...updated,
-    createdAt: sub.created_at ?? null
-  };
+  checkLinks(updated);
+  if (updated.status === "approved") updated.lastApproved = summary(updated);
+  updated.superseded = updated.status === "rejected" && /^Superseded by newer creator release candidate/iu.test(updated.reviewNote ?? "");
+  await saveReceipt(dir, saved, updated);
+  return { project: dir, ...updated, createdAt: typeof sub.created_at === "string" ? sub.created_at : null };
 }
 
 // src/simulator.ts
@@ -34727,9 +34842,9 @@ function projectIdForDir(dir) {
 }
 function registerSimulatorProject(dir, title, relPath) {
   const id = projectIdForDir(dir);
-  const record = { id, dir, title: title || relPath || id, path: relPath || dir };
-  projectMap.set(id, record);
-  return record;
+  const record2 = { id, dir, title: title || relPath || id, path: relPath || dir };
+  projectMap.set(id, record2);
+  return record2;
 }
 function listSimulatorProjects() {
   return Array.from(projectMap.values()).map(({ id, title, path }) => ({ id, title, path }));
@@ -35282,12 +35397,154 @@ function stopSimulatorServer() {
 
 // src/wechat.ts
 import { spawn as spawn4, spawnSync } from "node:child_process";
-import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir8, readFile as readFile14, rm as rm8, stat as stat7 } from "node:fs/promises";
+import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir9, readFile as readFile15, rm as rm8, stat as stat7 } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename as basename5, extname as extname5, join as join14 } from "node:path";
-var WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024;
+import { basename as basename5, extname as extname6, join as join15, resolve as resolve2 } from "node:path";
+
+// src/wechat-check.ts
+import { lstat as lstat3, readdir as readdir8, readFile as readFile14 } from "node:fs/promises";
+import { extname as extname5, join as join14 } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { crc32 as crc322, inflateSync } from "node:zlib";
+var MiB = 1024 * 1024;
+var maxBytes = 32 * MiB;
+var WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * MiB;
 var STUDIO_WX_MANIFEST = ".studio-wx-manifest.json";
-var SUBMISSION_DRAFT_FILE = "WECHAT_SUBMISSION_DRAFT.md";
+function ignoredWechatEntry(name) {
+  return name === ".DS_Store" || name === STUDIO_WX_MANIFEST || name.toLowerCase().endsWith(".md");
+}
+var fold = (name) => name.normalize("NFC").toLowerCase();
+var object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+function safe(name) {
+  return typeof name === "string" && Buffer.byteLength(name) <= 1024 && !/[\\:*?"<>|\x00-\x1f]/u.test(name) && name.split("/").every((part) => part && !/[. ]$/u.test(part) && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/iu.test(part));
+}
+function safeWechatFilename(name) {
+  return safe(name) && !name.includes("/");
+}
+var PathIssue = class extends StudioError {
+  issue;
+  path;
+  reason;
+  constructor(code, path, message) {
+    super(`${code} (${path}): ${message}`, "WX_CHECK_FAILED");
+    this.issue = code;
+    this.path = path;
+    this.reason = message;
+  }
+};
+function reject(code, path, message) {
+  throw new PathIssue(code, path, message);
+}
+async function guardWechatPaths(root, names) {
+  const cache = /* @__PURE__ */ new Map();
+  const info = await lstat3(root).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (info && !info.isDirectory()) reject("UNSAFE_PATH", ".", "Expected an ordinary directory.");
+  for (const name of names) {
+    if (!safe(name)) reject("UNSAFE_PATH", ".", "Invalid relative file name.");
+    if (!info) continue;
+    let path = root;
+    for (const part of name.split("/")) {
+      let entries = cache.get(path);
+      if (!entries) {
+        entries = await readdir8(path);
+        cache.set(path, entries);
+      }
+      if (!entries.includes(part)) {
+        if (entries.some((actual) => fold(actual) === fold(part))) reject("PATH_CASE", name, "Check file name spelling and case.");
+        break;
+      }
+      path = join14(path, part);
+      const entry = await lstat3(path);
+      if (!entry.isFile() && !entry.isDirectory()) reject("UNSAFE_PATH", name, "Links and special files are not supported.");
+      if (entry.isFile() && entry.size > maxBytes) reject("TOO_LARGE", name, "File exceeds the 32 MiB inspection limit.");
+    }
+  }
+}
+async function guardWechatSlots(dir, manifest) {
+  const slots = Object.entries(manifest.slots);
+  if (slots.some(([name]) => !safeWechatFilename(name) || name === "__proto__")) {
+    reject("UNSAFE_PATH", "game.json", "Expected simple slot names.");
+  }
+  await guardWechatPaths(dir, slots.map(([, spec]) => spec.file));
+}
+var adam7 = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
+function validatePng(raw, budget) {
+  const invalid = () => {
+    throw new Error("BAD_PNG");
+  };
+  const unsupported = (reason) => {
+    throw new StudioError(reason, "PNG_UNCHECKED");
+  };
+  if (!raw.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")) || raw.readUInt32BE(8) !== 13 || raw.toString("latin1", 12, 16) !== "IHDR") invalid();
+  const width = raw.readUInt32BE(16), height = raw.readUInt32BE(20);
+  const depth = raw[24], kind = raw[25], interlace = raw[28];
+  const channels = [1, 0, 3, 1, 2, 0, 4][kind];
+  if (!width || !height || !channels || ![1, 2, 4, 8, 16].includes(depth) || kind === 3 && depth === 16 || kind !== 0 && kind !== 3 && depth < 8 || raw[26] !== 0 || raw[27] !== 0 || interlace > 1) invalid();
+  if (width > 16384 || height > 16384 || width * height > 16 * MiB) unsupported("PNG exceeds the image dimension or pixel limit.");
+  const parts = [];
+  let palette = 0, chunks = 0, transparency = false, ended = false, done = false;
+  for (let pos = 8; pos < raw.length; ) {
+    if (++chunks > 16384) unsupported("PNG contains more than 16384 chunks.");
+    const size = raw.readUInt32BE(pos), end = pos + 8 + size;
+    const tag = raw.toString("latin1", pos + 4, pos + 8);
+    if (end + 4 > raw.length || !/^[a-zA-Z]{4}$/u.test(tag) || crc322(raw.subarray(pos + 4, end)) !== raw.readUInt32BE(end)) invalid();
+    const data = raw.subarray(pos + 8, end);
+    pos = end + 4;
+    if (chunks === 1) continue;
+    if (parts.length && tag !== "IDAT") ended = true;
+    if (tag === "IHDR") invalid();
+    if (tag === "PLTE") {
+      if (parts.length || palette || transparency || kind === 0 || kind === 4 || !size || size > 768 || size % 3) invalid();
+      palette = size / 3;
+      if (kind === 3 && palette > 1 << depth) invalid();
+    } else if (tag === "tRNS") {
+      if (parts.length || transparency || ![0, 2, 3].includes(kind)) invalid();
+      if (kind === 3) {
+        if (!palette || size > palette) invalid();
+      } else {
+        if (size !== (kind === 0 ? 2 : 6)) invalid();
+        for (let i = 0; i < size; i += 2) if (data.readUInt16BE(i) >= 1 << depth) invalid();
+      }
+      transparency = true;
+    } else if (tag === "IDAT") {
+      if (ended || kind === 3 && !palette) invalid();
+      parts.push(data);
+    } else if (tag === "IEND") {
+      if (size || pos !== raw.length || !parts.length) invalid();
+      done = true;
+    } else if (["acTL", "fcTL", "fdAT"].includes(tag)) {
+      unsupported("Animated PNG frames are unsupported. Use a static PNG.");
+    } else if (/^[A-Z]/u.test(tag)) unsupported(`Cannot verify unknown critical PNG chunk ${tag}.`);
+  }
+  if (!done) invalid();
+  const passes = interlace ? adam7 : [[0, 0, 1, 1]];
+  const rows = [];
+  let expected = 0;
+  for (const [x, y, dx, dy] of passes) {
+    if (width <= x || height <= y) continue;
+    const stride = 1 + Math.ceil(Math.ceil((width - x) / dx) * channels * depth / 8);
+    for (let row = y; row < height; row += dy) {
+      expected += stride;
+      rows.push(stride);
+    }
+  }
+  if (expected > 80 * MiB || budget.bytes < expected || budget.pixels < width * height) {
+    unsupported("PNG exceeds the decompressed byte or total pixel limit.");
+  }
+  budget.bytes -= expected;
+  budget.pixels -= width * height;
+  const compressed = Buffer.concat(parts);
+  const { buffer, engine } = inflateSync(compressed, { maxOutputLength: expected, info: true });
+  if (engine.bytesWritten !== compressed.length || buffer.length !== expected) invalid();
+  let offset = 0;
+  for (const stride of rows) {
+    if (buffer[offset] > 4) invalid();
+    offset += stride;
+  }
+  if (kind === 3 && palette < 1 << depth) decodePng(raw);
+}
 var WX_SANDBOX_PREAMBLE = [
   "/* Auto-generated WeChat WASubContext sandbox bridge \u2014 edit root game.js instead */",
   'var __wxRoot = (typeof GameGlobal !== "undefined") ? GameGlobal : ((typeof globalThis !== "undefined") ? globalThis : this);',
@@ -35308,6 +35565,203 @@ var WX_SANDBOX_PREAMBLE = [
   "var cancelAnimationFrame = function (id) { return (__wxRoot.cancelAnimationFrame || window.cancelAnimationFrame).call(window, id); };",
   ""
 ].join("\n");
+var assetScript = "js/game-assets.js";
+var prefix = WX_SANDBOX_PREAMBLE + "\nwindow.GAME = Object.assign(window.GAME || {}, ";
+var suffix = ");\n__wxRoot.GAME = window.GAME;\n";
+function wechatAssetSource(payload) {
+  return prefix + JSON.stringify(payload, null, 2) + suffix;
+}
+function wechatCoreSource(three, code) {
+  return WX_SANDBOX_PREAMBLE + (three ? "var THREE = __wxRoot.THREE || window.THREE;\n" : "") + code + "\n";
+}
+async function readBundle(root) {
+  const files = /* @__PURE__ */ new Map();
+  const names = /* @__PURE__ */ new Map();
+  let total = 0;
+  let uploadBytes = 0;
+  async function visit(folder, ignored = false) {
+    const full = join14(root, folder);
+    const info = await lstat3(full);
+    if (!info.isDirectory()) reject("UNSAFE_PATH", folder || ".", "Expected an ordinary directory.");
+    for (const name of await readdir8(full)) {
+      const rel = folder ? folder + "/" + name : name;
+      if (!safe(rel)) reject("UNSAFE_PATH", folder || ".", "Invalid package entry name.");
+      if (names.has(fold(rel))) reject("CASE_COLLISION", rel, "Another entry has the same name when ignoring case.");
+      names.set(fold(rel), rel);
+      if (names.size > 4096) reject("TOO_LARGE", ".", "More than 4096 package entries.");
+      const file = join14(full, name);
+      const item = await lstat3(file);
+      const excluded = ignored || ignoredWechatEntry(name);
+      if (item.isDirectory()) {
+        await visit(rel, excluded);
+      } else {
+        if (!item.isFile()) reject("UNSAFE_PATH", rel, "Links and special files are not supported.");
+        total += item.size;
+        if (!excluded) uploadBytes += item.size;
+        if (total > maxBytes) reject("TOO_LARGE", ".", "Package exceeds the 32 MiB inspection limit.");
+        files.set(rel, await readFile14(file));
+      }
+    }
+  }
+  await visit("");
+  return { files, names, uploadBytes };
+}
+async function checkWechatPackage(dir, outDir) {
+  const report = { status: "pass", checkedImages: 0, issues: [] };
+  const fail = (code, path, message) => {
+    report.status = "blocked";
+    if (report.issues.length < 64 && !report.issues.some((issue) => issue.code === code && issue.path === path && issue.message === message)) {
+      report.issues.push({ code, path, message });
+    }
+  };
+  try {
+    const { files, names, uploadBytes } = await readBundle(outDir);
+    if (uploadBytes > WX_MAIN_PACKAGE_LIMIT_BYTES) fail("WX_PACKAGE_TOO_LARGE", ".", "The main package exceeds 4 MiB.");
+    const get = (name, ref = assetScript) => {
+      if (!safe(name)) {
+        fail("UNSAFE_PATH", ref, "Expected a safe relative package path.");
+        return;
+      }
+      const actual = names.get(fold(name));
+      const data = actual && files.get(actual);
+      if (!data) {
+        fail("MISSING_FILE", name, "File is missing.");
+        return;
+      }
+      if (name !== actual) fail("PATH_CASE", name, `File name on disk is ${actual}.`);
+      if (!data.length) fail("EMPTY_FILE", name, "File is empty.");
+      return data;
+    };
+    const seenPng = /* @__PURE__ */ new Set();
+    const budget = { bytes: 128 * MiB, pixels: 32 * MiB };
+    const png = (name, data) => {
+      const hash = sha256(data);
+      if (seenPng.has(hash)) return;
+      seenPng.add(hash);
+      try {
+        validatePng(data, budget);
+      } catch (error) {
+        if (error instanceof StudioError && error.code === "PNG_UNCHECKED") {
+          fail("PNG_UNCHECKED", name, error.message);
+        } else fail("BAD_PNG", name, "Invalid PNG structure, checksum or pixel data.");
+      }
+    };
+    for (const [name, data] of files) {
+      if (!/\.(png|svg|webp|jpe?g)$/iu.test(name)) continue;
+      report.checkedImages++;
+      if (!data.length) fail("EMPTY_FILE", name, "File is empty.");
+      if (/\.png$/iu.test(name)) png(name, data);
+    }
+    await guardWechatPaths(dir, ["game.json", "game.js", "assets/ASSETS.json"]);
+    const manifest = await loadManifest(dir);
+    await guardWechatSlots(dir, manifest);
+    const ledger = await loadLedger(dir);
+    const three = manifest.runtime?.includes("three") === true;
+    const required = ["weapp-adapter.js", assetScript, "js/core-game.js", "wx-config.js"];
+    if (three) required.push("js/three.js");
+    const main = get("game.js")?.toString() ?? "";
+    const refs = /* @__PURE__ */ new Set();
+    for (const match of main.matchAll(/^[ \t]*(?:var\s+wxConfig\s*=\s*)?require\(\s*['"]([^'"\r\n]+)['"]\s*\)/gmu)) {
+      const name = match[1];
+      if (name.startsWith("./")) refs.add(name.slice(2));
+      else fail("UNSAFE_PATH", "game.js", "Startup scripts must use package-relative paths.");
+    }
+    for (const name of /* @__PURE__ */ new Set([...required, ...refs])) get(name, "game.js");
+    if (required.some((name) => !refs.has(name)) || three !== refs.has("js/three.js")) {
+      fail("WRONG_ENTRY", "game.js", "Entry point does not load the expected scripts.");
+    }
+    for (const name of ["game.json", "project.config.json"]) {
+      const data = get(name);
+      if (!data) continue;
+      try {
+        const cfg = JSON.parse(data.toString());
+        if (name === "game.json" && cfg.deviceOrientation !== (manifest.orientation ?? "portrait")) {
+          fail("WRONG_ORIENTATION", name, "Orientation differs from the source project.");
+        }
+        if (name === "project.config.json") {
+          if (cfg.compileType !== "game") fail("WRONG_TARGET", name, "Expected a WeChat game project.");
+          for (const key of ["miniprogramRoot", "minigameRoot"]) {
+            if (cfg[key] !== void 0 && !["", ".", "./"].includes(cfg[key])) {
+              fail("WRONG_ROOT", name, "The configured game root differs from the inspected directory.");
+            }
+          }
+        }
+      } catch {
+        fail("BAD_JSON", name, "Invalid configuration.");
+      }
+    }
+    const share = files.get("wx-config.js")?.toString().match(/^\s*shareImageUrl\s*:\s*["']([^"'\r\n]+)["']/mu)?.[1];
+    if (share && !/^https?:\/\//iu.test(share) && (share !== "images/share-cover.png" || names.has(fold(share)))) {
+      get(share, "wx-config.js");
+    }
+    const code = await readFile14(paths.code(dir), "utf8");
+    if (!code || files.get("js/core-game.js")?.toString() !== wechatCoreSource(three, code)) {
+      fail("WRONG_CODE", "js/core-game.js", "Game code differs from the source project.");
+    }
+    const script = files.get(assetScript)?.toString() ?? "";
+    let payload;
+    if (script.startsWith(prefix) && script.endsWith(suffix)) {
+      try {
+        payload = JSON.parse(script.slice(prefix.length, -suffix.length));
+      } catch {
+      }
+    }
+    if (!object(payload) || !object(payload.slots) || !object(payload.assets)) {
+      fail("BAD_PAYLOAD", assetScript, "Expected the generated static asset object.");
+      return report;
+    }
+    const { slots, assets } = payload;
+    if (payload.title !== manifest.title) fail("WRONG_TITLE", assetScript, "Title differs from the source project.");
+    if (!isDeepStrictEqual(payload.rules, manifest.rules)) fail("WRONG_RULES", assetScript, "Rules differ from the source project.");
+    if (!isDeepStrictEqual(Object.keys(slots).sort(), Object.keys(manifest.slots).sort())) {
+      fail("WRONG_SLOTS", assetScript, "Slot names differ from the source project.");
+    }
+    for (const [slot, spec] of Object.entries(manifest.slots)) {
+      const { bytes, custom } = await readSlotArt(dir, manifest, slot, ledger.assets[slot]);
+      const ext = extname5(spec.file).toLowerCase();
+      if (ext === ".png") png(spec.file, bytes);
+      if (!bytes.length) fail("EMPTY_FILE", spec.file, "Source image is empty.");
+      const meta = slots[slot];
+      if (!object(meta) || meta.custom !== custom) fail("CUSTOM_FLAG", assetScript, `${slot} must have custom=${custom}.`);
+      if (!object(meta) || meta.tile !== (spec.tile === true)) fail("TILE_FLAG", assetScript, `${slot} has the wrong tiling flag.`);
+      const name = assets[slot];
+      if (!Object.hasOwn(assets, slot)) {
+        if (custom || !three) fail("MISSING_TEXTURE", assetScript, `Missing image mapping for ${slot}.`);
+        continue;
+      }
+      const image = get(name);
+      if (!safe(name)) continue;
+      const converted = ext === ".svg" && name.toLowerCase().endsWith(".png");
+      const expected = "images/" + slot + (converted ? ".png" : ext);
+      if (name !== expected) {
+        fail(fold(name) === fold(expected) ? "PATH_CASE" : "WRONG_MAPPING", name, `Expected ${expected}.`);
+      }
+      if (image && !converted && !image.equals(bytes)) fail("WRONG_IMAGE", name, `Image differs from ${spec.file}.`);
+    }
+    for (const [slot, name] of Object.entries(assets)) {
+      if (!Object.hasOwn(manifest.slots, slot)) get(name);
+    }
+    if (payload.bgmTracks !== void 0) {
+      if (!Array.isArray(payload.bgmTracks)) fail("BAD_PAYLOAD", assetScript, "Invalid track list.");
+      else for (const track of payload.bgmTracks) get(track?.src);
+    }
+  } catch (error) {
+    if (error instanceof PathIssue) fail(error.issue, error.path, error.reason);
+    else fail("INVALID_INPUT", ".", "Could not read the source project or WeChat package. Check the files and manifest.");
+  }
+  return report;
+}
+async function assertWechatPackage(dir, outDir) {
+  const report = await checkWechatPackage(dir, outDir);
+  if (report.status === "blocked") {
+    const details = report.issues.slice(0, 4).map((i) => `${i.code} (${i.path}): ${i.message}`).join(" ");
+    throw new StudioError("WeChat package check failed. " + details, "WX_CHECK_FAILED");
+  }
+  return report;
+}
+
+// src/wechat.ts
+var SUBMISSION_DRAFT_FILE = "WECHAT_SUBMISSION_DRAFT.md";
 async function fileExists(path) {
   try {
     await stat7(path);
@@ -35372,19 +35826,17 @@ async function rasterizeSvgsToPng(items, signal) {
 }
 async function measureUploadablePackage(outDir) {
   const breakdown = { codeBytes: 0, imageBytes: 0, audioBytes: 0, otherBytes: 0 };
-  const ignoreNames = /* @__PURE__ */ new Set([".DS_Store", STUDIO_WX_MANIFEST]);
   async function walk(curr, relPrefix) {
-    const entries = await readdir8(curr, { withFileTypes: true });
+    const entries = await readdir9(curr, { withFileTypes: true });
     for (const entry of entries) {
-      if (ignoreNames.has(entry.name)) continue;
-      if (entry.name.toLowerCase().endsWith(".md")) continue;
-      const full = join14(curr, entry.name);
+      if (ignoredWechatEntry(entry.name)) continue;
+      const full = join15(curr, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         await walk(full, rel);
       } else if (entry.isFile()) {
         const size = (await stat7(full)).size;
-        const ext = extname5(entry.name).toLowerCase();
+        const ext = extname6(entry.name).toLowerCase();
         if (ext === ".js" || ext === ".json") breakdown.codeBytes += size;
         else if (rel.startsWith("images/") || [".png", ".jpg", ".jpeg", ".webp", ".svg"].includes(ext)) breakdown.imageBytes += size;
         else if (rel.startsWith("audio/") || [".mp3", ".wav", ".ogg", ".m4a"].includes(ext)) breakdown.audioBytes += size;
@@ -36242,19 +36694,36 @@ function renderSubmissionDraft(manifest, appid) {
 `;
 }
 async function exportWechatProject(dir, options = {}) {
+  await guardWechatPaths(dir, ["game.json", "game.js", "assets/ASSETS.json", "assets/bgm-tracks.json", ".studio/cover.jpg"]);
+  await guardWechatSlots(dir, await loadManifest(dir));
   const build = await buildProject(dir, "Exported WeChat Mini Game");
   await writeState(dir, build);
   const manifest = await loadManifest(dir);
   const ledger = await loadLedger(dir);
-  return { ...await writeWechatPackage(dir, manifest, ledger, options), buildId: build.buildId };
+  const wx = await writeWechatPackage(dir, manifest, ledger, options);
+  const wechatCheck = await assertWechatPackage(dir, wx.outDir);
+  return { ...wx, buildId: build.buildId, wechatCheck };
 }
 async function writeWechatPackage(dir, manifest, ledger, options) {
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const wxJsDir = join14(outDir, "js");
-  const wxImgDir = join14(outDir, "images");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  if (resolve2(outDir) === resolve2(dir)) {
+    throw new StudioError("The WeChat output directory must differ from the source project.", "WX_CHECK_FAILED");
+  }
+  await guardWechatSlots(dir, manifest);
+  await guardWechatPaths(outDir, [
+    "js",
+    "images/share-cover.png",
+    "images/share-cover.jpg",
+    "audio",
+    "project.config.json",
+    "wx-config.js",
+    STUDIO_WX_MANIFEST
+  ]);
+  const wxJsDir = join15(outDir, "js");
+  const wxImgDir = join15(outDir, "images");
   await mkdir8(wxJsDir, { recursive: true });
   await mkdir8(wxImgDir, { recursive: true });
-  const projectCfgPath = join14(outDir, "project.config.json");
+  const projectCfgPath = join15(outDir, "project.config.json");
   let existingCfg;
   if (await fileExists(projectCfgPath)) {
     existingCfg = await readJson(projectCfgPath).catch(() => void 0);
@@ -36262,7 +36731,7 @@ async function writeWechatPackage(dir, manifest, ledger, options) {
   const appid = validateAppId(
     options.appid ?? (typeof existingCfg?.appid === "string" && existingCfg.appid.trim() ? existingCfg.appid : "touristappid")
   );
-  const prevStudioManifestPath = join14(outDir, STUDIO_WX_MANIFEST);
+  const prevStudioManifestPath = join15(outDir, STUDIO_WX_MANIFEST);
   const prevStudio = await readJson(prevStudioManifestPath).catch(
     () => ({ schema: 1, managedImages: [], managedAudio: [] })
   );
@@ -36276,13 +36745,13 @@ async function writeWechatPackage(dir, manifest, ledger, options) {
     const { bytes: raw, custom } = await readSlotArt(dir, manifest, slot, ledger.assets[slot]);
     wxSlots[slot] = { tile: spec.tile === true, custom };
     if (usesThree && !custom) continue;
-    const ext = extname5(spec.file).toLowerCase();
+    const ext = extname6(spec.file).toLowerCase();
     if (ext === ".svg" && options.rasterizeSvg !== false) {
       svgQueue.push({ slot, spec, svgData: raw });
     } else {
       mimeOf(spec.file);
       const fileName = `${slot}${ext}`;
-      await writeFileAtomic(join14(wxImgDir, fileName), raw);
+      await writeFileAtomic(join15(wxImgDir, fileName), raw);
       wxAssets[slot] = `images/${fileName}`;
       nextManagedImages.add(fileName);
     }
@@ -36296,12 +36765,12 @@ async function writeWechatPackage(dir, manifest, ledger, options) {
       const png = pngs.get(item.slot);
       if (png) {
         const fileName = `${item.slot}.png`;
-        await writeFileAtomic(join14(wxImgDir, fileName), png);
+        await writeFileAtomic(join15(wxImgDir, fileName), png);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       } else {
         const fileName = `${item.slot}.svg`;
-        await writeFileAtomic(join14(wxImgDir, fileName), item.svgData);
+        await writeFileAtomic(join15(wxImgDir, fileName), item.svgData);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       }
@@ -36311,39 +36780,42 @@ async function writeWechatPackage(dir, manifest, ledger, options) {
     }
   }
   for (const oldImg of prevStudio.managedImages) {
-    if (!nextManagedImages.has(oldImg)) {
-      await rm8(join14(wxImgDir, oldImg), { force: true }).catch(() => {
+    if (safeWechatFilename(oldImg) && !nextManagedImages.has(oldImg)) {
+      await rm8(join15(wxImgDir, oldImg), { force: true }).catch(() => {
       });
     }
   }
   let defaultShareImage = "images/share-cover.png";
-  if (await fileExists(join14(wxImgDir, "share-cover.png"))) {
+  if (await fileExists(join15(wxImgDir, "share-cover.png"))) {
     defaultShareImage = "images/share-cover.png";
-  } else if (await fileExists(join14(wxImgDir, "share-cover.jpg"))) {
+  } else if (await fileExists(join15(wxImgDir, "share-cover.jpg"))) {
     defaultShareImage = "images/share-cover.jpg";
   } else if (await fileExists(paths.cover(dir))) {
-    await copyFile4(paths.cover(dir), join14(wxImgDir, "share-cover.jpg"));
+    await copyFile4(paths.cover(dir), join15(wxImgDir, "share-cover.jpg"));
     defaultShareImage = "images/share-cover.jpg";
   }
-  const bgmCfgPath = join14(dir, "assets", "bgm-tracks.json");
+  const bgmCfgPath = join15(dir, "assets", "bgm-tracks.json");
   let bgmSpecs = [];
   if (await fileExists(bgmCfgPath)) {
     const parsed = await readJson(bgmCfgPath).catch(() => null);
     if (Array.isArray(parsed)) {
       bgmSpecs = parsed.filter((t) => Boolean(t && typeof t === "object" && typeof t.file === "string"));
     }
-  } else if (await fileExists(join14(dir, "assets", "bgm.mp3"))) {
+  } else if (await fileExists(join15(dir, "assets", "bgm.mp3"))) {
     bgmSpecs = [{ id: "default", name: `${manifest.title}\u539F\u58F0`, file: "bgm.mp3" }];
   }
-  const wxAudioDir = join14(outDir, "audio");
+  const wxAudioDir = join15(outDir, "audio");
   const wxBgmTracks = [];
   const nextManagedAudio = /* @__PURE__ */ new Set();
   for (const spec of bgmSpecs) {
     const baseName = basename5(spec.file);
-    const srcMp3 = join14(dir, "assets", baseName);
+    if (!safeWechatFilename(baseName)) throw new StudioError("Invalid WeChat audio file name.", "BAD_ASSET");
+    await guardWechatPaths(dir, ["assets/" + baseName]);
+    await guardWechatPaths(outDir, ["audio/" + baseName]);
+    const srcMp3 = join15(dir, "assets", baseName);
     if (!await fileExists(srcMp3)) continue;
     await mkdir8(wxAudioDir, { recursive: true });
-    await copyFile4(srcMp3, join14(wxAudioDir, baseName));
+    await copyFile4(srcMp3, join15(wxAudioDir, baseName));
     nextManagedAudio.add(baseName);
     wxBgmTracks.push({
       id: String(spec.id ?? baseName),
@@ -36353,15 +36825,15 @@ async function writeWechatPackage(dir, manifest, ledger, options) {
     });
   }
   for (const oldAudio of prevStudio.managedAudio) {
-    if (!nextManagedAudio.has(oldAudio)) {
-      await rm8(join14(wxAudioDir, oldAudio), { force: true }).catch(() => {
+    if (safeWechatFilename(oldAudio) && !nextManagedAudio.has(oldAudio)) {
+      await rm8(join15(wxAudioDir, oldAudio), { force: true }).catch(() => {
       });
     }
   }
   if (wxBgmTracks.length > 0) {
     wxAssets.bgm = wxBgmTracks[0].src;
   }
-  const threeOutPath = join14(wxJsDir, "three.js");
+  const threeOutPath = join15(wxJsDir, "three.js");
   if (usesThree) {
     const threeSrc = await readRuntimeScript("three");
     await writeFileAtomic(threeOutPath, `${WX_SANDBOX_PREAMBLE}${threeSrc}
@@ -36378,24 +36850,16 @@ __wxRoot.THREE = window.THREE;
     slots: wxSlots,
     assets: wxAssets
   };
-  const gameAssetsJs = [
-    WX_SANDBOX_PREAMBLE,
-    `window.GAME = Object.assign(window.GAME || {}, ${JSON.stringify(gamePayload, null, 2)});`,
-    "__wxRoot.GAME = window.GAME;",
-    ""
-  ].join("\n");
-  await writeFileAtomic(join14(wxJsDir, "game-assets.js"), gameAssetsJs);
-  const coreGameSrc = await readFile14(paths.code(dir), "utf8");
-  const wxCoreGameJs = `${WX_SANDBOX_PREAMBLE}${usesThree ? "var THREE = __wxRoot.THREE || window.THREE;\n" : ""}${coreGameSrc}
-`;
-  await writeFileAtomic(join14(wxJsDir, "core-game.js"), wxCoreGameJs);
-  await writeFileAtomic(join14(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
+  await writeFileAtomic(join15(wxJsDir, "game-assets.js"), wechatAssetSource(gamePayload));
+  const coreGameSrc = await readFile15(paths.code(dir), "utf8");
+  await writeFileAtomic(join15(wxJsDir, "core-game.js"), wechatCoreSource(usesThree, coreGameSrc));
+  await writeFileAtomic(join15(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
   const defaultShareTitle = `\u5FEB\u6765\u73A9\u300A${manifest.title}\u300B\uFF0C\u770B\u4F60\u80FD\u62FF\u591A\u5C11\u5206\uFF01`;
   await writeFileAtomic(
-    join14(outDir, "game.js"),
+    join15(outDir, "game.js"),
     renderEntryGameJs({ usesThree, defaultShareTitle, defaultShareImage })
   );
-  const wxConfigPath = join14(outDir, "wx-config.js");
+  const wxConfigPath = join15(outDir, "wx-config.js");
   if (options.overwriteConfig === true || !await fileExists(wxConfigPath)) {
     await writeFileAtomic(
       wxConfigPath,
@@ -36408,7 +36872,7 @@ __wxRoot.THREE = window.THREE;
     );
   }
   const orientation = manifest.orientation === "landscape" ? "landscape" : "portrait";
-  await writeJson(join14(outDir, "game.json"), {
+  await writeJson(join15(outDir, "game.json"), {
     deviceOrientation: orientation,
     showStatusBar: false
   });
@@ -36443,7 +36907,7 @@ __wxRoot.THREE = window.THREE;
     managedAudio: [...nextManagedAudio].sort()
   };
   await writeJson(prevStudioManifestPath, studioWxManifest);
-  const draftPath = join14(outDir, SUBMISSION_DRAFT_FILE);
+  const draftPath = join15(outDir, SUBMISSION_DRAFT_FILE);
   await writeFileAtomic(draftPath, renderSubmissionDraft(manifest, appid));
   warnings.push(...auditGameForWechat(manifest, coreGameSrc, appid));
   const { total: packageBytes, breakdown } = await measureUploadablePackage(outDir);
@@ -36498,8 +36962,8 @@ function findWechatCli(configuredPath) {
 }
 var NO_WECHAT_CLI_HINT = "Install WeChat DevTools (`https://developers.weixin.qq.com/minigame/dev/devtools/download.html`) and turn on Settings \u2192 Security \u2192 Service Port, or open the exported `wx-minigame/` folder directly inside WeChat DevTools and click Upload.";
 async function uploadWechatProject(dir, options) {
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const cfgPath = join14(outDir, "project.config.json");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  const cfgPath = join15(outDir, "project.config.json");
   if (!await fileExists(cfgPath)) {
     throw new StudioError(
       `No exported WeChat Mini Game found at ${outDir}. Call game_studio_export_wechat first.`,
@@ -36510,12 +36974,12 @@ async function uploadWechatProject(dir, options) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(version)) {
     throw new StudioError(`version must be a clean semver string such as "1.0.0" (got "${options.version}")`, "WX_BAD_VERSION");
   }
+  await guardWechatPaths(dir, ["game.json"]);
+  await guardWechatPaths(outDir, ["project.config.json"]);
   const manifest = await loadManifest(dir);
   const cfg = await readJson(cfgPath);
-  if (options.appid !== void 0 && options.appid.trim() !== "") {
-    cfg.appid = validateAppId(options.appid);
-    await writeJson(cfgPath, cfg);
-  }
+  const override = options.appid?.trim();
+  if (override) cfg.appid = validateAppId(override);
   const appid = String(cfg.appid ?? "").trim();
   if (!appid || appid === "touristappid") {
     throw new StudioError(
@@ -36528,13 +36992,17 @@ async function uploadWechatProject(dir, options) {
   if (/\b(?:feat|fix|chore|refactor|merge|commit)\s*[:(]/iu.test(desc)) {
     warnings.push("Release description looks like git commit jargon; WeChat reviewers read this field, so prefer player-facing Chinese.");
   }
-  const { total: packageBytes } = await measureUploadablePackage(outDir);
+  const nextConfig = override ? JSON.stringify(cfg, void 0, 2) + "\n" : void 0;
+  let { total: packageBytes } = await measureUploadablePackage(outDir);
+  if (nextConfig) packageBytes += Buffer.byteLength(nextConfig) - (await stat7(cfgPath)).size;
   if (packageBytes > WX_MAIN_PACKAGE_LIMIT_BYTES) {
     throw new StudioError(
       `WeChat package is ${(packageBytes / 1048576).toFixed(2)} MB, exceeding the 4.00 MB limit.`,
       "WX_PACKAGE_TOO_LARGE"
     );
   }
+  await assertWechatPackage(dir, outDir);
+  if (nextConfig) await writeFileAtomic(cfgPath, nextConfig);
   const cliInfo = findWechatCli(options.cliPath);
   if (!cliInfo) {
     throw new StudioError(`WeChat DevTools CLI not found on this computer. ${NO_WECHAT_CLI_HINT}`, "NO_WECHAT_CLI");
@@ -36635,34 +37103,34 @@ ${runResult.stderr}`.trim();
 }
 
 // src/distribution.ts
-import { mkdir as mkdir11, mkdtemp, readFile as readFile19, realpath as realpath2, rm as rm9, writeFile as writeFile8 } from "node:fs/promises";
+import { mkdir as mkdir12, mkdtemp, realpath as realpath4, rm as rm9, writeFile as writeFile8 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { join as join20 } from "node:path";
+import { join as join22 } from "node:path";
 
 // src/distribution-cli.ts
 import { spawn as spawn5 } from "node:child_process";
 import { accessSync as accessSync3, constants as constants4, realpathSync, statSync as statSync3 } from "node:fs";
-import { lstat as lstat3, readFile as readFile16 } from "node:fs/promises";
+import { lstat as lstat5, readFile as readFile17 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import { basename as basename6, delimiter as delimiter4, isAbsolute as isAbsolute4, join as join16, parse, relative as relative4, sep as sep3 } from "node:path";
+import { basename as basename6, delimiter as delimiter4, isAbsolute as isAbsolute4, join as join17, parse, relative as relative4, sep as sep3 } from "node:path";
 
 // src/distribution-douyin.ts
-import { lstat as lstat2, mkdir as mkdir9, readFile as readFile15, writeFile as writeFile6 } from "node:fs/promises";
-import { join as join15 } from "node:path";
+import { lstat as lstat4, mkdir as mkdir9, readFile as readFile16, writeFile as writeFile6 } from "node:fs/promises";
+import { join as join16 } from "node:path";
 var SDK = "douyin-interact-bridge-sdk.js";
 function douyinFiles(html) {
   return { "index.html": Buffer.from(html) };
 }
 async function adaptDouyin(stage, portrait) {
-  const dir = join15(stage, "game");
-  const template = join15(stage, "template");
-  const sdk = join15(template, SDK);
-  if (!(await lstat2(template).catch(() => null))?.isDirectory() || !(await lstat2(sdk).catch(() => null))?.isFile()) {
+  const dir = join16(stage, "game");
+  const template = join16(stage, "template");
+  const sdk = join16(template, SDK);
+  if (!(await lstat4(template).catch(() => null))?.isDirectory() || !(await lstat4(sdk).catch(() => null))?.isFile()) {
     throw new StudioError("Douyin CLI template is missing its bridge SDK. Update the CLI.", "DOUYIN_SDK");
   }
-  const source = await readFile15(sdk);
+  const source = await readFile16(sdk);
   if (!source.length) throw new StudioError("Douyin CLI returned an empty bridge SDK.", "DOUYIN_SDK");
-  const html = await readFile15(join15(dir, "index.html"), "utf8");
+  const html = await readFile16(join16(dir, "index.html"), "utf8");
   const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/gu), (match) => match[1]);
   const code = scripts.pop();
   const config = scripts.pop()?.match(/window\.GAME=(\{[\s\S]*\});$/u)?.[1];
@@ -36682,7 +37150,7 @@ async function adaptDouyin(stage, portrait) {
 ${libraries}
 <script src="core.js"></script>
 <script type="module" src="main.js"></script></body></html>`;
-  await mkdir9(join15(dir, "scenes"));
+  await mkdir9(join16(dir, "scenes"));
   const files = {
     [SDK]: source,
     "openplay.json": JSON.stringify({
@@ -36705,8 +37173,8 @@ ${code}
   scripts.forEach((script, i) => {
     files[`library-${i}.js`] = script;
   });
-  for (const [file, data] of Object.entries(files)) await writeFile6(join15(dir, file), data, { flag: "wx" });
-  await writeFile6(join15(dir, "index.html"), entry);
+  for (const [file, data] of Object.entries(files)) await writeFile6(join16(dir, file), data, { flag: "wx" });
+  await writeFile6(join16(dir, "index.html"), entry);
 }
 var CSS = `
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
@@ -36999,8 +37467,8 @@ function inside2(root, path) {
 }
 function outsideWorkspace(path, projectDir) {
   if (!isAbsolute4(path)) return false;
-  const cwd2 = process.cwd();
-  const roots = [projectDir, cwd2 !== homedir3() && cwd2 !== parse(cwd2).root ? cwd2 : void 0];
+  const cwd = process.cwd();
+  const roots = [projectDir, cwd !== homedir3() && cwd !== parse(cwd).root ? cwd : void 0];
   try {
     const real = realpathSync(path);
     return !roots.some((root) => root && (inside2(root, path) || inside2(realpathSync(root), real)));
@@ -37026,16 +37494,16 @@ function distributionCli(target, wechatCliPath, projectDir) {
   const windows = process.platform === "win32";
   const candidates = [];
   for (const dir of (process.env.PATH ?? "").split(delimiter4).filter(isAbsolute4)) {
-    for (const suffix of windows ? [".exe", ".cmd", ".bat"] : [""]) candidates.push(join16(dir, command + suffix));
+    for (const suffix2 of windows ? [".exe", ".cmd", ".bat"] : [""]) candidates.push(join17(dir, command + suffix2));
   }
   if (target === "wxgame") {
     if (process.platform === "darwin") candidates.push("/Applications/wechatwebdevtools.app/Contents/MacOS/cli");
     if (windows) for (const base of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"]]) {
-      if (base) candidates.push(join16(base, "Tencent", "\u5FAE\u4FE1web\u5F00\u53D1\u8005\u5DE5\u5177", "cli.bat"));
+      if (base) candidates.push(join17(base, "Tencent", "\u5FAE\u4FE1web\u5F00\u53D1\u8005\u5DE5\u5177", "cli.bat"));
     }
   }
   if (windows && target === "douyin" && process.env.LOCALAPPDATA) {
-    candidates.push(join16(process.env.LOCALAPPDATA, "Programs", command, command + ".exe"));
+    candidates.push(join17(process.env.LOCALAPPDATA, "Programs", command, command + ".exe"));
   }
   return candidates.find(safeExecutable);
 }
@@ -37055,18 +37523,18 @@ function failed(value) {
 function dryRun(reply) {
   return [reply, reply.data].some((value) => value?.dry_run === true || value?.dryRun === true);
 }
-async function run({ target, cli, stage, signal, projectDir }, args2) {
+async function run({ target, cli, stage, signal, projectDir }, args) {
   const cancelled = () => new StudioError(`CLI cancelled. ${UNKNOWN}`, "CANCELLED");
   if (signal?.aborted) throw cancelled();
   if (!outsideWorkspace(cli, projectDir)) throw new StudioError("Configure an absolute official CLI path outside the game project.", "BAD_CLI");
   const batch = process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(cli);
-  if (batch && (/["%\r\n!^&|<>]/u.test(cli) || args2.some((arg) => !/^[a-z0-9_.-]+$/iu.test(arg)))) {
+  if (batch && (/["%\r\n!^&|<>]/u.test(cli) || args.some((arg) => !/^[a-z0-9_.-]+$/iu.test(arg)))) {
     throw new StudioError("Unsupported Windows CLI path or argument.", "BAD_CLI");
   }
-  const cmd = batch ? join16(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe") : cli;
-  const argv = batch ? ["/d", "/s", "/c", `""${cli}" ${args2.join(" ")}"`] : args2;
+  const cmd = batch ? join17(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe") : cli;
+  const argv = batch ? ["/d", "/s", "/c", `""${cli}" ${args.join(" ")}"`] : args;
   const failedStart = () => new StudioError("Could not start the platform CLI. Check installation and permissions.", "CLI_START_FAILED");
-  const { status, reply, diagnostic } = await new Promise((resolve3, reject) => {
+  const { status, reply, diagnostic } = await new Promise((resolve4, reject2) => {
     const env = { ...process.env };
     for (const key of Object.keys(env)) {
       if (/^(?:PATH|GAME_STUDIO_ROBLOX_API_KEY|ROMDECK_CREATOR_TOKEN|OPENAI_API_KEY)$/iu.test(key)) delete env[key];
@@ -37121,8 +37589,8 @@ async function run({ target, cli, stage, signal, projectDir }, args2) {
       clearTimeout(timer);
       clearTimeout(drain);
       signal?.removeEventListener("abort", abort);
-      if (failure) reject(failure);
-      else resolve3({ status: status2, reply: stdout(), diagnostic: stderr() });
+      if (failure) reject2(failure);
+      else resolve4({ status: status2, reply: stdout(), diagnostic: stderr() });
     });
   });
   if (target === "xiaohongshu" && [reply, diagnostic].some((item) => item.error?.code === "CAPABILITY_DISABLED")) {
@@ -37165,7 +37633,7 @@ function receipt(target, reply) {
 }
 async function uploadWithCli(options) {
   const { target, profile, stage, portrait } = options;
-  let args2;
+  let args;
   switch (target) {
     case "douyin": {
       const template = await run(options, ["template", "template", "--engine", "canvas", "--detail-entry", "host", "--json"]);
@@ -37175,14 +37643,14 @@ async function uploadWithCli(options) {
       if (check.ok !== true || check.api_compatibility?.status === "failed" || check.data?.api_compatibility?.status === "failed") {
         throw new StudioError("Douyin compatibility check failed. Upload stopped.", "PREFLIGHT_FAILED");
       }
-      args2 = ["upload", "game", "--new", "--json"];
+      args = ["upload", "game", "--new", "--json"];
       break;
     }
     case "taptap":
       if (!/^[1-9]\d*$/u.test(profile.devId ?? "") || !/^[1-9]\d*$/u.test(profile.appid ?? "")) {
         throw new StudioError("Provide numeric TapTap developer and application IDs.", "BAD_PROFILE");
       }
-      args2 = [
+      args = [
         "upload-h5-package",
         "taptap.zip",
         "--dev-id",
@@ -37194,20 +37662,20 @@ async function uploadWithCli(options) {
       ];
       break;
     case "xiaohongshu":
-      args2 = ["upload", "--file", "xiaohongshu.zip", "--type", "pkg"];
+      args = ["upload", "--file", "xiaohongshu.zip", "--type", "pkg"];
       break;
     case "btoy":
-      args2 = ["create", "btoy.zip", "--category", "GAME", "--visibility", "link-only", "--json"];
+      args = ["create", "btoy.zip", "--category", "GAME", "--visibility", "link-only", "--json"];
       break;
     case "wxgame": {
       if (!/^wx[0-9a-f]{16}$/iu.test(profile.appid ?? "") || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/u.test(profile.version ?? "")) {
         throw new StudioError("Provide a WeChat Mini Game AppID and a version such as 1.0.0.", "BAD_PROFILE");
       }
-      const config = parseReply(await readFile16(join16(stage, "game/project.config.json"), "utf8"));
+      const config = parseReply(await readFile17(join17(stage, "game/project.config.json"), "utf8"));
       if (config.appid !== profile.appid) throw new StudioError("The package AppID differs from the prepared profile.", "BAD_PROFILE");
       const file = "wechat-result.json";
-      const path = join16(stage, file);
-      const launchPath = (name) => process.platform === "win32" ? name : join16(stage, name);
+      const path = join17(stage, file);
+      const launchPath = (name) => process.platform === "win32" ? name : join17(stage, name);
       const result = await run(options, [
         "upload",
         "--project",
@@ -37221,8 +37689,8 @@ async function uploadWithCli(options) {
       ]);
       if (dryRun(result)) throw noReceipt();
       try {
-        const info = await lstat3(path);
-        if (info.isFile() && info.size <= MAX_REPLY) return receipt(target, parseReply(await readFile16(path, "utf8")));
+        const info = await lstat5(path);
+        if (info.isFile() && info.size <= MAX_REPLY) return receipt(target, parseReply(await readFile17(path, "utf8")));
       } catch {
       }
       throw noReceipt();
@@ -37231,22 +37699,22 @@ async function uploadWithCli(options) {
       throw new StudioError("This target does not support CLI upload.", "BAD_TARGET");
   }
   if (target === "taptap" || target === "xiaohongshu") {
-    const checked = await run(options, [...args2, "--dry-run", "--json"]);
+    const checked = await run(options, [...args, "--dry-run", "--json"]);
     if (checked.ok !== true || !dryRun(checked) || checked.data?.archive_preflight?.violations?.length) {
       throw new StudioError("Missing successful dry-run receipt. Upload stopped.", "PREFLIGHT_FAILED");
     }
-    args2.push("--yes", "--json");
+    args.push("--yes", "--json");
   }
-  return receipt(target, await run(options, args2));
+  return receipt(target, await run(options, args));
 }
 
 // src/distribution-package.ts
-import { lstat as lstat6, mkdir as mkdir10, readdir as readdir9, readFile as readFile18, writeFile as writeFile7 } from "node:fs/promises";
-import { dirname as dirname3, join as join19 } from "node:path";
+import { lstat as lstat8, mkdir as mkdir10, readdir as readdir10, readFile as readFile19, writeFile as writeFile7 } from "node:fs/promises";
+import { dirname as dirname3, join as join20 } from "node:path";
 
 // src/distribution-creator.ts
-import { lstat as lstat4, readFile as readFile17 } from "node:fs/promises";
-import { extname as extname6, join as join17 } from "node:path";
+import { lstat as lstat6, readFile as readFile18 } from "node:fs/promises";
+import { extname as extname7, join as join18 } from "node:path";
 var destinations = {
   youtube: {
     mode: "playables-sdk",
@@ -37369,15 +37837,15 @@ async function readAsset(dir, file, available) {
   }
   let path = dir;
   for (const [i, part] of parts.entries()) {
-    path = join17(path, part);
-    const info = await lstat4(path).catch(() => null);
+    path = join18(path, part);
+    const info = await lstat6(path).catch(() => null);
     const leaf = i === parts.length - 1;
     if (!info || !(leaf ? info.isFile() : info.isDirectory())) {
       throw new StudioError("Missing creator asset or unsafe symbolic link.", "BAD_ASSET");
     }
     if (leaf && info.size > available) throw new StudioError("Creator assets exceed 64 MiB in total.", "TOO_LARGE");
   }
-  return readFile17(path);
+  return readFile18(path);
 }
 async function creatorFiles(dir, target, manifest, cover) {
   const destination = DISTRIBUTION_TARGETS.find((item) => item.id === target);
@@ -37388,7 +37856,7 @@ async function creatorFiles(dir, target, manifest, cover) {
   let available = 64 * 1024 * 1024;
   async function add(role, file, model) {
     if (typeof file !== "string") throw new StudioError("Invalid creator asset path.", "BAD_ASSET");
-    const ext = extname6(file).toLowerCase().replace(".jpeg", ".jpg");
+    const ext = extname7(file).toLowerCase().replace(".jpeg", ".jpg");
     if (model && ![".glb", ".gltf"].includes(ext)) throw new StudioError("Use GLB or self-contained glTF for creatorModels.", "BAD_ASSET");
     if (!model && ![".png", ".jpg"].includes(ext)) return;
     const data = await readAsset(dir, file, available);
@@ -37433,8 +37901,8 @@ async function creatorFiles(dir, target, manifest, cover) {
 
 // src/distribution-place.ts
 import { constants as constants5 } from "node:fs";
-import { lstat as lstat5, open } from "node:fs/promises";
-import { extname as extname7, join as join18 } from "node:path";
+import { lstat as lstat7, open } from "node:fs/promises";
+import { extname as extname8, join as join19 } from "node:path";
 import { setTimeout as sleep2 } from "node:timers/promises";
 var API = "https://apis.roblox.com/assets/v1";
 var MAX_PLACE = 64 * 1024 * 1024;
@@ -37457,12 +37925,12 @@ function validPlace(name, data) {
 }
 async function readPlace(dir, place) {
   if (typeof place !== "string" || /[\\/:\x00-\x1f]/u.test(place)) throw invalidPlace();
-  const ext = extname7(place).toLowerCase();
+  const ext = extname8(place).toLowerCase();
   if (ext !== ".rbxl" && ext !== ".rbxlx") throw invalidPlace();
   const name = `Place${ext}`;
-  const path = join18(dir, place);
+  const path = join19(dir, place);
   try {
-    const info = await lstat5(path);
+    const info = await lstat7(path);
     if (!info.isFile() || info.size > MAX_PLACE) throw invalidPlace();
     const file = await open(path, constants5.O_RDONLY | (constants5.O_NOFOLLOW ?? 0));
     try {
@@ -37731,17 +38199,17 @@ async function platformWebFiles(target, html, manifest, _cover) {
 }
 
 // src/distribution-package.ts
-var MiB = 1024 * 1024;
+var MiB2 = 1024 * 1024;
 async function writePackageFiles(root, files) {
   for (const [name, data] of Object.entries(files)) {
     checkEntryName(name);
-    const path = join19(root, name);
+    const path = join20(root, name);
     await mkdir10(dirname3(path), { recursive: true });
     await writeFile7(path, data, { flag: "wx" });
   }
 }
 async function rejectSymlink(path) {
-  const info = await lstat6(path).catch((error) => {
+  const info = await lstat8(path).catch((error) => {
     if (error.code !== "ENOENT") throw error;
   });
   if (info?.isSymbolicLink()) throw new StudioError("Symbolic links are not allowed in a distribution build.", "BAD_PATH");
@@ -37749,7 +38217,7 @@ async function rejectSymlink(path) {
 }
 async function checkSources(dir, manifest, wx) {
   for (const file of ["game.js", "assets", "assets/ASSETS.json", ".studio", ".studio/cover.jpg"]) {
-    await rejectSymlink(join19(dir, file));
+    await rejectSymlink(join20(dir, file));
   }
   for (const [slot, spec] of Object.entries(manifest.slots)) {
     if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/u.test(slot) || !spec.file.startsWith("assets/")) {
@@ -37758,12 +38226,12 @@ async function checkSources(dir, manifest, wx) {
     checkEntryName(spec.file);
     let path = dir;
     for (const part of spec.file.split("/")) {
-      path = join19(path, part);
+      path = join20(path, part);
       await rejectSymlink(path);
     }
   }
   if (wx) {
-    for (const entry of await readdir9(join19(dir, "assets"))) await rejectSymlink(join19(dir, "assets", entry));
+    for (const entry of await readdir10(join20(dir, "assets"))) await rejectSymlink(join20(dir, "assets", entry));
   }
 }
 function h5Files(html) {
@@ -37779,16 +38247,16 @@ function h5Files(html) {
   files["index.html"] = Buffer.from(entry);
   return files;
 }
-async function wechatFiles(root, prefix = "") {
+async function wechatFiles(root, prefix2 = "") {
   const files = {};
-  for (const entry of await readdir9(join19(root, prefix), { withFileTypes: true })) {
+  for (const entry of await readdir10(join20(root, prefix2), { withFileTypes: true })) {
     if (entry.name.startsWith(".") || entry.name.endsWith(".md")) continue;
-    const name = prefix + entry.name;
-    if (prefix === "audio/" && !/\.(mp3|ogg|wav|aac|m4a|flac)$/iu.test(name)) {
+    const name = prefix2 + entry.name;
+    if (prefix2 === "audio/" && !/\.(mp3|ogg|wav|aac|m4a|flac)$/iu.test(name)) {
       throw new StudioError("WeChat background tracks must be audio files.", "BAD_ASSET");
     }
     if (entry.isDirectory()) Object.assign(files, await wechatFiles(root, name + "/"));
-    else if (entry.isFile()) files[name] = await readFile18(join19(root, name));
+    else if (entry.isFile()) files[name] = await readFile19(join20(root, name));
   }
   return files;
 }
@@ -37806,39 +38274,39 @@ function packageZip(target, files) {
   if (target === "unity-spark" && (expanded > 25e7 || entries.length > 50)) {
     throw new StudioError("Unity Spark packages must fit 250 MB and 50 files.", "TOO_LARGE");
   }
-  if (target === "xiaohongshu" && (expanded > 30 * MiB || entries.length > 2e3)) {
+  if (target === "xiaohongshu" && (expanded > 30 * MiB2 || entries.length > 2e3)) {
     throw new StudioError("RedNote allows up to 30 MiB unpacked and 2,000 entries.", "TOO_LARGE");
   }
   if (target === "btoy" && files["index.html"].length > 1e6) {
     throw new StudioError("Bilibili Toy index.html exceeds 1 MB.", "TOO_LARGE");
   }
   const zip = createZipBuffer(entries);
-  const limit = target === "xiaohongshu" ? 10 * MiB : target === "btoy" ? 5e7 : target === "douyin" ? 50 * MiB - 1 : 128 * MiB;
+  const limit = target === "xiaohongshu" ? 10 * MiB2 : target === "btoy" ? 5e7 : target === "douyin" ? 50 * MiB2 - 1 : 128 * MiB2;
   if (zip.length > limit) throw new StudioError(`${target} ZIP exceeds ${limit} bytes.`, "TOO_LARGE");
   return { zip, expanded, fileCount: entries.length };
 }
 async function webPackage(dir, outDir, target, manifest) {
   const html = await renderHtml(dir, manifest, { standalone: true });
   if (Buffer.byteLength(html) > MAX_ARTIFACT_BYTES) throw new StudioError("Game exceeds 24 MiB. Reduce the assets.", "TOO_LARGE");
-  const game = join19(outDir, "game");
+  const game = join20(outDir, "game");
   if (target.kind === "creator") {
     const info = await rejectSymlink(paths.cover(dir));
-    const cover = info?.isFile() && info.size <= 8 * MiB ? await readFile18(paths.cover(dir)) : void 0;
+    const cover = info?.isFile() && info.size <= 8 * MiB2 ? await readFile19(paths.cover(dir)) : void 0;
     const kit = await creatorFiles(dir, target.id, manifest, cover);
-    const creatorDir = join19(outDir, "Creator");
+    const creatorDir = join20(outDir, "Creator");
     if (target.id === "youtube" || target.id === "meta-horizon") {
       const files3 = await platformWebFiles(target.id, html, manifest, cover);
       await writePackageFiles(outDir, kit);
       await writePackageFiles(game, files3);
-      return { files: files3, creatorDir, entry: join19(game, "index.html") };
+      return { files: files3, creatorDir, entry: join20(game, "index.html") };
     }
     const files2 = { "index.html": Buffer.from(html), ...kit };
     await writePackageFiles(outDir, files2);
-    return { files: files2, creatorDir, entry: join19(outDir, "index.html") };
+    return { files: files2, creatorDir, entry: join20(outDir, "index.html") };
   }
   const files = target.id === "douyin" ? douyinFiles(html) : target.id === "taptap" ? { "game/index.html": Buffer.from(html) } : h5Files(html);
   await writePackageFiles(target.id === "taptap" ? outDir : game, files);
-  return { files, entry: join19(game, "index.html") };
+  return { files, entry: join20(game, "index.html") };
 }
 async function makePackage(dir, outDir, target, options) {
   await rejectSymlink(paths.manifest(dir));
@@ -37850,43 +38318,239 @@ async function makePackage(dir, outDir, target, options) {
   }
   await checkSources(dir, manifest, target.id === "wxgame");
   if (target.id === "wxgame") {
-    const game = join19(outDir, "game");
+    const game = join20(outDir, "game");
     const wx = await writeWechatPackage(dir, manifest, await loadLedger(dir), {
       outDir: game,
       appid: options.appid,
       signal: options.signal
     });
     const files2 = await wechatFiles(game);
-    return { ...common, ...packageZip(target.id, files2), entry: game, warnings: wx.warnings };
+    const wechatCheck = await assertWechatPackage(dir, game);
+    return { ...common, ...packageZip(target.id, files2), entry: game, warnings: wx.warnings, wechatCheck };
   }
   const { files, ...details } = await webPackage(dir, outDir, target, manifest);
   return { ...common, ...packageZip(target.id, files), ...details };
 }
 
+// src/release-history.ts
+import { createHash as createHash3 } from "node:crypto";
+import { constants as constants6 } from "node:fs";
+import { lstat as lstat9, mkdir as mkdir11, open as open2, opendir, realpath as realpath3 } from "node:fs/promises";
+import { dirname as dirname4, isAbsolute as isAbsolute5, join as join21, relative as relative5, sep as sep4 } from "node:path";
+var MAX_SCAN = 2048;
+var MAX_CANDIDATES = 128;
+var MAX_JSON = 64 * 1024;
+var MAX_ZIP = 128 * 1024 * 1024;
+var MAX_ROWS = 20;
+var HASH_BUDGET = 256 * 1024 * 1024;
+function record(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function timestamp(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/u.test(value)) return;
+  const time = new Date(value);
+  const iso = value.includes(".") ? value : value.slice(0, -1) + ".000Z";
+  if (Number.isFinite(time.getTime()) && time.toISOString() === iso) return iso;
+}
+async function directory(path) {
+  return (await lstat9(path).catch(() => void 0))?.isDirectory() === true;
+}
+async function privateDirectory(dir, root, create = false) {
+  if (create) {
+    const home = dirname4(dirname4(dirname4(root)));
+    const delta2 = relative5(await realpath3(dir), join21(await realpath3(home), relative5(home, root)));
+    if (delta2 !== ".." && !delta2.startsWith(".." + sep4) && !isAbsolute5(delta2)) return false;
+  }
+  for (const path of [dirname4(dirname4(root)), dirname4(root), root]) {
+    if (create) await mkdir11(path, { mode: 448 }).catch((error) => {
+      if (error.code !== "EEXIST") throw error;
+    });
+    if (!await directory(path)) return false;
+  }
+  const delta = relative5(await realpath3(dir), await realpath3(root));
+  return delta === ".." || delta.startsWith(".." + sep4) || isAbsolute5(delta);
+}
+async function regular(file, read) {
+  const before = await lstat9(file).catch(() => void 0);
+  if (!before?.isFile() || before.nlink !== 1) return;
+  const handle = await open2(file, constants6.O_RDONLY | constants6.O_NOFOLLOW | constants6.O_NONBLOCK).catch(() => void 0);
+  if (!handle) return;
+  try {
+    const stat8 = await handle.stat();
+    if (!stat8.isFile() || stat8.ino !== before.ino || stat8.dev !== before.dev || stat8.nlink !== 1) return;
+    const value = await read(handle, stat8.size, stat8.mtime);
+    const after = await handle.stat();
+    if (after.size === stat8.size && after.mtimeMs === stat8.mtimeMs && after.nlink === 1) return value;
+  } catch {
+  } finally {
+    await handle.close();
+  }
+}
+function metadata(file, target, build) {
+  return regular(file, async (handle, size, mtime) => {
+    if (!size || size > MAX_JSON) return;
+    const data = Buffer.alloc(size);
+    let offset = 0;
+    while (offset < size) {
+      const { bytesRead } = await handle.read(data, offset, size - offset, offset);
+      if (!bytesRead) return;
+      offset += bytesRead;
+    }
+    const info = record(JSON.parse(data.toString("utf8")));
+    const { bytes, sha256: sha2562 } = info;
+    if (info.target !== target || info.build !== build || typeof bytes !== "number" || !Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MAX_ZIP || typeof sha2562 !== "string" || !/^[0-9a-f]{64}$/u.test(sha2562)) return;
+    return { info, bytes, sha256: sha2562, mtime: mtime.toISOString() };
+  });
+}
+var RECEIPT_IDS = {
+  douyin: ["task_id", "taskId"],
+  xiaohongshu: ["fileId"],
+  taptap: ["versionId", "version_id", "packageId", "package_id"],
+  roblox: ["revisionId"]
+};
+function receiptId(target, value) {
+  const receipt2 = record(value);
+  for (const key of RECEIPT_IDS[target] ?? []) {
+    const id = receipt2[key];
+    if (typeof id === "number" && Number.isSafeInteger(id) && id > 0) return String(id);
+    if (typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/u.test(id) && !/^0+$/u.test(id)) return id;
+  }
+}
+async function trustedTicket(dir, target, build, tickets) {
+  const folder = join21(paths.exportDir(dir), build);
+  const ticket = await metadata(join21(tickets, build + ".json"), target, build);
+  if (ticket && ticket.info.project === dir && ticket.info.upload === (target === "roblox" ? "place-save-only" : "developer-cli") && ticket.info.outDir === folder && ticket.info.file === join21(folder, target + ".zip")) return ticket;
+}
+async function describe(dir, target, build, hasExports, tickets) {
+  const folder = join21(paths.exportDir(dir), build);
+  const file = join21(folder, target + ".zip");
+  const exists2 = hasExports && await directory(folder);
+  const trusted = tickets ? await trustedTicket(dir, target, build, tickets) : void 0;
+  const local = exists2 && await metadata(join21(folder, "build.json"), target, build);
+  const data = trusted ?? local;
+  if (!data) return;
+  const { info, bytes, sha256: sha2562 } = data;
+  const createdAt = timestamp(info.createdAt) ?? (local && local.sha256 === sha2562 ? local.mtime : data.mtime);
+  const row = {
+    target,
+    build,
+    file,
+    bytes,
+    sha256: sha2562,
+    createdAt,
+    integrity: "missing",
+    state: "local"
+  };
+  const version = record(info.profile).version;
+  if (target === "wxgame" && typeof version === "string" && /^\d{1,6}\.\d{1,6}\.\d{1,6}$/u.test(version)) row.version = version;
+  if (trusted) {
+    const success = target === "roblox" ? "saved" : target === "btoy" ? "preview" : "uploaded";
+    if (info.state === success) {
+      row.state = success;
+      const id = receiptId(target, info.receipt);
+      if (id) row.receiptId = id;
+    } else if (info.state === "prepared") {
+      const marker = await lstat9(join21(tickets, build + ".attempt")).catch((error) => {
+        if (error.code !== "ENOENT") throw new StudioError("Cannot check the upload attempt.", "BAD_BUILD");
+      });
+      if (!marker) row.state = "prepared";
+      else if (marker.isFile() && marker.nlink === 1) row.state = "attempted";
+    }
+    const { status, checkedImages } = record(info.wechatCheck);
+    if (target === "wxgame" && (status === "pass" || status === "blocked") && typeof checkedImages === "number" && Number.isSafeInteger(checkedImages) && checkedImages >= 0) row.wechatCheck = { status, checkedImages: checkedImages || 0 };
+  }
+  return { row, exists: exists2 };
+}
+async function integrity(row) {
+  if (!await directory(dirname4(dirname4(row.file))) || !await directory(dirname4(row.file))) return "missing";
+  return await regular(row.file, async (handle, size) => {
+    if (size !== row.bytes) return "changed";
+    const hash = createHash3("sha256");
+    const stream = handle.createReadStream({ autoClose: false, end: size - 1 });
+    for await (const chunk of stream) hash.update(chunk);
+    return hash.digest("hex") === row.sha256 ? "verified" : "changed";
+  }) ?? "missing";
+}
+async function releaseHistory(dir, target, ticketDir2) {
+  const result = { builds: [], truncated: false };
+  if (target === "romdeck") {
+    const receipt2 = await readRomDeckReceipt(dir);
+    if (receipt2) {
+      const { id, slug, contentHash, bundleBytes } = receipt2;
+      const status = receipt2.status === "rejected" && receipt2.superseded === true ? "superseded" : receipt2.status;
+      const submittedAt = new Date(receipt2.submittedAt).toISOString();
+      result.romdeck = { id, slug, status, submittedAt, contentHash, bundleBytes };
+    }
+    return result;
+  }
+  const platform = DISTRIBUTION_TARGETS.find((item) => item.id === target);
+  if (!platform) throw new StudioError("Unknown distribution target.", "BAD_TARGET");
+  const exports = paths.exportDir(dir);
+  const hasExports = await directory(exports);
+  const tickets = (platform.upload !== "manual" || target === "roblox") && await privateDirectory(dir, ticketDir2) ? ticketDir2 : void 0;
+  const names = /* @__PURE__ */ new Set();
+  async function scan(folder, privateFiles) {
+    let scanned = 0;
+    const entries = await opendir(folder).catch(() => void 0);
+    if (!entries) return;
+    for await (const item of entries) {
+      if (++scanned > MAX_SCAN) {
+        result.truncated = true;
+        break;
+      }
+      if (privateFiles ? !(item.isFile() && item.name.endsWith(".json")) : !item.isDirectory()) continue;
+      const name = privateFiles ? item.name.slice(0, -5) : item.name;
+      if (name.startsWith(target + "-") && /^[a-z0-9]{1,16}-[a-f0-9]{6}$/u.test(name.slice(target.length + 1))) names.add(name);
+    }
+  }
+  if (hasExports) await scan(exports, false);
+  if (tickets) await scan(tickets, true);
+  if (names.size > MAX_CANDIDATES) result.truncated = true;
+  const candidates = [];
+  for (const build of [...names].sort().reverse().slice(0, MAX_CANDIDATES)) {
+    const entry = await describe(dir, platform.id, build, hasExports, tickets);
+    if (entry) candidates.push(entry);
+  }
+  candidates.sort((a, b) => b.row.createdAt.localeCompare(a.row.createdAt));
+  let remaining = HASH_BUDGET;
+  for (const { row, exists: exists2 } of candidates) {
+    if (result.builds.length === MAX_ROWS || exists2 && row.bytes > remaining) {
+      result.truncated = true;
+      break;
+    }
+    if (exists2) {
+      remaining -= row.bytes;
+      row.integrity = await integrity(row);
+    }
+    result.builds.push(row);
+  }
+  return result;
+}
+
 // src/distribution.ts
-var distributionDescription = "List mini-game platforms, prepare a local ZIP or creator kit, or upload a reviewed build. Prepare never uploads. Show the target, profile, build, SHA-256 and action to the user. Only after explicit approval for that build call upload with confirm=true. No automatic retries, public release or conversion from HTML to a native Place.";
+var distributionDescription = "List platforms, prepare a local ZIP or creator kit, inspect local release history, check a WeChat package offline, or upload a reviewed build. History shows local records only. A passing static check does not verify device behavior. Prepare never uploads. Show the target, profile, build, SHA-256 and action to the user. Only after explicit approval for that build call upload with confirm=true. No automatic retries, public release or conversion from HTML to a native Place.";
 var distributionParameters = {
-  op: { type: "string", enum: ["list", "prepare", "upload"], description: "Default list. Prepare builds locally. Upload requires a specific build and explicit consent." },
-  target: { type: "string", enum: DISTRIBUTION_TARGETS.map((item) => item.id), description: "Required for prepare and upload." },
+  op: { type: "string", enum: ["list", "prepare", "history", "check", "upload"], description: "Default list. History reads local records. Check inspects a WeChat ZIP by build ID or the current wx-minigame folder. Upload requires explicit consent." },
+  target: { type: "string", enum: [...DISTRIBUTION_TARGETS.map((item) => item.id), "romdeck"], description: "Required except for list. Use wxgame for check. RomDeck supports history only." },
   appid: { type: "string", description: "Prepare only. WeChat AppID, TapTap app ID or existing Roblox Place ID." },
   devId: { type: "string", description: "Prepare only. TapTap developer ID." },
   version: { type: "string", description: "Prepare only. WeChat development version like 1.0.0." },
   place: { type: "string", description: "Prepare only. Existing Roblox Studio .rbxl or .rbxlx filename in the project root. Saves unpublished revisions only." },
-  build: { type: "string", description: "Upload only. The exact build ID returned by prepare." },
+  build: { type: "string", description: "Required for upload. Optional for check. Use the exact build ID returned by prepare." },
   confirm: { type: "boolean", description: "True only after the user approved this specific upload." }
 };
-function text(args2, key) {
-  if (args2[key] === void 0) return "";
-  if (typeof args2[key] !== "string") throw new StudioError(`${key} must be a string.`, "BAD_ARGUMENT");
-  return args2[key].trim();
+function text(args, key) {
+  if (args[key] === void 0) return "";
+  if (typeof args[key] !== "string") throw new StudioError(`${key} must be a string.`, "BAD_ARGUMENT");
+  return args[key].trim();
 }
 function validId(id) {
   return /^[1-9]\d{0,18}$/u.test(id) && BigInt(id) <= 9223372036854775807n;
 }
-function prepareProfile(target, args2, place) {
-  const appid = text(args2, "appid");
-  const devId = text(args2, "devId");
-  const version = text(args2, "version");
+function prepareProfile(target, args, place) {
+  const appid = text(args, "appid");
+  const devId = text(args, "devId");
+  const version = text(args, "version");
   if (place && target !== "roblox" || version && target !== "wxgame" || devId && target !== "taptap" || appid && target !== "wxgame" && target !== "taptap" && !place) {
     throw new StudioError("The selected platform does not use these settings.", "BAD_PROFILE");
   }
@@ -37900,16 +38564,16 @@ function prepareProfile(target, args2, place) {
   return { ...appid && { appid }, ...devId && { devId }, ...version && { version } };
 }
 function ticketDir(dir) {
-  return join20(homedir4(), ".dsh-game-studio", "distribution", sha256(dir));
+  return join22(homedir4(), ".dsh-game-studio", "distribution", sha256(dir));
 }
-async function prepare(dir, target, args2, options) {
-  const place = text(args2, "place");
-  const profile = prepareProfile(target.id, args2, place);
+async function prepare(dir, target, args, options) {
+  const place = text(args, "place");
+  const profile = prepareProfile(target.id, args, place);
   const build = `${target.id}-${shortId()}`;
-  const outDir = join20(paths.exportDir(dir), build);
-  const file = join20(outDir, `${target.id}.zip`);
-  await mkdir11(paths.exportDir(dir), { recursive: true });
-  await mkdir11(outDir);
+  const outDir = join22(paths.exportDir(dir), build);
+  const file = join22(outDir, `${target.id}.zip`);
+  await mkdir12(paths.exportDir(dir), { recursive: true });
+  await mkdir12(outDir);
   try {
     const { zip, ...details } = await withProjectLock(dir, () => makePackage(dir, outDir, target, { appid: profile.appid, place, signal: options.signal }));
     options.signal?.throwIfAborted();
@@ -37922,6 +38586,7 @@ async function prepare(dir, target, args2, options) {
       build,
       file,
       outDir,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
       bytes: zip.length,
       sha256: sha256(zip),
       profile,
@@ -37933,10 +38598,12 @@ async function prepare(dir, target, args2, options) {
       ..."cli" in target && { cli: target.cli, installed: !!distributionCli(target.id, options.wechatCliPath, dir) }
     };
     await writeFile8(file, zip, { flag: "wx" });
-    await writeJson(join20(outDir, "build.json"), info);
+    await writeJson(join22(outDir, "build.json"), info);
     if (info.upload !== "manual") {
-      await mkdir11(ticketDir(dir), { recursive: true, mode: 448 });
-      await writeJson(join20(ticketDir(dir), build + ".json"), info);
+      if (!await privateDirectory(dir, ticketDir(dir), true)) {
+        throw new StudioError("Use a private distribution directory outside the project, without links.", "BAD_PATH");
+      }
+      await writeJson(join22(ticketDir(dir), build + ".json"), info);
     }
     return info;
   } catch (error) {
@@ -37944,67 +38611,91 @@ async function prepare(dir, target, args2, options) {
     throw error;
   }
 }
-async function upload(dir, target, args2, options) {
-  if (args2.confirm !== true) throw new StudioError("Get approval for this build and pass confirm=true.", "CONFIRM_REQUIRED");
-  const build = text(args2, "build");
-  if (!build.startsWith(target.id + "-") || !/^[a-z0-9]+-[a-f0-9]{6}$/u.test(build.slice(target.id.length + 1))) {
+async function readBuild(dir, target, args) {
+  const build = text(args, "build");
+  if (!build.startsWith(target.id + "-") || !/^[a-z0-9]{1,16}-[a-f0-9]{6}$/u.test(build.slice(target.id.length + 1))) {
     throw new StudioError("Use the build ID prepared for this target.", "BAD_BUILD");
-  }
-  if (["appid", "devId", "version", "place"].some((k) => args2[k] !== void 0)) {
-    throw new StudioError("The upload uses the settings frozen at prepare time. To change them prepare a new build.", "BAD_PROFILE");
   }
   const place = target.id === "roblox";
   if (target.upload === "manual" && !place) throw new StudioError(target.next, "MANUAL_IMPORT");
   const root = ticketDir(dir);
-  const ticket = join20(root, build + ".json");
-  const info = await readJson(ticket).catch(() => {
+  const ticket = join22(root, build + ".json");
+  const record2 = await privateDirectory(dir, root) && await trustedTicket(dir, target.id, build, root);
+  if (!record2) {
     if (place) throw new StudioError("Use the Roblox kit manually or prepare a selected Place locally.", "MANUAL_IMPORT");
     throw new StudioError("Prepare this platform build locally first.", "BAD_BUILD");
-  });
-  if (info.build !== build || info.target !== target.id || info.project !== dir || info.upload !== (place ? "place-save-only" : "developer-cli")) {
-    throw new StudioError("Build does not match this project or target.", "BAD_BUILD");
   }
-  const marker = join20(root, build + ".attempt");
+  const info = record2.info;
+  return { root, build, ticket, info, place };
+}
+async function verifiedZip(dir, info) {
+  const { build, target } = info;
+  const outDir = join22(paths.exportDir(dir), build);
+  const file = join22(outDir, target + ".zip");
+  await rejectSymlink(outDir);
+  await rejectSymlink(file);
+  const changed = () => new StudioError("The ZIP has changed or is missing. Prepare again.", "PACKAGE_CHANGED");
+  const zip = await regular(file, async (handle, size) => size === info.bytes ? handle.readFile() : void 0);
+  if (!zip || sha256(zip) !== info.sha256) throw changed();
+  return zip;
+}
+async function checkLocalWechat(dir, target, args) {
+  if (target.id !== "wxgame") throw new StudioError("Check requires target wxgame.", "BAD_TARGET");
+  if (args.build === void 0) return checkWechatPackage(dir, join22(dir, "wx-minigame"));
+  const { info, root, build } = await readBuild(dir, target, args);
+  const zip = await verifiedZip(dir, info);
+  const stage = await mkdtemp(join22(root, "check-"));
+  try {
+    await writePackageFiles(stage, readStudioZip(zip));
+    return { ...await checkWechatPackage(dir, stage), build, sha256: info.sha256 };
+  } finally {
+    await rm9(stage, { recursive: true, force: true });
+  }
+}
+async function upload(dir, target, args, options) {
+  if (args.confirm !== true) throw new StudioError("Get approval for this build and pass confirm=true.", "CONFIRM_REQUIRED");
+  if (["appid", "devId", "version", "place"].some((k) => args[k] !== void 0)) {
+    throw new StudioError("The upload uses the settings frozen at prepare time. To change them prepare a new build.", "BAD_PROFILE");
+  }
+  const { root, build, ticket, info, place } = await readBuild(dir, target, args);
+  const marker = join22(root, build + ".attempt");
   const attempted = () => new StudioError("Upload already attempted. Check the platform before preparing another build.", "ALREADY_ATTEMPTED");
   if (info.state !== "prepared" || await rejectSymlink(marker)) throw attempted();
   if (!info.configured) throw new StudioError("Set platform IDs and version as applicable, then prepare a new build.", "BAD_PROFILE");
-  const outDir = join20(paths.exportDir(dir), build);
-  const file = join20(outDir, target.id + ".zip");
-  await rejectSymlink(outDir);
-  const meta = await rejectSymlink(file);
-  const changed = () => new StudioError("The ZIP has changed or is missing. Prepare again.", "PACKAGE_CHANGED");
-  if (!meta?.isFile() || meta.size !== info.bytes) throw changed();
-  const zip = await readFile19(file);
-  if (sha256(zip) !== info.sha256) throw changed();
+  const zip = await verifiedZip(dir, info);
   const cli = distributionCli(target.id, options.wechatCliPath, dir);
   if (place) {
     if (!hasPlaceKey()) throw new StudioError("Set GAME_STUDIO_ROBLOX_API_KEY first.", "NO_PLACE_KEY");
   } else if (!cli) {
     throw new StudioError(`Install and sign in to ${target.cli}. ${info.next}`, "NO_CLI");
   }
-  const summary = `${info.title} \xB7 ${build} \xB7 ${info.bytes} B \xB7 SHA-256 ${info.sha256} \xB7 ${JSON.stringify(info.profile)}` + ("place" in info ? ` \xB7 ${info.place}` : "");
-  await options.onApprove?.({
-    en: `Upload to ${target.name}? ${summary}. ${info.next}`,
-    zh: `\u786E\u8BA4\u4E0A\u4F20\u5230${target.zh}\uFF1F${summary}\u3002${info.nextZh}`
-  });
-  options.signal?.throwIfAborted();
+  const stage = await mkdtemp(join22(root, "stage-"));
   try {
-    await writeFile8(marker, (/* @__PURE__ */ new Date()).toISOString(), { flag: "wx", mode: 384 });
-  } catch (error) {
-    if (error.code === "EEXIST") throw attempted();
-    throw error;
-  }
-  const stage = await mkdtemp(join20(root, "stage-"));
-  try {
+    if (target.id === "wxgame" || target.id === "douyin") {
+      const game = join22(stage, "game");
+      await writePackageFiles(game, readStudioZip(zip));
+      if (target.id === "wxgame") await assertWechatPackage(dir, game);
+    }
+    const summary2 = `${info.title} \xB7 ${build} \xB7 ${info.bytes} B \xB7 SHA-256 ${info.sha256} \xB7 ${JSON.stringify(info.profile)}` + ("place" in info ? ` \xB7 ${info.place}` : "");
+    await options.onApprove?.({
+      en: `Upload to ${target.name}? ${summary2}. ${info.next}`,
+      zh: `\u786E\u8BA4\u4E0A\u4F20\u5230${target.zh}\uFF1F${summary2}\u3002${info.nextZh}`
+    });
+    options.signal?.throwIfAborted();
+    try {
+      await writeFile8(marker, (/* @__PURE__ */ new Date()).toISOString(), { flag: "wx", mode: 384 });
+    } catch (error) {
+      if (error.code === "EEXIST") throw attempted();
+      throw error;
+    }
     let receipt2;
     if (place) {
       const entries = Object.entries(readStudioZip(zip));
-      if (entries.length !== 1) throw changed();
+      if (entries.length !== 1) throw new StudioError("Expected one Place file.", "BAD_PACKAGE");
       const [name, data] = entries[0];
       receipt2 = await savePlace(info.profile.appid, name, data, options.signal);
     } else {
-      if (target.id === "wxgame" || target.id === "douyin") await writePackageFiles(join20(stage, "game"), readStudioZip(zip));
-      else await writeFile8(join20(stage, target.id + ".zip"), zip, { flag: "wx" });
+      if (target.id !== "wxgame" && target.id !== "douyin") await writeFile8(join22(stage, target.id + ".zip"), zip, { flag: "wx" });
       receipt2 = await uploadWithCli({
         target: target.id,
         cli,
@@ -38023,23 +38714,34 @@ async function upload(dir, target, args2, options) {
     await rm9(stage, { recursive: true, force: true });
   }
 }
-async function distributeGame(cwd2, args2, options = {}) {
-  const op = args2.op === void 0 ? "list" : text(args2, "op");
+async function distributionProject(cwd, path) {
+  if (!path) throw new StudioError("Specify the project path.", "BAD_PATH");
+  const dir = await realpath4(resolveInside(cwd, path));
+  resolveInside(await realpath4(cwd), dir);
+  await rejectSymlink(paths.exportDir(dir));
+  return dir;
+}
+async function distributeGame(cwd, args, options = {}) {
+  const op = args.op === void 0 ? "list" : text(args, "op");
   if (op === "list") return {
     targets: DISTRIBUTION_TARGETS.map((item) => ({
       ...item,
       ..."cli" in item && { installed: !!distributionCli(item.id, options.wechatCliPath) }
     }))
   };
-  if (op !== "prepare" && op !== "upload") throw new StudioError("Use list, prepare or upload.", "BAD_OPERATION");
-  const target = DISTRIBUTION_TARGETS.find((item) => item.id === args2.target);
+  if (!["prepare", "upload", "history", "check"].includes(op)) {
+    throw new StudioError("Use list, prepare, history, check or upload.", "BAD_OPERATION");
+  }
+  const target = DISTRIBUTION_TARGETS.find((item) => item.id === args.target);
+  const historyTarget = target?.id ?? (args.target === "romdeck" ? "romdeck" : void 0);
+  if (op === "history" && historyTarget) {
+    const dir2 = await distributionProject(cwd, text(args, "path"));
+    return releaseHistory(dir2, historyTarget, ticketDir(dir2));
+  }
   if (!target) throw new StudioError("Choose a distribution target from list.", "BAD_TARGET");
-  const path = text(args2, "path");
-  if (!path) throw new StudioError("Specify the project path.", "BAD_PATH");
-  const dir = await realpath2(resolveInside(cwd2, path));
-  resolveInside(await realpath2(cwd2), dir);
-  await rejectSymlink(paths.exportDir(dir));
-  return op === "prepare" ? prepare(dir, target, args2, options) : upload(dir, target, args2, options);
+  const dir = await distributionProject(cwd, text(args, "path"));
+  if (op === "check") return checkLocalWechat(dir, target, args);
+  return op === "prepare" ? prepare(dir, target, args, options) : upload(dir, target, args, options);
 }
 
 // src/mcp-server.ts
@@ -38427,13 +39129,14 @@ var MCP_GAME_STUDIO_TOOLS = [
         dims: { type: "string", enum: ["2d", "3d"], description: "Optional dimension override (auto-detected from `game.json`)." },
         bundleMode: { type: "string", enum: ["auto", "html", "zip"], description: 'Bundle packaging mode. Default `"auto"` uploads ZIP when `dist/` contains multiple files (e.g. `.glb`/audio) or exceeds 8 MB.' },
         gameSlug: { type: "string", description: "Existing RomDeck game slug when pushing an authenticated creator update (paired with `creatorToken` or `ROMDECK_CREATOR_TOKEN`)." },
+        replacePending: { type: "boolean", description: "true only after the creator explicitly approved replacing the existing pending update." },
         releaseNotes: { type: "string", description: "Short changelog for creator release updates (<= 280 chars)." },
         creatorToken: { type: "string", description: "Optional Bearer Creator Token for updating an existing listed game (falls back to `ROMDECK_CREATOR_TOKEN` env var)." },
         sourceUrl: { type: "string", description: "Optional public HTTPS repo or GitHub Pages URL (auto-detected from `.studio/published.json` if present)." },
         note: { type: "string", description: "Optional note for RomDeck reviewers (<= 300 chars)." },
         rightsConfirmed: { type: "boolean", description: "Must be `true` for new submissions: confirms ownership and grants RomDeck non-exclusive showcase hosting." },
         checkStatus: { type: "boolean", description: "Set `true` to check the review status of the last submission saved in `.studio/romdeck.json` instead of uploading." },
-        endpoint: { type: "string", description: "Optional custom RomDeck API origin (defaults to `https://romdeck.com`)." },
+        endpoint: { type: "string", description: "Optional trusted HTTPS origin (or local test server). Specify it explicitly for each custom submission or status check. Defaults to https://romdeck.com." },
         workspaceDir: workspaceDirProperty
       },
       required: ["path"],
@@ -38449,17 +39152,17 @@ function isPluginCacheDir(dir) {
 function resolveEffectiveWorkspaceDir(options) {
   const fallback = options.fallbackCwd ?? process.cwd();
   if (typeof options.workspaceDir === "string" && options.workspaceDir.trim() !== "") {
-    return resolve2(fallback, options.workspaceDir.trim());
+    return resolve3(fallback, options.workspaceDir.trim());
   }
-  if (typeof options.candidatePath === "string" && options.candidatePath.trim() !== "" && isAbsolute5(options.candidatePath.trim())) {
-    const abs = resolve2(options.candidatePath.trim());
+  if (typeof options.candidatePath === "string" && options.candidatePath.trim() !== "" && isAbsolute6(options.candidatePath.trim())) {
+    const abs = resolve3(options.candidatePath.trim());
     if (isPluginCacheDir(fallback)) {
-      return dirname4(abs);
+      return dirname5(abs);
     }
   }
   const envWorkspace = process.env.DSH_GAME_STUDIO_WORKSPACE || process.env.CODEX_WORKSPACE_DIR;
   if (isPluginCacheDir(fallback) && typeof envWorkspace === "string" && envWorkspace.trim() !== "") {
-    return resolve2(envWorkspace.trim());
+    return resolve3(envWorkspace.trim());
   }
   if (isPluginCacheDir(fallback) && options.requireWorkspaceWhenCached !== false) {
     throw new StudioError(
@@ -38581,25 +39284,25 @@ var GameStudioMcpServer = class {
       wechatCli
     };
   }
-  async executeTool(name, args2 = {}) {
-    const controller2 = new AbortController();
-    const listing = name === "game_studio_distribute" && (args2.op === void 0 || args2.op === "list");
-    const cwd2 = resolveEffectiveWorkspaceDir({
-      workspaceDir: args2.workspaceDir,
-      candidatePath: args2.path,
+  async executeTool(name, args = {}) {
+    const controller = new AbortController();
+    const listing = name === "game_studio_distribute" && (args.op === void 0 || args.op === "list");
+    const cwd = resolveEffectiveWorkspaceDir({
+      workspaceDir: args.workspaceDir,
+      candidatePath: args.path,
       fallbackCwd: this.defaultCwd,
       requireWorkspaceWhenCached: !listing && name !== "game_studio_preview" && name !== "game_studio_simulator_game_html"
     });
     switch (name) {
       case "game_studio_create": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const template = typeof args2.template === "string" ? args2.template : "collector";
-        const orientation = typeof args2.orientation === "string" ? args2.orientation : void 0;
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const template = typeof args.template === "string" ? args.template : "collector";
+        const orientation = typeof args.orientation === "string" ? args.orientation : void 0;
         const manifest = await createProject(dir, {
-          title: String(args2.title ?? ""),
-          style: typeof args2.style === "string" ? args2.style : void 0,
+          title: String(args.title ?? ""),
+          style: typeof args.style === "string" ? args.style : void 0,
           template,
-          slots: parseSlots(args2.slots),
+          slots: parseSlots(args.slots),
           ...orientation !== void 0 ? { orientation } : {}
         });
         const build = await buildProject(dir, `Created from the ${template} template`);
@@ -38616,8 +39319,8 @@ var GameStudioMcpServer = class {
         });
       }
       case "game_studio_build": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const note = typeof args2.note === "string" && args2.note.trim() ? args2.note.trim() : "Rebuilt";
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const note = typeof args.note === "string" && args.note.trim() ? args.note.trim() : "Rebuilt";
         const build = await buildProject(dir, note);
         await writeState(dir, build);
         const unnamed = await unnamedSlots(await loadManifest(dir));
@@ -38630,11 +39333,11 @@ var GameStudioMcpServer = class {
         });
       }
       case "game_studio_playtest": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
         let rules;
-        if (args2.rules !== void 0 && String(args2.rules).trim() !== "") {
+        if (args.rules !== void 0 && String(args.rules).trim() !== "") {
           try {
-            rules = typeof args2.rules === "string" ? JSON.parse(args2.rules) : args2.rules;
+            rules = typeof args.rules === "string" ? JSON.parse(args.rules) : args.rules;
           } catch {
             throw new StudioError('rules must be a JSON object, e.g. {"duration": 3}', "BAD_RULES");
           }
@@ -38643,14 +39346,14 @@ var GameStudioMcpServer = class {
           }
         }
         const report = await playtest(dir, {
-          ...args2.seconds !== void 0 ? { seconds: Number(args2.seconds) } : {},
+          ...args.seconds !== void 0 ? { seconds: Number(args.seconds) } : {},
           ...rules ? { rules } : {},
-          ...typeof args2.portrait === "boolean" ? { portrait: args2.portrait } : {},
-          ...typeof args2.platform === "string" ? { platform: args2.platform } : {},
-          ...args2.characters === true ? { charactersOnly: true } : {},
-          signal: controller2.signal
+          ...typeof args.portrait === "boolean" ? { portrait: args.portrait } : {},
+          ...typeof args.platform === "string" ? { platform: args.platform } : {},
+          ...args.characters === true ? { charactersOnly: true } : {},
+          signal: controller.signal
         });
-        const summary = describePlaytest(report).replaceAll(`${dir}/`, "");
+        const summary2 = describePlaytest(report).replaceAll(`${dir}/`, "");
         const imageBlocks = [];
         let budget = MAX_MCP_IMAGE_BUDGET_BYTES;
         const order = ["characters", "title", "mid", "end"];
@@ -38682,34 +39385,34 @@ var GameStudioMcpServer = class {
             bestScore: report.bestScore,
             errors: report.errors,
             notes: report.notes,
-            runDir: relative5(dir, report.runDir),
+            runDir: relative6(dir, report.runDir),
             shots: report.shots.map((s) => ({ name: s.name, file: s.file, mediaType: s.mediaType }))
           },
           imageBlocks,
-          summary
+          summary2
         );
       }
       case "game_studio_preview": {
-        const preset = typeof args2.preset === "string" && SIMULATOR_PRESET_IDS.includes(args2.preset) ? args2.preset : "taptap-ios";
-        const scan = await listGames(cwd2, controller2.signal).catch(() => ({ games: [], partial: false }));
+        const preset = typeof args.preset === "string" && SIMULATOR_PRESET_IDS.includes(args.preset) ? args.preset : "taptap-ios";
+        const scan = await listGames(cwd, controller.signal).catch(() => ({ games: [], partial: false }));
         for (const item of scan.games) {
-          const relPath = relative5(cwd2, item.project) || basename7(item.project);
+          const relPath = relative6(cwd, item.project) || basename7(item.project);
           registerSimulatorProject(item.project, item.title || relPath, relPath);
         }
         let targetId = null;
         let targetTitle = "\u6E38\u620F\u5DE5\u574A";
         let targetDir = null;
-        if (typeof args2.path === "string" && args2.path.trim() !== "") {
-          const dir = resolveInside(cwd2, args2.path.trim());
+        if (typeof args.path === "string" && args.path.trim() !== "") {
+          const dir = resolveInside(cwd, args.path.trim());
           const manifest = await loadManifest(dir).catch(() => null);
-          const rel = relative5(cwd2, dir) || basename7(dir);
+          const rel = relative6(cwd, dir) || basename7(dir);
           const reg = registerSimulatorProject(dir, manifest?.title || basename7(dir), rel);
           targetId = reg.id;
           targetTitle = reg.title;
           targetDir = dir;
         } else if (scan.games.length > 0) {
           const first = scan.games[0];
-          const relPath = relative5(cwd2, first.project) || basename7(first.project);
+          const relPath = relative6(cwd, first.project) || basename7(first.project);
           const reg = registerSimulatorProject(first.project, first.title || relPath, relPath);
           targetId = reg.id;
           targetTitle = reg.title;
@@ -38746,8 +39449,8 @@ var GameStudioMcpServer = class {
         };
       }
       case "game_studio_simulator_game_html": {
-        const preset = typeof args2.preset === "string" && SIMULATOR_PRESET_IDS.includes(args2.preset) ? args2.preset : "taptap-ios";
-        const projectId = typeof args2.projectId === "string" && args2.projectId.trim() ? args2.projectId.trim() : null;
+        const preset = typeof args.preset === "string" && SIMULATOR_PRESET_IDS.includes(args.preset) ? args.preset : "taptap-ios";
+        const projectId = typeof args.projectId === "string" && args.projectId.trim() ? args.projectId.trim() : null;
         const rendered = await renderSimulatorGameHtml(projectId, preset);
         if (!rendered) {
           throw new StudioError("No game project is registered in the simulator yet. Call game_studio_preview first.", "NO_PROJECT");
@@ -38762,23 +39465,23 @@ var GameStudioMcpServer = class {
         };
       }
       case "game_studio_generate_asset": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const slot = String(args2.slot ?? "");
-        const prompt = String(args2.prompt ?? "");
-        const count = Math.min(4, Math.max(1, Math.trunc(Number(args2.count ?? 2))));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const slot = String(args.slot ?? "");
+        const prompt = String(args.prompt ?? "");
+        const count = Math.min(4, Math.max(1, Math.trunc(Number(args.count ?? 2))));
         const provider = await this.chooseProvider(
-          args2.provider === "openai" || args2.provider === "codex" ? args2.provider : void 0
+          args.provider === "openai" || args.provider === "codex" ? args.provider : void 0
         );
-        const quality = provider === "openai" ? args2.quality === "low" || args2.quality === "medium" || args2.quality === "high" ? args2.quality : "medium" : "auto";
+        const quality = provider === "openai" ? args.quality === "low" || args.quality === "medium" || args.quality === "high" ? args.quality : "medium" : "auto";
         const generation = await prepareGeneration(dir, slot, prompt, quality);
-        const reference = typeof args2.reference === "string" && args2.reference.trim() ? await loadReference(cwd2, args2.reference.trim()) : void 0;
+        const reference = typeof args.reference === "string" && args.reference.trim() ? await loadReference(cwd, args.reference.trim()) : void 0;
         if (provider === "openai") {
           const { candidates, errors } = await generateCandidates(
             dir,
             slot,
             prompt,
             { count, quality, ...reference ? { reference } : {} },
-            this.generator(controller2.signal)
+            this.generator(controller.signal)
           );
           const cost = candidates.reduce((sum, item) => sum + (openaiCost(item.model, item.usage) ?? 0), 0);
           return formatToolResult({
@@ -38792,7 +39495,7 @@ var GameStudioMcpServer = class {
           });
         }
         const batch = { ...await this.codexBatch(count), ...reference ? { reference } : {} };
-        const result = await runCodexBatch(dir, generation, batch, `codex-${shortId()}`, controller2.signal);
+        const result = await runCodexBatch(dir, generation, batch, `codex-${shortId()}`, controller.signal);
         if (result.candidates.length === 0) {
           throw new StudioError(`Codex produced no image: ${result.errors[0] ?? "unknown error"}`, "PROVIDER");
         }
@@ -38806,30 +39509,30 @@ var GameStudioMcpServer = class {
         });
       }
       case "game_studio_apply_asset": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const slot = String(args2.slot ?? "");
-        const { record, candidate, build } = await applyCandidate(dir, slot, String(args2.candidate ?? ""));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const slot = String(args.slot ?? "");
+        const { record: record2, candidate, build } = await applyCandidate(dir, slot, String(args.candidate ?? ""));
         return formatToolResult({
           project: dir,
           slot,
           number: candidate.number,
-          file: record.file,
+          file: record2.file,
           buildId: build.buildId,
-          license: record.license
+          license: record2.license
         });
       }
       case "game_studio_revert_asset": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const slot = String(args2.slot ?? "");
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const slot = String(args.slot ?? "");
         const { restored, build } = await revertSlot(dir, slot);
         return formatToolResult({ project: dir, slot, restored, buildId: build.buildId });
       }
       case "game_studio_list": {
-        const scan = await listGames(cwd2, controller2.signal);
+        const scan = await listGames(cwd, controller.signal);
         return formatToolResult({
-          cwd: cwd2,
+          cwd,
           games: scan.games.map((game) => ({
-            path: relative5(cwd2, game.project) || ".",
+            path: relative6(cwd, game.project) || ".",
             title: game.title,
             dimension: game.dimension ?? "unknown",
             built: game.built,
@@ -38841,10 +39544,10 @@ var GameStudioMcpServer = class {
       }
       case "game_studio_export_wall": {
         let projects;
-        if (typeof args2.games === "string" && args2.games.trim() !== "") {
+        if (typeof args.games === "string" && args.games.trim() !== "") {
           let parsed;
           try {
-            parsed = JSON.parse(args2.games);
+            parsed = JSON.parse(args.games);
           } catch {
             throw new StudioError("games must be a JSON array of folder paths", "BAD_GAMES");
           }
@@ -38854,48 +39557,48 @@ var GameStudioMcpServer = class {
           projects = parsed;
         }
         const result = await exportWall({
-          root: cwd2,
+          root: cwd,
           projects,
-          name: typeof args2.name === "string" ? args2.name : void 0,
-          lang: args2.lang === "zh" || args2.lang === "en" ? args2.lang : void 0,
-          signal: controller2.signal
+          name: typeof args.name === "string" ? args.name : void 0,
+          lang: args.lang === "zh" || args.lang === "en" ? args.lang : void 0,
+          signal: controller.signal
         });
-        return formatToolResult({ ...result, file: relative5(cwd2, result.file), absoluteFile: result.file });
+        return formatToolResult({ ...result, file: relative6(cwd, result.file), absoluteFile: result.file });
       }
       case "game_studio_export": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const exported = await exportProjectHtml(dir, typeof args2.name === "string" ? args2.name : void 0);
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const exported = await exportProjectHtml(dir, typeof args.name === "string" ? args.name : void 0);
         return formatToolResult({ project: dir, ...exported });
       }
       case "game_studio_distribute":
-        return formatToolResult(await distributeGame(cwd2, args2, {
+        return formatToolResult(await distributeGame(cwd, args, {
           wechatCliPath: this.options.wechatCliPath,
-          signal: controller2.signal
+          signal: controller.signal
         }));
       case "game_studio_export_wechat": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
         const exported = await exportWechatProject(dir, {
-          ...typeof args2.appid === "string" && args2.appid.trim() ? { appid: args2.appid } : {},
-          ...typeof args2.shareTitle === "string" && args2.shareTitle.trim() ? { shareTitle: args2.shareTitle } : {},
-          ...typeof args2.adUnitId === "string" ? { adUnitId: args2.adUnitId } : {},
-          signal: controller2.signal
+          ...typeof args.appid === "string" && args.appid.trim() ? { appid: args.appid } : {},
+          ...typeof args.shareTitle === "string" && args.shareTitle.trim() ? { shareTitle: args.shareTitle } : {},
+          ...typeof args.adUnitId === "string" ? { adUnitId: args.adUnitId } : {},
+          signal: controller.signal
         });
         return formatToolResult(exported);
       }
       case "game_studio_upload_wechat": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
         const uploaded = await uploadWechatProject(dir, {
-          version: String(args2.version ?? ""),
-          ...typeof args2.desc === "string" ? { desc: args2.desc } : {},
-          ...typeof args2.appid === "string" ? { appid: args2.appid } : {},
-          ...typeof args2.confirmToken === "string" ? { confirmToken: args2.confirmToken } : {},
+          version: String(args.version ?? ""),
+          ...typeof args.desc === "string" ? { desc: args.desc } : {},
+          ...typeof args.appid === "string" ? { appid: args.appid } : {},
+          ...typeof args.confirmToken === "string" ? { confirmToken: args.confirmToken } : {},
           cliPath: this.options.wechatCliPath,
-          signal: controller2.signal
+          signal: controller.signal
         });
         return formatToolResult(uploaded);
       }
       case "game_studio_versions": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
         const versions = await listVersions(dir);
         return formatToolResult({
           project: dir,
@@ -38908,24 +39611,24 @@ var GameStudioMcpServer = class {
         });
       }
       case "game_studio_restore_version": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const restored = await restoreProjectVersion(dir, Math.trunc(Number(args2.version)));
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const restored = await restoreProjectVersion(dir, Math.trunc(Number(args.version)));
         return formatToolResult({ project: dir, ...restored });
       }
       case "game_studio_share": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        if (args2.stop === true) {
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        if (args.stop === true) {
           const stopped = stopShare(dir);
           await writeState(dir);
           return formatToolResult({ project: dir, stopped });
         }
-        const minutes = Math.min(240, Math.max(1, Math.trunc(Number(args2.minutes ?? 30))));
-        const isPublic = args2.public === true;
+        const minutes = Math.min(240, Math.max(1, Math.trunc(Number(args.minutes ?? 30))));
+        const isPublic = args.public === true;
         try {
           if (isPublic) requireCloudflared(this.options.cloudflaredPath);
           const shared = await shareProjectGame(dir, minutes, isPublic ? "public" : "lan", {
             cloudflaredPath: this.options.cloudflaredPath,
-            signal: controller2.signal
+            signal: controller.signal
           });
           return formatToolResult({ project: dir, ...shared });
         } catch (error) {
@@ -38936,13 +39639,13 @@ var GameStudioMcpServer = class {
         }
       }
       case "game_studio_publish": {
-        const isWall = args2.wall === true;
-        const isRemove = args2.remove === true;
+        const isWall = args.wall === true;
+        const isRemove = args.remove === true;
         let projects;
-        if (isWall && typeof args2.games === "string" && args2.games.trim() !== "") {
+        if (isWall && typeof args.games === "string" && args.games.trim() !== "") {
           let parsed;
           try {
-            parsed = JSON.parse(args2.games);
+            parsed = JSON.parse(args.games);
           } catch {
             throw new StudioError("games must be a JSON array of folder paths", "BAD_GAMES");
           }
@@ -38951,10 +39654,10 @@ var GameStudioMcpServer = class {
           }
           projects = parsed;
         }
-        const dir = isWall ? typeof args2.path === "string" && args2.path.trim() !== "" ? resolveInside(cwd2, args2.path) : void 0 : resolveInside(cwd2, String(args2.path ?? ""));
+        const dir = isWall ? typeof args.path === "string" && args.path.trim() !== "" ? resolveInside(cwd, args.path) : void 0 : resolveInside(cwd, String(args.path ?? ""));
         try {
           const published = await publishProjectToPages({
-            cwd: cwd2,
+            cwd,
             ...dir ? { dir } : {},
             wall: isWall,
             ...projects ? { projects } : {},
@@ -38962,7 +39665,7 @@ var GameStudioMcpServer = class {
             ghPath: this.options.ghPath,
             githubRepo: this.options.githubRepo,
             pagesTimeoutMs: this.options.pagesTimeoutMs,
-            signal: controller2.signal
+            signal: controller.signal
           });
           return formatToolResult(published);
         } catch (error) {
@@ -38976,34 +39679,36 @@ var GameStudioMcpServer = class {
         }
       }
       case "game_studio_submit_romdeck": {
-        const dir = resolveInside(cwd2, String(args2.path ?? ""));
-        const endpoint = typeof args2.endpoint === "string" && args2.endpoint.trim() ? args2.endpoint.trim() : void 0;
-        if (args2.checkStatus === true) {
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const endpoint = typeof args.endpoint === "string" && args.endpoint.trim() ? args.endpoint.trim() : void 0;
+        if (args.checkStatus === true) {
           const status = await checkRomDeckSubmission(dir, {
+            ...typeof args.gameSlug === "string" && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {},
             ...endpoint ? { endpoint } : {},
-            signal: controller2.signal
+            signal: controller.signal
           });
           return formatToolResult(status);
         }
         const submitted = await submitProjectToRomDeck({
           dir,
-          creatorName: String(args2.creatorName ?? ""),
-          contact: String(args2.contact ?? ""),
-          ...typeof args2.title === "string" && args2.title.trim() ? { title: args2.title.trim() } : {},
-          ...typeof args2.tagline === "string" && args2.tagline.trim() ? { tagline: args2.tagline.trim() } : {},
-          ...typeof args2.controls === "string" && args2.controls.trim() ? { controls: args2.controls.trim() } : {},
-          ...args2.orientation === "portrait" || args2.orientation === "landscape" || args2.orientation === "flex" ? { orientation: args2.orientation } : {},
-          ...args2.dims === "2d" || args2.dims === "3d" ? { dims: args2.dims } : {},
-          ...args2.bundleMode === "auto" || args2.bundleMode === "html" || args2.bundleMode === "zip" ? { bundleMode: args2.bundleMode } : {},
-          ...typeof args2.gameSlug === "string" && args2.gameSlug.trim() ? { gameSlug: args2.gameSlug.trim() } : {},
-          ...typeof args2.releaseNotes === "string" && args2.releaseNotes.trim() ? { releaseNotes: args2.releaseNotes.trim() } : {},
-          ...typeof args2.creatorToken === "string" && args2.creatorToken.trim() ? { creatorToken: args2.creatorToken.trim() } : {},
-          ...typeof args2.sourceUrl === "string" && args2.sourceUrl.trim() ? { sourceUrl: args2.sourceUrl.trim() } : {},
-          ...typeof args2.note === "string" && args2.note.trim() ? { note: args2.note.trim() } : {},
-          rightsConfirmed: args2.rightsConfirmed === true,
+          creatorName: String(args.creatorName ?? ""),
+          contact: String(args.contact ?? ""),
+          ...typeof args.title === "string" && args.title.trim() ? { title: args.title.trim() } : {},
+          ...typeof args.tagline === "string" && args.tagline.trim() ? { tagline: args.tagline.trim() } : {},
+          ...typeof args.controls === "string" && args.controls.trim() ? { controls: args.controls.trim() } : {},
+          ...args.orientation === "portrait" || args.orientation === "landscape" || args.orientation === "flex" ? { orientation: args.orientation } : {},
+          ...args.dims === "2d" || args.dims === "3d" ? { dims: args.dims } : {},
+          ...args.bundleMode === "auto" || args.bundleMode === "html" || args.bundleMode === "zip" ? { bundleMode: args.bundleMode } : {},
+          ...typeof args.gameSlug === "string" && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {},
+          replacePending: args.replacePending === true,
+          ...typeof args.releaseNotes === "string" && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {},
+          ...typeof args.creatorToken === "string" && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {},
+          ...typeof args.sourceUrl === "string" && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {},
+          ...typeof args.note === "string" && args.note.trim() ? { note: args.note.trim() } : {},
+          rightsConfirmed: args.rightsConfirmed === true,
           ...endpoint ? { endpoint } : {},
           studioVersion: MCP_SERVER_VERSION,
-          signal: controller2.signal
+          signal: controller.signal
         });
         return formatToolResult(
           submitted,
@@ -39080,44 +39785,6 @@ ${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}
           const toolArgs = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
           const out = await this.executeTool(toolName, toolArgs);
           return reply(out);
-        }
-        case "game_studio_submit_romdeck": {
-          const dir = resolveInside(cwd, String(args.path ?? ""));
-          const endpoint = typeof args.endpoint === "string" && args.endpoint.trim() ? args.endpoint.trim() : void 0;
-          if (args.checkStatus === true) {
-            const status = await checkRomDeckSubmission(dir, {
-              ...endpoint ? { endpoint } : {},
-              signal: controller.signal
-            });
-            return formatToolResult(status);
-          }
-          const submitted = await submitProjectToRomDeck({
-            dir,
-            creatorName: String(args.creatorName ?? ""),
-            contact: String(args.contact ?? ""),
-            ...typeof args.title === "string" && args.title.trim() ? { title: args.title.trim() } : {},
-            ...typeof args.tagline === "string" && args.tagline.trim() ? { tagline: args.tagline.trim() } : {},
-            ...typeof args.controls === "string" && args.controls.trim() ? { controls: args.controls.trim() } : {},
-            ...args.orientation === "portrait" || args.orientation === "landscape" || args.orientation === "flex" ? { orientation: args.orientation } : {},
-            ...args.dims === "2d" || args.dims === "3d" ? { dims: args.dims } : {},
-            ...args.bundleMode === "auto" || args.bundleMode === "html" || args.bundleMode === "zip" ? { bundleMode: args.bundleMode } : {},
-            ...typeof args.gameSlug === "string" && args.gameSlug.trim() ? { gameSlug: args.gameSlug.trim() } : {},
-            ...typeof args.releaseNotes === "string" && args.releaseNotes.trim() ? { releaseNotes: args.releaseNotes.trim() } : {},
-            ...typeof args.creatorToken === "string" && args.creatorToken.trim() ? { creatorToken: args.creatorToken.trim() } : {},
-            ...typeof args.sourceUrl === "string" && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {},
-            ...typeof args.note === "string" && args.note.trim() ? { note: args.note.trim() } : {},
-            rightsConfirmed: args.rightsConfirmed === true,
-            ...endpoint ? { endpoint } : {},
-            studioVersion: MCP_SERVER_VERSION,
-            signal: controller.signal
-          });
-          return formatToolResult(
-            submitted,
-            [],
-            `Submitted to RomDeck (#${submitted.id}, ${submitted.status}, ${submitted.bundleKind}):
-${submitted.previewUrl ? `- Sandbox preview: ${submitted.previewUrl}
-` : ""}- Status page: ${submitted.statusUrl}`
-          );
         }
         default:
           return jsonRpcError(id, -32601, `Method not found: ${msg.method}`);
@@ -39200,7 +39867,7 @@ function sameFile(a, b) {
   try {
     return realpathSync2(a) === realpathSync2(b);
   } catch {
-    return resolve2(a) === resolve2(b);
+    return resolve3(a) === resolve3(b);
   }
 }
 var isMain = Boolean(

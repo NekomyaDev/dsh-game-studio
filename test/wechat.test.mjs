@@ -37,10 +37,12 @@ test('exportWechatProject exports a 2D game under 4 MB, rasterizes SVGs when bro
 
     // Place a user-owned share cover and re-export without passing appid: both must be preserved.
     const shareCover = join(first.outDir, 'images', 'share-cover.png')
-    await writeFile(shareCover, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    const coverBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+    await writeFile(shareCover, coverBytes)
     const second = await exportWechatProject(dir)
     assert.equal(second.appid, 'wx1234567890abcdef')
-    assert.ok((await stat(shareCover)).size === 4)
+    assert.deepEqual(await readFile(shareCover), coverBytes)
+    assert.equal(second.wechatCheck.status, 'pass')
 
     const draft = await readFile(second.submissionDraft, 'utf8')
     assert.match(draft, /月光提灯录/u)
@@ -70,6 +72,8 @@ test('exportWechatProject exports a 3D Three.js game, flags English title & HTML
 
     // Boot weapp-adapter.js + wx-config.js + watchRewardedAd + touch->pointer synthesis in Node!
     const touchHandlers = {}
+    const labels = []
+    let drawFrame
     let canvasCount = 0
     const fakeScreenCanvas = {
       width: 390,
@@ -81,7 +85,8 @@ test('exportWechatProject exports a 3D Three.js game, flags English title & HTML
         fillRect() {}, clearRect() {}, arc() {}, fill() {}, stroke() {},
         createLinearGradient: () => ({ addColorStop() {} }),
         measureText: () => ({ width: 20 }),
-        fillText() {}, strokeText() {}, setTransform() {},
+        fillText(text, x, y) { labels.push({ text, x, y }) }, strokeText() {}, setTransform() {},
+        bezierCurveTo() {}, ellipse() {}, drawImage() {},
       }),
     }
     const fakeWx = {
@@ -112,7 +117,7 @@ test('exportWechatProject exports a 3D Three.js game, flags English title & HTML
 
     globalThis.wx = fakeWx
     globalThis.GameGlobal = {
-      requestAnimationFrame: () => 1,
+      requestAnimationFrame: fn => { drawFrame = fn; return 1 },
       cancelAnimationFrame: () => {},
     }
     try {
@@ -133,6 +138,14 @@ test('exportWechatProject exports a 3D Three.js game, flags English title & HTML
         changedTouches: [{ identifier: 0, clientX: 195, clientY: 420 }],
       })
       assert.equal(globalThis.GameGlobal.window.__gameState().phase, 'playing')
+      drawFrame(100)
+      assert.ok(labels.find(item => item.text === 'Score 0').y >= 91)
+      assert.ok(labels.find(item => item.text === '1:00').y >= 91)
+      labels.length = 0
+      globalThis.GameGlobal.window.__wxSafeArea = { left: 45, right: 340, topHudY: 105 }
+      drawFrame(116)
+      assert.ok(labels.find(item => item.text === 'Score 0').y >= 105)
+      assert.ok(labels.find(item => item.text === '1:00').x < 340)
     } finally {
       delete globalThis.wx
       delete globalThis.GameGlobal
