@@ -34162,7 +34162,7 @@ var DEFAULT_ROMDECK_ENDPOINT = "https://romdeck.com";
 var ROMDECK_MAX_HTML_BYTES = 8 * 1024 * 1024;
 var ROMDECK_MAX_ZIP_BYTES = 25 * 1024 * 1024;
 var ROMDECK_MAX_COVER_BYTES = 1536 * 1024;
-var ROMDECK_STUDIO_VERSION = "0.1.0-rc.13";
+var ROMDECK_STUDIO_VERSION = "0.1.0-rc.14";
 async function collectDistFiles(distDir) {
   const out = [];
   async function walk(cur) {
@@ -38746,7 +38746,7 @@ async function distributeGame(cwd, args, options = {}) {
 
 // src/mcp-server.ts
 var MCP_SERVER_NAME = "dsh-game-studio";
-var MCP_SERVER_VERSION = "0.1.0-rc.13";
+var MCP_SERVER_VERSION = "0.1.0-rc.14";
 var MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 var MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024;
 var EDIT_SLOT_FILES = "You may draw a slot's picture yourself by overwriting its file in assets/ (e.g. write your own SVG or PNG); the studio notices on the next build and records it as your edit, so leave assets/ASSETS.json alone.";

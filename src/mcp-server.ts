@@ -47,7 +47,7 @@ import { distributeGame, distributionDescription, distributionParameters } from 
 import { findGh } from './github.ts'
 
 export const MCP_SERVER_NAME = 'dsh-game-studio'
-export const MCP_SERVER_VERSION = '0.1.0-rc.13'
+export const MCP_SERVER_VERSION = '0.1.0-rc.14'
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024
 const MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024
 
